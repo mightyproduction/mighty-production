@@ -5,51 +5,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Director Login | Mighty Productions</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
-  min-height:100vh;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  padding:20px;
-  background:#172b27;
+  min-height:100vh;display:flex;justify-content:center;
+  align-items:center;padding:20px;background:#172b27;
   font-family:Arial,sans-serif;
 }
 .login-box{
-  width:100%;
-  max-width:420px;
-  background:#fff;
-  padding:35px 25px;
-  border-radius:12px;
-  text-align:center;
+  width:100%;max-width:420px;background:white;
+  padding:35px 25px;border-radius:12px;text-align:center;
 }
 h1{color:#172b27;margin-bottom:8px}
 .gold{color:#b38b35}
 p{color:#666;margin-bottom:25px}
 input{
-  width:100%;
-  padding:14px;
-  margin:10px 0;
-  border:1px solid #ccc;
-  border-radius:6px;
-  font-size:16px;
+  width:100%;padding:14px;margin:10px 0;
+  border:1px solid #ccc;border-radius:6px;font-size:16px;
 }
 button{
-  width:100%;
-  padding:14px;
-  margin-top:15px;
-  background:#b38b35;
-  color:white;
-  border:0;
-  border-radius:6px;
-  font-size:16px;
-  font-weight:bold;
+  width:100%;padding:14px;margin-top:15px;
+  background:#b38b35;color:white;border:0;
+  border-radius:6px;font-size:16px;font-weight:bold;
 }
-#message{margin-top:18px;font-size:14px}
+#message{margin-top:18px;font-size:14px;overflow-wrap:anywhere}
 a{display:block;margin-top:20px;color:#b38b35}
 </style>
 </head>
@@ -60,12 +41,8 @@ a{display:block;margin-top:20px;color:#b38b35}
   <p>Director's Management Portal</p>
 
   <form id="loginForm">
-    <input type="email" id="email"
-      placeholder="Director's email address" required>
-
-    <input type="password" id="password"
-      placeholder="Password" required>
-
+    <input type="email" id="email" placeholder="Director's email address" required>
+    <input type="password" id="password" placeholder="Password" required>
     <button type="submit" id="loginButton">Sign In</button>
   </form>
 
@@ -77,10 +54,7 @@ a{display:block;margin-top:20px;color:#b38b35}
 const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
@@ -90,40 +64,49 @@ form.addEventListener("submit", async function(e){
   e.preventDefault();
 
   button.disabled = true;
+  message.style.color = "#666";
   message.textContent = "Signing in...";
 
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
-  const {data, error} = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+    const {data, error} = await db.auth.signInWithPassword({
+      email, password
+    });
 
-  if(error){
+    if(error) throw error;
+
+    const {data: profile, error: profileError} = await db
+      .from("profiles")
+      .select("full_name, role")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if(profileError){
+      throw new Error("Profile lookup failed: " + profileError.message);
+    }
+
+    if(!profile){
+      throw new Error("No profile was found for this account.");
+    }
+
+    if((profile.role || "").trim().toLowerCase() !== "director"){
+      throw new Error("Account role found: " + (profile.role || "empty") + ". Director access is required.");
+    }
+
+    message.style.color = "green";
+    message.textContent = "Access confirmed. Opening dashboard...";
+
+    window.location.href = "director-dashboard.html";
+
+  } catch(error) {
     message.style.color = "red";
-    message.textContent = error.message;
-    button.disabled = false;
-    return;
-  }
-
-  const {data: profile, error: profileError} = await db
-    .from("profiles")
-    .select("full_name, role")
-    .eq("id", data.user.id)
-    .single();
-
-  if(profileError || profile.role !== "director"){
+    message.textContent = error.message || "An unexpected error occurred.";
     await db.auth.signOut();
-    message.style.color = "red";
-    message.textContent = "This account is not authorised as Director.";
     button.disabled = false;
-    return;
   }
-
-  window.location.href = "director-dashboard.html";
 });
 </script>
 </body>
 </html>
-

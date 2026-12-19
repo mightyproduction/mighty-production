@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,25 +14,27 @@ header{background:#172b27;color:white;padding:20px 7%;display:flex;justify-conte
 nav{display:flex;gap:18px;flex-wrap:wrap}
 nav a{color:white;text-decoration:none;font:13px Arial}
 nav a:hover{color:#e4c17b}
-.hero{text-align:center;background:#243c33;color:white;padding:75px 20px}
+.hero{text-align:center;background:#243c33;color:white;padding:65px 20px}
 .hero small{color:#e4c17b;letter-spacing:4px}
 .hero h1{font-size:clamp(36px,7vw,55px);color:#f1d69d;margin:12px}
-.hero p{font-size:17px}
-main{max-width:1050px;margin:auto;padding:65px 20px}
+main{max-width:1100px;margin:auto;padding:55px 20px}
 .heading{text-align:center;margin-bottom:35px}
 .heading small{color:#a47c35;letter-spacing:3px}
 .heading h2{font-size:32px}
-.intro{text-align:center;max-width:700px;margin:0 auto 45px}
+.intro{text-align:center;max-width:700px;margin:0 auto 40px}
 .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:25px}
-.card{background:white;border:1px solid #e8e1d3;padding:25px;text-align:center}
-.cover{height:260px;background:#243c33;display:flex;align-items:center;justify-content:center;color:#e9ce91;font-size:26px;margin-bottom:20px;padding:15px}
+.card{background:white;border:1px solid #e8e1d3;padding:20px;text-align:center}
+.cover{width:100%;height:280px;object-fit:contain;background:#eee9dd;margin-bottom:15px}
 .card h3{font-size:23px}
 .card p{font:14px Arial,sans-serif;margin:10px 0}
-.status{color:#a47c35;font:bold 11px Arial;letter-spacing:2px}
+.author{color:#80632e;font:13px Arial}
+.read{display:inline-block;background:#243c33;color:#fff;padding:10px 22px;text-decoration:none;margin-top:12px;font:14px Arial;border:0;cursor:pointer}
+.read:hover{background:#a47c35}
+.message{text-align:center;padding:25px;background:#eee9dd;margin:20px 0}
 .note{background:#eee9dd;text-align:center;padding:35px;margin-top:45px}
-.note h2{margin-bottom:10px}
 footer{background:#101e1a;color:#ddd;text-align:center;padding:25px;font:13px Arial}
 footer strong{color:#e9ce91}
+footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px}
 @media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
 </style>
 </head>
@@ -62,26 +65,11 @@ footer strong{color:#e9ce91}
 
 <p class="intro">
 Welcome to the Mighty Productions storybook collection.
-Explore our literary world as we prepare to bring you original stories and publications.
+Discover original stories from our authors and explore our growing library.
 </p>
 
-<div class="collection">
-
-<div class="card">
-<div class="cover">MIGHTY<br>PRODUCTIONS</div>
-<div class="status">PUBLICATIONS COMING SOON</div>
-<h3>Our First Stories</h3>
-<p>Our collection is being prepared. Visit again to discover our publications.</p>
-</div>
-
-<div class="card">
-<div class="cover">YOUR NEXT<br>READ</div>
-<div class="status">COMING SOON</div>
-<h3>New Releases</h3>
-<p>New titles will be introduced here when they are ready for publication.</p>
-</div>
-
-</div>
+<div id="message" class="message">Loading published books...</div>
+<div class="collection" id="collection"></div>
 
 <div class="note">
 <h2>Every Story Has a Voice.</h2>
@@ -92,8 +80,86 @@ Explore our literary world as we prepare to bring you original stories and publi
 <footer>
 <p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
 <p>Where stories find a voice.</p>
+<a href="director.html">Officials' Portal</a>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const collection = document.getElementById("collection");
+const message = document.getElementById("message");
+
+function safe(value){
+  return String(value || "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function loadBooks(){
+  const {data:books,error} = await db
+    .from("books")
+    .select("title, author_name, synopsis, cover_path, manuscript_path")
+    .eq("status","published")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent = "We could not load the books at the moment. Please try again later.";
+    return;
+  }
+
+  if(!books || books.length === 0){
+    message.textContent = "Our publications are being prepared. Visit again soon.";
+    return;
+  }
+
+  message.style.display = "none";
+
+  books.forEach(book => {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const cover = book.cover_path
+      ? `<img class="cover" src="${safe(book.cover_path)}" alt="Cover of ${safe(book.title)}">`
+      : `<div class="cover">MIGHTY PRODUCTIONS</div>`;
+
+    card.innerHTML = `
+      ${cover}
+      <h3>${safe(book.title)}</h3>
+      <div class="author">By ${safe(book.author_name)}</div>
+      <p>${safe(book.synopsis)}</p>
+      <button class="read" type="button">Read Book</button>
+    `;
+
+    card.querySelector("button").addEventListener("click", async () => {
+      const button = card.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Opening book...";
+
+      const {data,error} = await db.storage
+        .from("manuscripts")
+        .createSignedUrl(book.manuscript_path,3600);
+
+      if(error || !data || !data.signedUrl){
+        alert("Sorry, this book could not be opened. Please try again later.");
+        button.disabled = false;
+        button.textContent = "Read Book";
+        return;
+      }
+
+      window.open(data.signedUrl,"_blank","noopener,noreferrer");
+      button.disabled = false;
+      button.textContent = "Read Book";
+    });
+
+    collection.appendChild(card);
+  });
+}
+
+loadBooks();
+</script>
 </body>
 </html>
 

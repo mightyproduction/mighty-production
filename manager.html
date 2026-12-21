@@ -65,9 +65,11 @@ form.addEventListener("submit",async function(e){
   const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error) throw error;
 
-  const {data:profile,error:profileError}=await db
-   .from("profiles").select("full_name,role")
-   .eq("id",data.user.id).maybeSingle();
+ const {data:profile,error:profileError}=await db
+   .from("profiles")
+   .select("full_name,role")
+   .eq("id",data.user.id)
+   .maybeSingle();
 
   if(profileError) throw profileError;
   if(!profile) throw new Error("No profile found.");

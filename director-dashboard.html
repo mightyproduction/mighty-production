@@ -4,753 +4,257 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Director Dashboard | Mighty Productions</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#f5f5ef;color:#26372f;font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+header{background:#183d2d;color:#fff;padding:22px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+header h1{font-family:Georgia,serif;font-size:25px}
+header p{color:#e5d4a0;font-size:13px}
+button{border:none;border-radius:5px;padding:10px 15px;cursor:pointer;font-size:14px;font-weight:bold;background:#c49a43;color:#172d22}
+button:hover{opacity:.88}
+button:disabled{opacity:.5;cursor:not-allowed}
+.logout-button,.danger-button{background:#a83d35;color:white}
+main{width:min(1200px,94%);margin:25px auto 50px}
+h2{color:#214b36;font-family:Georgia,serif;margin-bottom:15px;font-size:23px}
+h3{color:#214b36;margin:18px 0 10px}
+p{margin-bottom:10px}
+.card{background:#fff;border:1px solid #e5e2d7;border-radius:9px;padding:22px;margin-bottom:25px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:25px}
+.stat{background:#fff;border-left:5px solid #c49a43;border-radius:8px;padding:17px;box-shadow:0 2px 7px rgba(0,0,0,.04)}
+.stat p{color:#647067;font-size:13px;margin:0}
+.stat strong{display:block;font-size:27px;color:#214b36}
+.dashboard-section{margin-bottom:25px}
+label{display:block;font-weight:bold;margin:13px 0 5px;color:#304b3b}
+input,textarea,select{display:block;width:100%;padding:11px;border:1px solid #c9cec7;border-radius:5px;background:#fff;color:#26372f;font:inherit}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid #c49a43;border-color:#c49a43}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{padding:8px 12px;font-size:13px}
+.secondary-button{background:#e4e8e2;color:#26372f}
+.status{display:inline-block;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:bold;background:#e8eee8;color:#214b36}
+.status.pending{background:#fff1d4;color:#805500}
+.status.published,.status.active{background:#dff1e3;color:#176333}
+.status.rejected,.status.inactive{background:#f8e1df;color:#96352e}
+.item{border:1px solid #e5e2d7;border-radius:7px;padding:15px;margin-top:12px;background:#fff}
+.item h3{margin-top:0}
+.item p{overflow-wrap:anywhere}
+.author-photo{width:85px;height:85px;object-fit:cover;border-radius:50%;border:2px solid #c49a43;margin:8px 0}
+.message{border-left:4px solid #c49a43;background:#faf9f4;padding:13px;margin-top:12px;border-radius:5px}
+.message p{overflow-wrap:anywhere}
+hr{border:none;border-top:1px solid #e5e2d7;margin:22px 0}
+.small-note{color:#68746b;font-size:13px}
+#featuredAuthorPreviewImage{display:none;max-width:220px;max-height:280px;object-fit:cover;border-radius:8px;border:2px solid #c49a43}
+.chapter-panel{background:#faf9f4;border:1px solid #e2e5dc;border-radius:7px;padding:14px;margin-top:14px}
+.chapter-card{background:#fff;border:1px solid #e5e2d7;border-radius:6px;padding:12px;margin-top:10px}
+.chapter-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#faf9f4;padding:12px;border-radius:5px}
+.chapter-form{background:#f4f6f1;border:1px solid #dfe5dc;border-radius:7px;padding:14px;margin-top:12px}
+@media(max-width:700px){
+header{align-items:flex-start}
+header h1{font-size:21px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form-grid{grid-template-columns:1fr}
+.card{padding:16px}
 }
-
-body {
-  min-height: 100vh;
-  background: #f5f5ef;
-  color: #26372f;
-  font-family: Arial, Helvetica, sans-serif;
-  line-height: 1.6;
-}
-
-header {
-  background: #183d2d;
-  color: #fff;
-  padding: 22px 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  flex-wrap: wrap;
-}
-
-header h1 {
-  font-family: Georgia, serif;
-  font-size: 25px;
-}
-
-header p {
-  color: #e5d4a0;
-  font-size: 13px;
-}
-
-button {
-  border: none;
-  border-radius: 5px;
-  padding: 10px 15px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  background: #c49a43;
-  color: #172d22;
-}
-
-button:hover {
-  opacity: .88;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.logout-button {
-  background: #a83d35;
-  color: white;
-}
-
-main {
-  width:  min(1200px, 94%);
-  margin: 25px auto 50px;
-}
-
-h2 {
-  color: #214b36;
-  font-family: Georgia, serif;
-  margin-bottom: 15px;
-  font-size: 23px;
-}
-
-h3 {
-  color: #214b36;
-  margin: 18px 0 10px;
-}
-
-p {
-  margin-bottom: 10px;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid #e5e2d7;
-  border-radius: 9px;
-  padding: 22px;
-  margin-bottom: 25px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.04);
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 25px;
-}
-
-.stat {
-  background: #fff;
-  border-left: 5px solid #c49a43;
-  border-radius: 8px;
-  padding: 17px;
-  box-shadow: 0 2px 7px rgba(0,0,0,.04);
-}
-
-.stat p {
-  color: #647067;
-  font-size: 13px;
-  margin: 0;
-}
-
-.stat strong {
-  display: block;
-  font-size: 27px;
-  color: #214b36;
-}
-
-.dashboard-section {
-  margin-bottom: 25px;
-}
-
-label {
-  display: block;
-  font-weight: bold;
-  margin: 13px 0 5px;
-  color: #304b3b;
-}
-
-input,
-textarea,
-select {
-  display: block;
-  width: 100%;
-  padding: 11px;
-  border: 1px solid #c9cec7;
-  border-radius: 5px;
-  background: #fff;
-  color: #26372f;
-  font: inherit;
-}
-
-textarea {
-  resize: vertical;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid #c49a43;
-  border-color: #c49a43;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.actions button {
-  padding: 8px 12px;
-  font-size: 13px;
-}
-
-.danger-button {
-  background: #a83d35;
-  color: #fff;
-}
-
-.secondary-button {
-  background: #e4e8e2;
-  color: #26372f;
-}
-
-.status {
-  display: inline-block;
-  padding: 4px 9px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: bold;
-  background: #e8eee8;
-  color: #214b36;
-}
-
-.status.pending {
-  background: #fff1d4;
-  color: #805500;
-}
-
-.status.published,
-.status.active {
-  background: #dff1e3;
-  color: #176333;
-}
-
-.status.rejected,
-.status.inactive {
-  background: #f8e1df;
-  color: #96352e;
-}
-
-.item {
-  border: 1px solid #e5e2d7;
-  border-radius: 7px;
-  padding: 15px;
-  margin-top: 12px;
-  background: #fff;
-}
-
-.item h3 {
-  margin-top: 0;
-}
-
-.item p {
-  overflow-wrap: anywhere;
-}
-
-.author-photo {
-  width: 85px;
-  height: 85px;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 2px solid #c49a43;
-  margin: 8px 0;
-}
-
-.message {
-  border-left: 4px solid #c49a43;
-  background: #faf9f4;
-  padding: 13px;
-  margin-top: 12px;
-  border-radius: 5px;
-}
-
-.message p {
-  overflow-wrap: anywhere;
-}
-
-hr {
-  border: none;
-  border-top: 1px solid #e5e2d7;
-  margin: 22px 0;
-}
-
-.small-note {
-  color: #68746b;
-  font-size: 13px;
-}
-
-#featuredAuthorPreviewImage {
-  display: none;
-  max-width: 220px;
-  max-height: 280px;
-  object-fit: cover;
-  border-radius: 8px;
-  border: 2px solid #c49a43;
-}
-
-@media (max-width: 700px) {
-  header {
-    align-items: flex-start;
-  }
-
-  header h1 {
-    font-size: 21px;
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .card {
-    padding: 16px;
-  }
-}
-
-@media (max-width: 380px) {
-  .stats {
-    grid-template-columns: 1fr;
-  }
-}
+@media(max-width:380px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
 
 <body>
-
 <header>
   <div>
     <h1>Mighty Productions</h1>
     <p>Director Administration Dashboard</p>
   </div>
-
-  <button type="button" class="logout-button" onclick="logout()">
-    Logout
-  </button>
+  <button type="button" class="logout-button" onclick="logout()">Logout</button>
 </header>
 
 <main>
+<section class="stats">
+  <div class="stat"><p>Total Books</p><strong id="totalBooks">0</strong></div>
+  <div class="stat"><p>Pending Books</p><strong id="pendingBooks">0</strong></div>
+  <div class="stat"><p>Published Books</p><strong id="publishedBooks">0</strong></div>
+  <div class="stat"><p>New Messages</p><strong id="newMessages">0</strong></div>
+</section>
 
-  <!-- DASHBOARD STATISTICS -->
-  <section class="stats">
-    <div class="stat">
-      <p>Total Books</p>
-      <strong id="totalBooks">0</strong>
+<section id="books" class="card dashboard-section">
+  <h2>Book Management</h2>
+  <p class="small-note">Review submissions, edit book information, manage chapters, publish or unpublish books, and reject or remove submissions.</p>
+  <div id="booksList">Loading books...</div>
+</section>
+
+<section id="authors" class="card dashboard-section">
+  <h2>Author Management</h2>
+  <p class="small-note">Add, edit, and manage author profiles displayed on the website.</p>
+
+  <div id="authorForm">
+    <input type="hidden" id="authorId">
+
+    <label for="authorName">Author Name</label>
+    <input type="text" id="authorName" placeholder="Enter author's full name">
+
+    <label for="authorBio">Author Biography</label>
+    <textarea id="authorBio" rows="4" placeholder="Write a short biography..."></textarea>
+
+    <label for="authorPhoto">Profile Photograph</label>
+    <input type="file" id="authorPhoto" accept="image/*">
+
+    <div class="form-grid">
+      <div><label for="authorWebsite">Website</label><input type="url" id="authorWebsite" placeholder="https://example.com"></div>
+      <div><label for="authorFacebook">Facebook</label><input type="url" id="authorFacebook" placeholder="Facebook profile link"></div>
+      <div><label for="authorInstagram">Instagram</label><input type="url" id="authorInstagram" placeholder="Instagram profile link"></div>
+      <div><label for="authorTiktok">TikTok</label><input type="url" id="authorTiktok" placeholder="TikTok profile link"></div>
+      <div><label for="authorYoutube">YouTube</label><input type="url" id="authorYoutube" placeholder="YouTube channel link"></div>
+      <div><label for="authorX">X (Twitter)</label><input type="url" id="authorX" placeholder="X profile link"></div>
     </div>
 
-    <div class="stat">
-      <p>Pending Books</p>
-      <strong id="pendingBooks">0</strong>
+    <div class="actions">
+      <button type="button" onclick="saveAuthor()">Save Author</button>
+      <button type="button" class="secondary-button" onclick="clearAuthorForm()">Clear Form</button>
+    </div>
+    <p id="authorStatus" class="small-note"></p>
+  </div>
+
+  <hr>
+  <h3>Existing Authors</h3>
+  <div id="authorsList">Loading authors...</div>
+</section>
+
+<section id="featured-authors" class="card dashboard-section">
+  <h2>Featured Authors Management</h2>
+  <p class="small-note">Manage the full-length author photographs and introductions displayed in the homepage Featured Authors carousel.</p>
+
+  <form id="featuredAuthorForm">
+    <label for="featuredAuthorSelect">Select Author</label>
+    <select id="featuredAuthorSelect" required><option value="">Loading authors...</option></select>
+
+    <label for="featuredAuthorPhoto">Full-Length Author Photograph</label>
+    <input type="file" id="featuredAuthorPhoto" accept="image/*">
+    <p class="small-note">Upload a full-length photograph. Leave this empty when editing to keep the existing photograph.</p>
+
+    <div id="featuredAuthorPreview" style="margin:12px 0">
+      <img id="featuredAuthorPreviewImage" src="" alt="Author photograph preview">
     </div>
 
-    <div class="stat">
-      <p>Published Books</p>
-      <strong id="publishedBooks">0</strong>
+    <label for="featuredAuthorDescription">Short Description</label>
+    <textarea id="featuredAuthorDescription" rows="4" placeholder="Write a short introduction about this author..."></textarea>
+
+    <label for="featuredAuthorOrder">Display Order</label>
+    <input type="number" id="featuredAuthorOrder" value="0" min="0">
+
+    <div class="actions">
+      <button type="submit" id="featuredAuthorSaveButton">Save Featured Author</button>
+      <button type="button" id="featuredAuthorCancelButton" class="secondary-button" style="display:none">Cancel Editing</button>
     </div>
-
-    <div class="stat">
-      <p>New Messages</p>
-      <strong id="newMessages">0</strong>
-    </div>
-  </section>
-
-
-  <!-- BOOK MANAGEMENT -->
-  <section id="books" class="card dashboard-section">
-
-    <h2>Book Management</h2>
-
-    <p class="small-note">
-      Review submitted storybooks, publish or reject submissions,
-      edit book information, and remove books when necessary.
-    </p>
-
-    <div id="booksList">
-      Loading books...
-    </div>
-
-  </section>
-
-
-  <!-- AUTHOR MANAGEMENT -->
-  <section id="authors" class="card dashboard-section">
-
-    <h2>Author Management</h2>
-
-    <p class="small-note">
-      Add, edit, and manage author profiles displayed on the
-      Mighty Productions website.
-    </p>
-
-    <div id="authorForm">
-
-      <input type="hidden" id="authorId">
-
-      <label for="authorName">Author Name</label>
-      <input
-        type="text"
-        id="authorName"
-        placeholder="Enter author's full name"
-      >
-
-      <label for="authorBio">Author Biography</label>
-      <textarea
-        id="authorBio"
-        rows="4"
-        placeholder="Write a short biography..."
-      ></textarea>
-
-      <label for="authorPhoto">Profile Photograph</label>
-      <input
-        type="file"
-        id="authorPhoto"
-        accept="image/*"
-      >
-
-      <div class="form-grid">
-
-        <div>
-          <label for="authorWebsite">Website</label>
-          <input
-            type="url"
-            id="authorWebsite"
-            placeholder="https://example.com"
-          >
-        </div>
-
-        <div>
-          <label for="authorFacebook">Facebook</label>
-          <input
-            type="url"
-            id="authorFacebook"
-            placeholder="Facebook profile link"
-          >
-        </div>
-
-        <div>
-          <label for="authorInstagram">Instagram</label>
-          <input
-            type="url"
-            id="authorInstagram"
-            placeholder="Instagram profile link"
-          >
-        </div>
-
-        <div>
-          <label for="authorTiktok">TikTok</label>
-          <input
-            type="url"
-            id="authorTiktok"
-            placeholder="TikTok profile link"
-          >
-        </div>
-
-        <div>
-          <label for="authorYoutube">YouTube</label>
-          <input
-            type="url"
-            id="authorYoutube"
-            placeholder="YouTube channel link"
-          >
-        </div>
-
-        <div>
-          <label for="authorX">X (Twitter)</label>
-          <input
-            type="url"
-            id="authorX"
-            placeholder="X profile link"
-          >
-        </div>
-
-      </div>
-
-      <div class="actions">
-        <button type="button" onclick="saveAuthor()">
-          Save Author
-        </button>
-
-        <button
-          type="button"
-          class="secondary-button"
-          onclick="clearAuthorForm()"
-        >
-          Clear Form
-        </button>
-      </div>
-
-      <p id="authorStatus" class="small-note"></p>
-
-    </div>
-
-    <hr>
-
-    <h3>Existing Authors</h3>
-
-    <div id="authorsList">
-      Loading authors...
-    </div>
-
-  </section>
-  <!-- FEATURED AUTHORS MANAGEMENT -->
-  <section id="featured-authors" class="card dashboard-section">
-
-    <h2>Featured Authors Management</h2>
-
-    <p class="small-note">
-      Manage the full-length author photographs and introductions
-      displayed in the homepage Featured Authors carousel.
-    </p>
-
-    <form id="featuredAuthorForm">
-
-      <label for="featuredAuthorSelect">Select Author</label>
-      <select id="featuredAuthorSelect" required>
-        <option value="">Loading authors...</option>
-      </select>
-
-      <label for="featuredAuthorPhoto">
-        Full-Length Author Photograph
-      </label>
-      <input
-        type="file"
-        id="featuredAuthorPhoto"
-        accept="image/*"
-      >
-
-      <p class="small-note">
-        Upload a full-length photograph. Leave this empty when
-        editing an author if you want to keep the existing photograph.
-      </p>
-
-      <div id="featuredAuthorPreview" style="margin:12px 0;">
-        <img
-          id="featuredAuthorPreviewImage"
-          src=""
-          alt="Author photograph preview"
-        >
-      </div>
-
-      <label for="featuredAuthorDescription">
-        Short Description
-      </label>
-      <textarea
-        id="featuredAuthorDescription"
-        rows="4"
-        placeholder="Write a short introduction about this author..."
-      ></textarea>
-
-      <label for="featuredAuthorOrder">Display Order</label>
-      <input
-        type="number"
-        id="featuredAuthorOrder"
-        value="0"
-        min="0"
-      >
-
-      <div class="actions">
-        <button type="submit" id="featuredAuthorSaveButton">
-          Save Featured Author
-        </button>
-
-        <button
-          type="button"
-          id="featuredAuthorCancelButton"
-          class="secondary-button"
-          style="display:none;"
-        >
-          Cancel Editing
-        </button>
-      </div>
-
-      <p id="featuredAuthorStatus" class="small-note"></p>
-
-    </form>
-
-    <hr>
-
-    <h3>Current Featured Authors</h3>
-
-    <div id="featuredAuthorsList">
-      Loading featured authors...
-    </div>
-
-  </section>
-
-
-  <!-- CONTACT SETTINGS -->
-  <section id="contact-settings" class="card dashboard-section">
-
-    <h2>Contact Settings</h2>
-
-    <p class="small-note">
-      Update the contact information displayed on the website.
-    </p>
-
-    <form id="contactSettingsForm">
-
-      <label for="contactEmail">Email Address</label>
-      <input type="email" id="contactEmail">
-
-      <label for="contactPhone">Phone Number</label>
-      <input type="text" id="contactPhone">
-
-      <label for="contactWhatsapp">WhatsApp Number</label>
-      <input type="text" id="contactWhatsapp">
-
-      <label for="contactAddress">Physical Address</label>
-      <textarea id="contactAddress" rows="2"></textarea>
-
-      <label for="contactFacebook">Facebook Link</label>
-      <input type="url" id="contactFacebook">
-
-      <label for="contactInstagram">Instagram Link</label>
-      <input type="url" id="contactInstagram">
-
-      <label for="contactTiktok">TikTok Link</label>
-      <input type="url" id="contactTiktok">
-
-      <label for="contactYoutube">YouTube Link</label>
-      <input type="url" id="contactYoutube">
-
-      <label for="contactX">X (Twitter) Link</label>
-      <input type="url" id="contactX">
-
-      <label for="contactMessage">Public Message</label>
-      <textarea
-        id="contactMessage"
-        rows="3"
-        placeholder="A message displayed to website visitors..."
-      ></textarea>
-
-      <div class="actions">
-        <button type="submit">Save Contact Settings</button>
-      </div>
-
-      <p id="contactStatus" class="small-note"></p>
-
-    </form>
-
-  </section>
-
-
-  <!-- VISITOR MESSAGES -->
-  <section id="visitor-messages" class="card dashboard-section">
-
-    <h2>Visitor Messages</h2>
-
-    <p class="small-note">
-      View and manage messages submitted by visitors through
-      the website contact page.
-    </p>
-
-    <div id="contactMessages">
-      Loading visitor messages...
-    </div>
-
-  </section>
-
+    <p id="featuredAuthorStatus" class="small-note"></p>
+  </form>
+
+  <hr>
+  <h3>Current Featured Authors</h3>
+  <div id="featuredAuthorsList">Loading featured authors...</div>
+</section>
+
+<section id="contact-settings" class="card dashboard-section">
+  <h2>Contact Settings</h2>
+  <p class="small-note">Update the contact information displayed on the website.</p>
+
+  <form id="contactSettingsForm">
+    <label for="contactEmail">Email Address</label>
+    <input type="email" id="contactEmail">
+    <label for="contactPhone">Phone Number</label>
+    <input type="text" id="contactPhone">
+    <label for="contactWhatsapp">WhatsApp Number</label>
+    <input type="text" id="contactWhatsapp">
+    <label for="contactAddress">Physical Address</label>
+    <textarea id="contactAddress" rows="2"></textarea>
+    <label for="contactFacebook">Facebook Link</label>
+    <input type="url" id="contactFacebook">
+    <label for="contactInstagram">Instagram Link</label>
+    <input type="url" id="contactInstagram">
+    <label for="contactTiktok">TikTok Link</label>
+    <input type="url" id="contactTiktok">
+    <label for="contactYoutube">YouTube Link</label>
+    <input type="url" id="contactYoutube">
+    <label for="contactX">X (Twitter) Link</label>
+    <input type="url" id="contactX">
+    <label for="contactMessage">Public Message</label>
+    <textarea id="contactMessage" rows="3" placeholder="A message displayed to website visitors..."></textarea>
+    <div class="actions"><button type="submit">Save Contact Settings</button></div>
+    <p id="contactStatus" class="small-note"></p>
+  </form>
+</section>
+
+<section id="visitor-messages" class="card dashboard-section">
+  <h2>Visitor Messages</h2>
+  <p class="small-note">View and manage messages submitted by visitors through the website contact page.</p>
+  <div id="contactMessages">Loading visitor messages...</div>
+</section>
 </main>
-
 
 <script>
 "use strict";
 
-/* SUPABASE CONFIGURATION */
-
 const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 
-
-/* GENERAL HELPERS */
-
-function setText(id, message) {
-  const element = document.getElementById(id);
-
-  if (element) {
-    element.textContent = message;
-  }
+function setText(id,message){
+  const element=document.getElementById(id);
+  if(element) element.textContent=message;
 }
 
-function makeButton(text, className, action) {
-  const button = document.createElement("button");
-
-  button.type = "button";
-  button.textContent = text;
-
-  if (className) {
-    button.className = className;
-  }
-
-  button.addEventListener("click", action);
-
+function makeButton(text,className,action){
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=text;
+  if(className) button.className=className;
+  button.addEventListener("click",action);
   return button;
 }
 
-function createItem(className = "item") {
-  const item = document.createElement("div");
-  item.className = className;
+function createItem(className="item"){
+  const item=document.createElement("div");
+  item.className=className;
   return item;
 }
 
-function formatDate(value) {
-  if (!value) return "";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "";
-
-  return date.toLocaleString();
+function formatDate(value){
+  if(!value) return "";
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"":date.toLocaleString();
 }
 
-
-/* LOGOUT */
-
-async function logout() {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    alert("Could not log out: " + error.message);
-    return;
-  }
-
-  window.location.href = "director.html";
+async function logout(){
+  const {error}=await db.auth.signOut();
+  if(error){alert("Could not log out: "+error.message);return;}
+  window.location.href="director.html";
 }
 
+async function start(){
+  setText("booksList","Checking Director access...");
+  try{
+    const {data:{session},error:sessionError}=await db.auth.getSession();
+    if(sessionError) throw sessionError;
+    if(!session){window.location.href="director.html";return;}
 
-/* START DASHBOARD */
+    currentUser=session.user;
 
-async function start() {
-
-  setText("booksList", "Checking Director access...");
-
-  try {
-
-    const {
-      data: { session },
-      error: sessionError
-    } = await db.auth.getSession();
-
-    if (sessionError) throw sessionError;
-
-    if (!session) {
-      window.location.href = "director.html";
-      return;
-    }
-
-    currentUser = session.user;
-
-    const { data: profile, error: profileError } = await db
+    const {data:profile,error:profileError}=await db
       .from("profiles")
       .select("full_name, role")
-      .eq("id", currentUser.id)
+      .eq("id",currentUser.id)
       .single();
 
-    if (profileError) throw profileError;
+    if(profileError) throw profileError;
 
-    if (
-      !profile ||
-      String(profile.role).trim().toLowerCase() !== "director"
-    ) {
+    if(!profile || String(profile.role).trim().toLowerCase()!=="director"){
       alert("Access denied. Director privileges are required.");
-
       await db.auth.signOut();
-
-      window.location.href = "director.html";
+      window.location.href="director.html";
       return;
     }
 
@@ -762,1267 +266,1055 @@ async function start() {
     ]);
 
     await loadFeaturedAuthorChoices();
-
     await loadFeaturedAuthors();
 
-  } catch (error) {
-
-    console.error("Dashboard startup error:", error);
-
-    alert(
-      "Dashboard could not load: " +
-      (error.message || "Unknown error")
-    );
+  }catch(error){
+    console.error("Dashboard startup error:",error);
+    alert("Dashboard could not load: "+(error.message||"Unknown error"));
   }
 }
+/* BOOK MANAGEMENT AND CHAPTERS */
 
+async function loadBooks(){
+  const container=document.getElementById("booksList");
+  container.textContent="Loading books...";
 
-/* BOOK MANAGEMENT */
-
-async function loadBooks() {
-
-  const container = document.getElementById("booksList");
-
-  container.textContent = "Loading books...";
-
-  try {
-
-    const { data, error } = await db
+  try{
+    const {data,error}=await db
       .from("books")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("created_at",{ascending:false});
 
-    if (error) throw error;
+    if(error) throw error;
 
     container.replaceChildren();
+    const books=data||[];
 
-    const books = data || [];
+    setText("totalBooks",books.length);
+    setText("pendingBooks",books.filter(book=>String(book.status).toLowerCase()==="pending").length);
+    setText("publishedBooks",books.filter(book=>String(book.status).toLowerCase()==="published").length);
 
-    setText("totalBooks", books.length);
-
-    setText(
-      "pendingBooks",
-      books.filter(book =>
-        String(book.status).toLowerCase() === "pending"
-      ).length
-    );
-
-    setText(
-      "publishedBooks",
-      books.filter(book =>
-        String(book.status).toLowerCase() === "published"
-      ).length
-    );
-
-    if (books.length === 0) {
-      container.textContent = "No books have been submitted yet.";
+    if(!books.length){
+      container.textContent="No books have been submitted yet.";
       return;
     }
 
-    books.forEach(book => {
+    books.forEach(book=>{
+      const item=createItem();
 
-      const item = createItem();
+      const title=document.createElement("h3");
+      title.textContent=book.title||"Untitled Book";
 
-      const title = document.createElement("h3");
-      title.textContent = book.title || "Untitled Book";
+      const author=document.createElement("p");
+      author.textContent="Author: "+(book.author_name||"Unknown");
 
-      const author = document.createElement("p");
-      author.textContent =
-        "Author: " + (book.author_name || book.author_id || "Unknown");
+      const status=document.createElement("p");
+      status.textContent="Status: "+(book.status||"Unknown");
+      status.className="status "+String(book.status||"").toLowerCase();
 
-      const status = document.createElement("p");
-      status.textContent = "Status: " + (book.status || "Unknown");
+      const synopsis=document.createElement("p");
+      synopsis.textContent=book.synopsis||"No synopsis provided.";
 
-      const description = document.createElement("p");
-      description.textContent = book.description || "";
+      const created=document.createElement("p");
+      created.className="small-note";
+      created.textContent="Submitted: "+formatDate(book.created_at);
 
-      const actions = document.createElement("div");
-      actions.className = "actions";
+      const actions=document.createElement("div");
+      actions.className="actions";
 
-      actions.appendChild(
-        makeButton("Publish", "", () =>
-          updateBookStatus(book.id, "published")
-        )
-      );
+      const currentStatus=String(book.status||"").toLowerCase();
 
-      actions.appendChild(
-        makeButton("Reject", "danger-button", () =>
-          updateBookStatus(book.id, "rejected")
-        )
-      );
+      if(currentStatus!=="published"){
+        actions.appendChild(makeButton("Publish","",()=>updateBookStatus(book.id,"published")));
+      }else{
+        actions.appendChild(makeButton("Unpublish","secondary-button",()=>updateBookStatus(book.id,"approved")));
+      }
 
-      actions.appendChild(
-        makeButton("Edit", "secondary-button", () =>
-          editBook(book)
-        )
-      );
+      if(currentStatus!=="approved"){
+        actions.appendChild(makeButton("Approve","secondary-button",()=>updateBookStatus(book.id,"approved")));
+      }
 
-      actions.appendChild(
-        makeButton("Delete", "danger-button", () =>
-          deleteBook(book.id)
-        )
-      );
+      if(currentStatus!=="rejected"){
+        actions.appendChild(makeButton("Reject","danger-button",()=>updateBookStatus(book.id,"rejected")));
+      }
 
-      item.append(
-        title,
-        author,
-        status,
-        description,
-        actions
-      );
+      actions.appendChild(makeButton("Edit Book","secondary-button",()=>editBook(book)));
+      actions.appendChild(makeButton("Delete Book","danger-button",()=>deleteBook(book.id)));
+      actions.appendChild(makeButton("Manage Chapters","",()=>toggleChapterPanel(book.id)));
 
+      const chapterPanel=document.createElement("div");
+      chapterPanel.className="chapter-panel";
+      chapterPanel.id="chapter-panel-"+book.id;
+      chapterPanel.style.display="none";
+      chapterPanel.textContent="Chapter management will load when opened.";
+
+      item.append(title,author,status,synopsis,created,actions,chapterPanel);
       container.appendChild(item);
-
     });
 
-  } catch (error) {
-
-    console.error("Book loading error:", error);
-
-    container.textContent =
-      "Could not load books: " + error.message;
+  }catch(error){
+    console.error("Book loading error:",error);
+    container.textContent="Could not load books: "+error.message;
   }
 }
 
+async function updateBookStatus(bookId,status){
+  const action=status==="published"?"publish":status==="rejected"?"reject":"update the status of";
 
-async function updateBookStatus(bookId, status) {
+  if(!confirm("Are you sure you want to "+action+" this book?")) return;
 
-  const { error } = await db
-    .from("books")
-    .update({ status })
-    .eq("id", bookId);
+  const {error}=await db.from("books").update({status}).eq("id",bookId);
 
-  if (error) {
-    alert("Could not update book status: " + error.message);
+  if(error){
+    alert("Could not update book status: "+error.message);
     return;
   }
 
   await loadBooks();
 }
 
+function editBook(book){
+  const title=prompt("Enter the book title:",book.title||"");
+  if(title===null) return;
 
-function editBook(book) {
+  const synopsis=prompt("Enter the book synopsis:",book.synopsis||"");
+  if(synopsis===null) return;
 
-  const title = prompt("Enter the book title:", book.title || "");
-
-  if (title === null) return;
-
-  const description = prompt(
-    "Enter the book description:",
-    book.description || ""
-  );
-
-  if (description === null) return;
-
-  saveBookEdit(book.id, title, description);
+  saveBookEdit(book.id,title,synopsis);
 }
 
+async function saveBookEdit(bookId,title,synopsis){
+  if(!title.trim()){
+    alert("The book title cannot be empty.");
+    return;
+  }
 
-async function saveBookEdit(bookId, title, description) {
-
-  const { error } = await db
-    .from("books")
+  const {error}=await db.from("books")
     .update({
-      title: title.trim(),
-      description: description.trim()
+      title:title.trim(),
+      synopsis:synopsis.trim()
     })
-    .eq("id", bookId);
+    .eq("id",bookId);
 
-  if (error) {
-    alert("Could not save book changes: " + error.message);
+  if(error){
+    alert("Could not save book changes: "+error.message);
     return;
   }
 
   alert("Book updated successfully.");
-
   await loadBooks();
 }
 
+async function deleteBook(bookId){
+  if(!confirm("Are you sure you want to permanently delete this book and its chapters?")) return;
 
-async function deleteBook(bookId) {
+  const {error}=await db.from("books").delete().eq("id",bookId);
 
-  if (!confirm("Are you sure you want to delete this book?")) {
-    return;
-  }
-
-  const { error } = await db
-    .from("books")
-    .delete()
-    .eq("id", bookId);
-
-  if (error) {
-    alert("Could not delete book: " + error.message);
+  if(error){
+    alert("Could not delete book: "+error.message);
     return;
   }
 
   await loadBooks();
 }
-/* AUTHOR MANAGEMENT */
 
-async function loadAuthors() {
+/* CHAPTER MANAGEMENT */
 
-  const container = document.getElementById("authorsList");
+async function toggleChapterPanel(bookId){
+  const panel=document.getElementById("chapter-panel-"+bookId);
+  if(!panel) return;
 
-  container.textContent = "Loading authors...";
+  if(panel.style.display==="none"){
+    panel.style.display="block";
+    await loadChapters(bookId);
+  }else{
+    panel.style.display="none";
+  }
+}
 
-  try {
+async function loadChapters(bookId){
+  const panel=document.getElementById("chapter-panel-"+bookId);
+  if(!panel) return;
 
-    const { data, error } = await db
-      .from("authors")
+  panel.replaceChildren();
+
+  const heading=document.createElement("h3");
+  heading.textContent="Online Book Chapters";
+
+  const note=document.createElement("p");
+  note.className="small-note";
+  note.textContent="These chapters appear in the public online reader when the book is published.";
+
+  const addButton=makeButton("Add New Chapter","",()=>showChapterForm(bookId));
+
+  const list=document.createElement("div");
+  list.id="chapter-list-"+bookId;
+  list.textContent="Loading chapters...";
+
+  panel.append(heading,note,addButton,list);
+
+  try{
+    const {data,error}=await db.from("book_chapters")
       .select("*")
-      .order("name", { ascending: true });
+      .eq("book_id",bookId)
+      .order("chapter_number",{ascending:true});
 
-    if (error) throw error;
+    if(error) throw error;
 
-    container.replaceChildren();
+    list.replaceChildren();
+    const chapters=data||[];
 
-    if (!data || data.length === 0) {
-      container.textContent = "No authors have been added yet.";
+    if(!chapters.length){
+      list.textContent="No chapters have been added to this book yet.";
       return;
     }
 
-    data.forEach(author => {
+    chapters.forEach(chapter=>{
+      const card=createItem("chapter-card");
 
-      const item = createItem();
+      const chapterTitle=document.createElement("h3");
+      chapterTitle.textContent="Chapter "+chapter.chapter_number+": "+chapter.title;
 
-      const name = document.createElement("h3");
-      name.textContent = author.name || "Unnamed Author";
+      const preview=document.createElement("p");
+      preview.className="small-note";
+      preview.textContent=(chapter.content||"").slice(0,220)+(chapter.content&&chapter.content.length>220?"...":"");
 
-      item.appendChild(name);
+      const actions=document.createElement("div");
+      actions.className="actions";
 
-      if (author.photo_url) {
+      actions.appendChild(makeButton("View Content","secondary-button",()=>viewChapter(chapter)));
+      actions.appendChild(makeButton("Edit Chapter","",()=>showChapterForm(bookId,chapter)));
+      actions.appendChild(makeButton("Delete Chapter","danger-button",()=>deleteChapter(bookId,chapter.id)));
 
-        const photo = document.createElement("img");
-
-        photo.src = author.photo_url;
-        photo.alt = author.name || "Author photograph";
-        photo.className = "author-photo";
-
-        item.appendChild(photo);
-      }
-
-      const bio = document.createElement("p");
-      bio.textContent = author.bio || "No biography provided.";
-
-      item.appendChild(bio);
-
-      const actions = document.createElement("div");
-      actions.className = "actions";
-
-      actions.appendChild(
-        makeButton("Edit", "secondary-button", () =>
-          editAuthor(author)
-        )
-      );
-
-      actions.appendChild(
-        makeButton("Delete", "danger-button", () =>
-          deleteAuthor(author.id)
-        )
-      );
-
-      item.appendChild(actions);
-
-      container.appendChild(item);
-
+      card.append(chapterTitle,preview,actions);
+      list.appendChild(card);
     });
 
-  } catch (error) {
-
-    console.error("Author loading error:", error);
-
-    container.textContent =
-      "Could not load authors: " + error.message;
+  }catch(error){
+    console.error("Chapter loading error:",error);
+    list.textContent="Could not load chapters: "+error.message;
   }
 }
 
+function viewChapter(chapter){
+  const overlay=document.createElement("div");
+  overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px;";
 
-function clearAuthorForm() {
+  const box=document.createElement("div");
+  box.style.cssText="background:white;width:min(800px,100%);max-height:90vh;overflow:auto;padding:22px;border-radius:9px;";
 
-  document.getElementById("authorId").value = "";
-  document.getElementById("authorName").value = "";
-  document.getElementById("authorBio").value = "";
-  document.getElementById("authorPhoto").value = "";
+  const heading=document.createElement("h2");
+  heading.textContent="Chapter "+chapter.chapter_number+": "+chapter.title;
 
-  document.getElementById("authorWebsite").value = "";
-  document.getElementById("authorFacebook").value = "";
-  document.getElementById("authorInstagram").value = "";
-  document.getElementById("authorTiktok").value = "";
-  document.getElementById("authorYoutube").value = "";
-  document.getElementById("authorX").value = "";
+  const content=document.createElement("div");
+  content.className="chapter-content";
+  content.textContent=chapter.content||"No chapter content.";
 
-  setText("authorStatus", "");
-}
+  const close=makeButton("Close","secondary-button",()=>overlay.remove());
+  close.style.marginTop="15px";
 
+  box.append(heading,content,close);
+  overlay.appendChild(box);
 
-function editAuthor(author) {
-
-  document.getElementById("authorId").value = author.id || "";
-  document.getElementById("authorName").value = author.name || "";
-  document.getElementById("authorBio").value = author.bio || "";
-
-  document.getElementById("authorWebsite").value =
-    author.website || "";
-
-  document.getElementById("authorFacebook").value =
-    author.facebook || "";
-
-  document.getElementById("authorInstagram").value =
-    author.instagram || "";
-
-  document.getElementById("authorTiktok").value =
-    author.tiktok || "";
-
-  document.getElementById("authorYoutube").value =
-    author.youtube || "";
-
-  document.getElementById("authorX").value =
-    author.x || "";
-
-  document.getElementById("authorPhoto").value = "";
-
-  setText(
-    "authorStatus",
-    "Editing " + (author.name || "author") +
-    ". Leave the photograph empty to keep the current one."
-  );
-
-  document.getElementById("authors").scrollIntoView({
-    behavior: "smooth"
+  overlay.addEventListener("click",event=>{
+    if(event.target===overlay) overlay.remove();
   });
+
+  document.body.appendChild(overlay);
 }
 
+function showChapterForm(bookId,chapter=null){
+  const panel=document.getElementById("chapter-panel-"+bookId);
+  if(!panel) return;
 
-async function saveAuthor() {
+  const oldForm=document.getElementById("chapter-form-"+bookId);
+  if(oldForm) oldForm.remove();
 
-  const authorId = document.getElementById("authorId").value.trim();
+  const form=document.createElement("form");
+  form.className="chapter-form";
+  form.id="chapter-form-"+bookId;
 
-  const name = document.getElementById("authorName").value.trim();
+  const heading=document.createElement("h3");
+  heading.textContent=chapter?"Edit Chapter":"Add New Chapter";
 
-  const bio = document.getElementById("authorBio").value.trim();
+  const numberLabel=document.createElement("label");
+  numberLabel.textContent="Chapter Number";
 
-  const photoFile =
-    document.getElementById("authorPhoto").files[0];
+  const numberInput=document.createElement("input");
+  numberInput.type="number";
+  numberInput.min="1";
+  numberInput.required=true;
+  numberInput.value=chapter?chapter.chapter_number:"";
 
-  if (!name) {
+  const titleLabel=document.createElement("label");
+  titleLabel.textContent="Chapter Title";
+
+  const titleInput=document.createElement("input");
+  titleInput.type="text";
+  titleInput.required=true;
+  titleInput.maxLength=200;
+  titleInput.placeholder="Enter chapter title";
+  titleInput.value=chapter?chapter.title:"";
+
+  const contentLabel=document.createElement("label");
+  contentLabel.textContent="Chapter Content";
+
+  const contentInput=document.createElement("textarea");
+  contentInput.rows=14;
+  contentInput.required=true;
+  contentInput.placeholder="Write or paste the complete chapter here...";
+  contentInput.value=chapter?chapter.content:"";
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const save=makeButton(chapter?"Save Chapter Changes":"Save Chapter","");
+  save.type="submit";
+
+  const cancel=makeButton("Cancel","secondary-button",()=>form.remove());
+
+  actions.append(save,cancel);
+  form.append(heading,numberLabel,numberInput,titleLabel,titleInput,contentLabel,contentInput,actions);
+
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+
+    const chapterNumber=Number(numberInput.value);
+    const chapterTitle=titleInput.value.trim();
+    const chapterContent=contentInput.value.trim();
+
+    if(!Number.isInteger(chapterNumber)||chapterNumber<1){
+      alert("Enter a valid chapter number.");
+      return;
+    }
+
+    if(!chapterTitle||!chapterContent){
+      alert("Enter both the chapter title and content.");
+      return;
+    }
+
+    save.disabled=true;
+    save.textContent="Saving...";
+
+    try{
+      const chapterData={
+        book_id:bookId,
+        chapter_number:chapterNumber,
+        title:chapterTitle,
+        content:chapterContent,
+        updated_at:new Date().toISOString()
+      };
+
+      let result;
+
+      if(chapter){
+        result=await db.from("book_chapters")
+          .update(chapterData)
+          .eq("id",chapter.id);
+      }else{
+        result=await db.from("book_chapters").insert(chapterData);
+      }
+
+      if(result.error) throw result.error;
+
+      form.remove();
+      await loadChapters(bookId);
+
+      alert(chapter?"Chapter updated successfully.":"Chapter added successfully.");
+
+    }catch(error){
+      console.error("Chapter saving error:",error);
+      alert("Could not save chapter: "+error.message);
+
+      save.disabled=false;
+      save.textContent=chapter?"Save Chapter Changes":"Save Chapter";
+    }
+  });
+
+  panel.appendChild(form);
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+async function deleteChapter(bookId,chapterId){
+  if(!confirm("Are you sure you want to permanently delete this chapter?")) return;
+
+  const {error}=await db.from("book_chapters").delete().eq("id",chapterId);
+
+  if(error){
+    alert("Could not delete chapter: "+error.message);
+    return;
+  }
+
+  await loadChapters(bookId);
+  alert("Chapter deleted successfully.");
+}
+
+/* AUTHOR MANAGEMENT */
+
+async function loadAuthors(){
+  const container=document.getElementById("authorsList");
+  container.textContent="Loading authors...";
+
+  try{
+    const {data,error}=await db.from("authors")
+      .select("*").order("name",{ascending:true});
+
+    if(error) throw error;
+
+    container.replaceChildren();
+
+    if(!data||!data.length){
+      container.textContent="No authors have been added yet.";
+      return;
+    }
+
+    data.forEach(author=>{
+      const item=createItem();
+
+      const name=document.createElement("h3");
+      name.textContent=author.name||"Unnamed Author";
+      item.appendChild(name);
+
+      if(author.photo_url){
+        const photo=document.createElement("img");
+        photo.src=author.photo_url;
+        photo.alt=author.name||"Author photograph";
+        photo.className="author-photo";
+        item.appendChild(photo);
+      }
+
+      const bio=document.createElement("p");
+      bio.textContent=author.bio||"No biography provided.";
+
+      const actions=document.createElement("div");
+      actions.className="actions";
+
+      actions.appendChild(makeButton("Edit","secondary-button",()=>editAuthor(author)));
+      actions.appendChild(makeButton("Delete","danger-button",()=>deleteAuthor(author.id)));
+
+      item.append(bio,actions);
+      container.appendChild(item);
+    });
+
+  }catch(error){
+    console.error("Author loading error:",error);
+    container.textContent="Could not load authors: "+error.message;
+  }
+}
+
+function clearAuthorForm(){
+  document.getElementById("authorId").value="";
+  document.getElementById("authorName").value="";
+  document.getElementById("authorBio").value="";
+  document.getElementById("authorPhoto").value="";
+  document.getElementById("authorWebsite").value="";
+  document.getElementById("authorFacebook").value="";
+  document.getElementById("authorInstagram").value="";
+  document.getElementById("authorTiktok").value="";
+  document.getElementById("authorYoutube").value="";
+  document.getElementById("authorX").value="";
+  setText("authorStatus","");
+}
+
+function editAuthor(author){
+  document.getElementById("authorId").value=author.id||"";
+  document.getElementById("authorName").value=author.name||"";
+  document.getElementById("authorBio").value=author.bio||"";
+  document.getElementById("authorWebsite").value=author.website||"";
+  document.getElementById("authorFacebook").value=author.facebook||"";
+  document.getElementById("authorInstagram").value=author.instagram||"";
+  document.getElementById("authorTiktok").value=author.tiktok||"";
+  document.getElementById("authorYoutube").value=author.youtube||"";
+  document.getElementById("authorX").value=author.x||"";
+  document.getElementById("authorPhoto").value="";
+
+  setText("authorStatus","Editing "+(author.name||"author")+". Leave the photograph empty to keep the current one.");
+
+  document.getElementById("authors").scrollIntoView({behavior:"smooth"});
+}
+async function saveAuthor(){
+  const authorId=document.getElementById("authorId").value.trim();
+  const name=document.getElementById("authorName").value.trim();
+  const bio=document.getElementById("authorBio").value.trim();
+  const photoFile=document.getElementById("authorPhoto").files[0];
+
+  if(!name){
     alert("Please enter the author's name.");
     return;
   }
 
-  setText("authorStatus", "Saving author...");
+  setText("authorStatus","Saving author...");
 
-  try {
+  try{
+    let photoUrl=null;
 
-    let photoUrl = null;
-
-    if (photoFile) {
-
-      if (!photoFile.type.startsWith("image/")) {
+    if(photoFile){
+      if(!photoFile.type.startsWith("image/")){
         throw new Error("Please select a valid image file.");
       }
 
-      const safeName = photoFile.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_"
-      );
+      const safeName=photoFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const filePath="authors/"+Date.now()+"_"+safeName;
 
-      const filePath =
-        "authors/" + Date.now() + "_" + safeName;
-
-      const { error: uploadError } = await db.storage
-        .from("author-photos")
-        .upload(filePath, photoFile, {
-          contentType: photoFile.type,
-          upsert: false
+      const {error:uploadError}=await db.storage.from("author-photos")
+        .upload(filePath,photoFile,{
+          contentType:photoFile.type,
+          upsert:false
         });
 
-      if (uploadError) throw uploadError;
+      if(uploadError) throw uploadError;
 
-      const { data: publicData } = db.storage
-        .from("author-photos")
-        .getPublicUrl(filePath);
-
-      photoUrl = publicData.publicUrl;
+      const {data:publicData}=db.storage.from("author-photos").getPublicUrl(filePath);
+      photoUrl=publicData.publicUrl;
     }
 
-    const authorData = {
+    const authorData={
       name,
       bio,
-      website: document.getElementById("authorWebsite").value.trim(),
-      facebook: document.getElementById("authorFacebook").value.trim(),
-      instagram: document.getElementById("authorInstagram").value.trim(),
-      tiktok: document.getElementById("authorTiktok").value.trim(),
-      youtube: document.getElementById("authorYoutube").value.trim(),
-      x: document.getElementById("authorX").value.trim()
+      website:document.getElementById("authorWebsite").value.trim(),
+      facebook:document.getElementById("authorFacebook").value.trim(),
+      instagram:document.getElementById("authorInstagram").value.trim(),
+      tiktok:document.getElementById("authorTiktok").value.trim(),
+      youtube:document.getElementById("authorYoutube").value.trim(),
+      x:document.getElementById("authorX").value.trim()
     };
 
-    if (photoUrl) {
-      authorData.photo_url = photoUrl;
-    }
+    if(photoUrl) authorData.photo_url=photoUrl;
 
     let result;
 
-    if (authorId) {
-
-      result = await db
-        .from("authors")
-        .update(authorData)
-        .eq("id", authorId);
-
-    } else {
-
-      if (!photoUrl) {
+    if(authorId){
+      result=await db.from("authors").update(authorData).eq("id",authorId);
+    }else{
+      if(!photoUrl){
         alert("Please upload a profile photograph for the new author.");
-        setText("authorStatus", "");
+        setText("authorStatus","");
         return;
       }
 
-      result = await db
-        .from("authors")
-        .insert(authorData);
+      result=await db.from("authors").insert(authorData);
     }
 
-    if (result.error) throw result.error;
+    if(result.error) throw result.error;
 
     alert("Author saved successfully.");
 
     clearAuthorForm();
-
     await loadAuthors();
-
     await loadFeaturedAuthorChoices();
 
-  } catch (error) {
-
-    console.error("Author saving error:", error);
-
-    setText(
-      "authorStatus",
-      "Could not save author: " + error.message
-    );
+  }catch(error){
+    console.error("Author saving error:",error);
+    setText("authorStatus","Could not save author: "+error.message);
   }
 }
 
+async function deleteAuthor(authorId){
+  if(!confirm("Are you sure you want to delete this author? This action cannot be undone.")) return;
 
-async function deleteAuthor(authorId) {
+  try{
+    const {error}=await db.from("authors").delete().eq("id",authorId);
 
-  if (
-    !confirm(
-      "Are you sure you want to delete this author? " +
-      "This action cannot be undone."
-    )
-  ) {
-    return;
-  }
-
-  try {
-
-    const { error } = await db
-      .from("authors")
-      .delete()
-      .eq("id", authorId);
-
-    if (error) throw error;
+    if(error) throw error;
 
     await loadAuthors();
-
     await loadFeaturedAuthorChoices();
-
     await loadFeaturedAuthors();
 
     alert("Author deleted successfully.");
 
-  } catch (error) {
-
-    alert("Could not delete author: " + error.message);
+  }catch(error){
+    alert("Could not delete author: "+error.message);
   }
 }
-
 
 /* CONTACT SETTINGS */
 
-async function loadContactSettings() {
-
-  try {
-
-    const { data, error } = await db
-      .from("contact_settings")
+async function loadContactSettings(){
+  try{
+    const {data,error}=await db.from("contact_settings")
       .select("*")
-      .eq("id", 1)
+      .eq("id",1)
       .maybeSingle();
 
-    if (error) throw error;
+    if(error) throw error;
+    if(!data) return;
 
-    if (!data) return;
+    document.getElementById("contactEmail").value=data.email||"";
+    document.getElementById("contactPhone").value=data.phone||"";
+    document.getElementById("contactWhatsapp").value=data.whatsapp||"";
+    document.getElementById("contactAddress").value=data.address||"";
+    document.getElementById("contactFacebook").value=data.facebook||"";
+    document.getElementById("contactInstagram").value=data.instagram||"";
+    document.getElementById("contactTiktok").value=data.tiktok||"";
+    document.getElementById("contactYoutube").value=data.youtube||"";
+    document.getElementById("contactX").value=data.x||"";
+    document.getElementById("contactMessage").value=data.message||"";
 
-    document.getElementById("contactEmail").value =
-      data.email || "";
-
-    document.getElementById("contactPhone").value =
-      data.phone || "";
-
-    document.getElementById("contactWhatsapp").value =
-      data.whatsapp || "";
-
-    document.getElementById("contactAddress").value =
-      data.address || "";
-
-    document.getElementById("contactFacebook").value =
-      data.facebook || "";
-
-    document.getElementById("contactInstagram").value =
-      data.instagram || "";
-
-    document.getElementById("contactTiktok").value =
-      data.tiktok || "";
-
-    document.getElementById("contactYoutube").value =
-      data.youtube || "";
-
-    document.getElementById("contactX").value =
-      data.x || "";
-
-    document.getElementById("contactMessage").value =
-      data.message || "";
-
-  } catch (error) {
-
-    console.error("Contact settings loading error:", error);
-
-    setText(
-      "contactStatus",
-      "Could not load contact settings: " + error.message
-    );
+  }catch(error){
+    console.error("Contact settings loading error:",error);
+    setText("contactStatus","Could not load contact settings: "+error.message);
   }
 }
 
-
-async function saveContactSettings(event) {
-
+async function saveContactSettings(event){
   event.preventDefault();
 
-  const settings = {
-    id: 1,
-
-    email: document.getElementById("contactEmail").value.trim(),
-
-    phone: document.getElementById("contactPhone").value.trim(),
-
-    whatsapp: document.getElementById("contactWhatsapp").value.trim(),
-
-    address: document.getElementById("contactAddress").value.trim(),
-
-    facebook: document.getElementById("contactFacebook").value.trim(),
-
-    instagram: document.getElementById("contactInstagram").value.trim(),
-
-    tiktok: document.getElementById("contactTiktok").value.trim(),
-
-    youtube: document.getElementById("contactYoutube").value.trim(),
-
-    x: document.getElementById("contactX").value.trim(),
-
-    message: document.getElementById("contactMessage").value.trim()
+  const settings={
+    id:1,
+    email:document.getElementById("contactEmail").value.trim(),
+    phone:document.getElementById("contactPhone").value.trim(),
+    whatsapp:document.getElementById("contactWhatsapp").value.trim(),
+    address:document.getElementById("contactAddress").value.trim(),
+    facebook:document.getElementById("contactFacebook").value.trim(),
+    instagram:document.getElementById("contactInstagram").value.trim(),
+    tiktok:document.getElementById("contactTiktok").value.trim(),
+    youtube:document.getElementById("contactYoutube").value.trim(),
+    x:document.getElementById("contactX").value.trim(),
+    message:document.getElementById("contactMessage").value.trim()
   };
 
-  setText("contactStatus", "Saving contact settings...");
+  setText("contactStatus","Saving contact settings...");
 
-  try {
+  try{
+    const {error}=await db.from("contact_settings").upsert(settings);
 
-    const { error } = await db
-      .from("contact_settings")
-      .upsert(settings);
+    if(error) throw error;
 
-    if (error) throw error;
+    setText("contactStatus","Contact settings saved successfully.");
 
-    setText("contactStatus", "Contact settings saved successfully.");
-
-  } catch (error) {
-
-    console.error("Contact settings saving error:", error);
-
-    setText(
-      "contactStatus",
-      "Could not save settings: " + error.message
-    );
+  }catch(error){
+    console.error("Contact settings saving error:",error);
+    setText("contactStatus","Could not save settings: "+error.message);
   }
 }
-
 
 /* VISITOR MESSAGES */
 
-async function loadContactMessages() {
+async function loadContactMessages(){
+  const container=document.getElementById("contactMessages");
+  container.textContent="Loading visitor messages...";
 
-  const container = document.getElementById("contactMessages");
-
-  container.textContent = "Loading visitor messages...";
-
-  try {
-
-    const { data, error } = await db
-      .from("contact_messages")
+  try{
+    const {data,error}=await db.from("contact_messages")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("created_at",{ascending:false});
 
-    if (error) throw error;
+    if(error) throw error;
 
     container.replaceChildren();
 
-    const messages = data || [];
+    const messages=data||[];
 
-    const newCount = messages.filter(message =>
-      String(message.status || "new").toLowerCase() === "new"
+    const newCount=messages.filter(message=>
+      String(message.status||"new").toLowerCase()==="new"
     ).length;
 
-    setText("newMessages", newCount);
+    setText("newMessages",newCount);
 
-    if (messages.length === 0) {
-      container.textContent = "No visitor messages yet.";
+    if(!messages.length){
+      container.textContent="No visitor messages yet.";
       return;
     }
 
-    messages.forEach(message => {
+    messages.forEach(message=>{
+      const item=createItem("message");
 
-      const item = createItem("message");
+      const name=document.createElement("h3");
+      name.textContent=message.name||"Website Visitor";
 
-      const name = document.createElement("h3");
-      name.textContent = message.name || "Website Visitor";
+      const email=document.createElement("p");
+      email.textContent="Email: "+(message.email||"Not provided");
 
-      const email = document.createElement("p");
-      email.textContent = "Email: " + (message.email || "Not provided");
+      const subject=document.createElement("p");
+      subject.textContent="Subject: "+(message.subject||"No subject");
 
-      const subject = document.createElement("p");
-      subject.textContent = "Subject: " + (message.subject || "No subject");
+      const content=document.createElement("p");
+      content.textContent=message.message||"";
 
-      const content = document.createElement("p");
-      content.textContent = message.message || "";
+      const date=document.createElement("p");
+      date.className="small-note";
+      date.textContent=formatDate(message.created_at);
 
-      const date = document.createElement("p");
-      date.className = "small-note";
-      date.textContent = formatDate(message.created_at);
+      const status=document.createElement("p");
+      status.textContent="Status: "+(message.status||"new");
 
-      const status = document.createElement("p");
-      status.textContent =
-        "Status: " + (message.status || "new");
+      const actions=document.createElement("div");
+      actions.className="actions";
 
-      const actions = document.createElement("div");
-      actions.className = "actions";
+      actions.appendChild(makeButton("Mark as Read","secondary-button",()=>updateMessageStatus(message.id,"read")));
+      actions.appendChild(makeButton("Mark as New","secondary-button",()=>updateMessageStatus(message.id,"new")));
 
-      actions.appendChild(
-        makeButton("Mark as Read", "secondary-button", () =>
-          updateMessageStatus(message.id, "read")
-        )
-      );
+      if(message.email){
+        actions.appendChild(makeButton("Reply by Email","",()=>{
+          const mailto="mailto:"+encodeURIComponent(message.email)+
+            "?subject="+encodeURIComponent("Re: "+(message.subject||"Your message"));
 
-      actions.appendChild(
-        makeButton("Mark as New", "secondary-button", () =>
-          updateMessageStatus(message.id, "new")
-        )
-      );
-
-      if (message.email) {
-
-        actions.appendChild(
-          makeButton("Reply by Email", "", () => {
-
-            const mailto =
-              "mailto:" + encodeURIComponent(message.email) +
-              "?subject=" +
-              encodeURIComponent("Re: " + (message.subject || "Your message"));
-
-            window.location.href = mailto;
-          })
-        );
+          window.location.href=mailto;
+        }));
       }
 
-      actions.appendChild(
-        makeButton("Delete", "danger-button", () =>
-          deleteContactMessage(message.id)
-        )
-      );
+      actions.appendChild(makeButton("Delete","danger-button",()=>deleteContactMessage(message.id)));
 
-      item.append(
-        name,
-        email,
-        subject,
-        content,
-        date,
-        status,
-        actions
-      );
-
+      item.append(name,email,subject,content,date,status,actions);
       container.appendChild(item);
-
     });
 
-  } catch (error) {
-
-    console.error("Visitor messages loading error:", error);
-
-    container.textContent =
-      "Could not load messages: " + error.message;
+  }catch(error){
+    console.error("Visitor messages loading error:",error);
+    container.textContent="Could not load messages: "+error.message;
   }
 }
 
+async function updateMessageStatus(messageId,status){
+  const {error}=await db.from("contact_messages")
+    .update({status})
+    .eq("id",messageId);
 
-async function updateMessageStatus(messageId, status) {
-
-  const { error } = await db
-    .from("contact_messages")
-    .update({ status })
-    .eq("id", messageId);
-
-  if (error) {
-    alert("Could not update message: " + error.message);
+  if(error){
+    alert("Could not update message: "+error.message);
     return;
   }
 
   await loadContactMessages();
 }
 
+async function deleteContactMessage(messageId){
+  if(!confirm("Are you sure you want to delete this message?")) return;
 
-async function deleteContactMessage(messageId) {
-
-  if (!confirm("Are you sure you want to delete this message?")) {
-    return;
-  }
-
-  const { error } = await db
-    .from("contact_messages")
+  const {error}=await db.from("contact_messages")
     .delete()
-    .eq("id", messageId);
+    .eq("id",messageId);
 
-  if (error) {
-    alert("Could not delete message: " + error.message);
+  if(error){
+    alert("Could not delete message: "+error.message);
     return;
   }
 
   await loadContactMessages();
 }
 
+/* CONNECT CONTACT FORM */
 
-/* CONNECT FORMS */
+document.getElementById("contactSettingsForm")
+  .addEventListener("submit",saveContactSettings);
 
-document
-  .getElementById("contactSettingsForm")
-  .addEventListener("submit", saveContactSettings);
 /* FEATURED AUTHORS MANAGEMENT */
 
-let featuredAuthorsData = [];
+let featuredAuthorsData=[];
+let featuredAuthorsNames={};
+let editingFeaturedAuthorId=null;
+let featuredPreviewUrl=null;
 
-let featuredAuthorsNames = {};
-
-let editingFeaturedAuthorId = null;
-
-let featuredPreviewUrl = null;
-
-
-/* LOAD AUTHORS INTO THE FEATURED AUTHOR SELECT */
-
-async function loadFeaturedAuthorChoices() {
-
-  const select = document.getElementById("featuredAuthorSelect");
-
+async function loadFeaturedAuthorChoices(){
+  const select=document.getElementById("featuredAuthorSelect");
   select.replaceChildren();
 
-  const firstOption = document.createElement("option");
-
-  firstOption.value = "";
-  firstOption.textContent = "Select an author";
-
+  const firstOption=document.createElement("option");
+  firstOption.value="";
+  firstOption.textContent="Select an author";
   select.appendChild(firstOption);
 
-  try {
+  try{
+    const {data,error}=await db.from("authors")
+      .select("id,name")
+      .order("name",{ascending:true});
 
-    const { data, error } = await db
-      .from("authors")
-      .select("id, name")
-      .order("name", { ascending: true });
+    if(error) throw error;
 
-    if (error) throw error;
+    featuredAuthorsNames={};
 
-    featuredAuthorsNames = {};
+    (data||[]).forEach(author=>{
+      featuredAuthorsNames[author.id]=author.name||"Unnamed Author";
 
-    (data || []).forEach(author => {
-
-      featuredAuthorsNames[author.id] =
-        author.name || "Unnamed Author";
-
-      const option = document.createElement("option");
-
-      option.value = author.id;
-      option.textContent = author.name || "Unnamed Author";
-
+      const option=document.createElement("option");
+      option.value=author.id;
+      option.textContent=author.name||"Unnamed Author";
       select.appendChild(option);
     });
 
-  } catch (error) {
-
-    console.error("Featured author choices error:", error);
-
-    setText(
-      "featuredAuthorStatus",
-      "Could not load author choices: " + error.message
-    );
+  }catch(error){
+    console.error("Featured author choices error:",error);
+    setText("featuredAuthorStatus","Could not load author choices: "+error.message);
   }
 }
 
+async function loadFeaturedAuthors(){
+  const container=document.getElementById("featuredAuthorsList");
+  container.textContent="Loading featured authors...";
 
-/* LOAD FEATURED AUTHORS */
-
-async function loadFeaturedAuthors() {
-
-  const container = document.getElementById("featuredAuthorsList");
-
-  container.textContent = "Loading featured authors...";
-
-  try {
-
-    const { data, error } = await db
-      .from("featured_authors")
+  try{
+    const {data,error}=await db.from("featured_authors")
       .select("*")
-      .order("display_order", { ascending: true });
+      .order("display_order",{ascending:true});
 
-    if (error) throw error;
+    if(error) throw error;
 
-    featuredAuthorsData = data || [];
-
+    featuredAuthorsData=data||[];
     container.replaceChildren();
 
-    if (featuredAuthorsData.length === 0) {
-
-      container.textContent =
-        "No featured authors have been added yet.";
-
+    if(!featuredAuthorsData.length){
+      container.textContent="No featured authors have been added yet.";
       return;
     }
 
-    featuredAuthorsData.forEach(author => {
+    featuredAuthorsData.forEach(author=>{
+      const item=createItem();
 
-      const item = createItem();
+      const name=document.createElement("h3");
+      name.textContent=featuredAuthorsNames[author.author_id]||"Author ID: "+author.author_id;
 
-      const name = document.createElement("h3");
+      const photo=document.createElement("img");
+      photo.src=author.full_photo_url;
+      photo.alt="Full-length photograph of "+name.textContent;
+      photo.style.cssText="width:130px;height:190px;object-fit:cover;border-radius:7px;margin:10px 0;";
 
-      name.textContent =
-        featuredAuthorsNames[author.author_id] ||
-        "Author ID: " + author.author_id;
+      const description=document.createElement("p");
+      description.textContent=author.short_description||"No description provided.";
 
-      const photo = document.createElement("img");
+      const order=document.createElement("p");
+      order.textContent="Display order: "+author.display_order;
 
-      photo.src = author.full_photo_url;
-      photo.alt = "Full-length photograph of " + name.textContent;
+      const status=document.createElement("p");
+      status.className="status "+(author.is_active?"active":"inactive");
+      status.textContent=author.is_active?"Active on homepage":"Inactive";
 
-      photo.style.cssText =
-        "width:130px;height:190px;object-fit:cover;border-radius:7px;margin:10px 0;";
+      const actions=document.createElement("div");
+      actions.className="actions";
 
-      const description = document.createElement("p");
+      actions.appendChild(makeButton("Edit","secondary-button",()=>editFeaturedAuthor(author)));
+      actions.appendChild(makeButton(author.is_active?"Deactivate":"Activate","",()=>toggleFeaturedAuthor(author)));
+      actions.appendChild(makeButton("Remove from Showcase","danger-button",()=>removeFeaturedAuthor(author.author_id)));
 
-      description.textContent =
-        author.short_description || "No description provided.";
-
-      const order = document.createElement("p");
-
-      order.textContent =
-        "Display order: " + author.display_order;
-
-      const status = document.createElement("p");
-
-      status.className = "status " +
-        (author.is_active ? "active" : "inactive");
-
-      status.textContent =
-        author.is_active ? "Active on homepage" : "Inactive";
-
-      const actions = document.createElement("div");
-
-      actions.className = "actions";
-
-      actions.appendChild(
-        makeButton("Edit", "secondary-button", () =>
-          editFeaturedAuthor(author)
-        )
-      );
-
-      actions.appendChild(
-        makeButton(
-          author.is_active ? "Deactivate" : "Activate",
-          "",
-          () => toggleFeaturedAuthor(author)
-        )
-      );
-
-      actions.appendChild(
-        makeButton("Remove from Showcase", "danger-button", () =>
-          removeFeaturedAuthor(author.author_id)
-        )
-      );
-
-      item.append(
-        name,
-        photo,
-        description,
-        order,
-        status,
-        actions
-      );
-
+      item.append(name,photo,description,order,status,actions);
       container.appendChild(item);
-
     });
 
-  } catch (error) {
-
-    console.error("Featured authors loading error:", error);
-
-    container.textContent =
-      "Could not load featured authors: " + error.message;
+  }catch(error){
+    console.error("Featured authors loading error:",error);
+    container.textContent="Could not load featured authors: "+error.message;
   }
 }
-
-
 /* PREVIEW FEATURED AUTHOR PHOTO */
 
-function clearFeaturedPreview() {
-
-  const image =
-    document.getElementById("featuredAuthorPreviewImage");
+function clearFeaturedPreview(){
+  const image=document.getElementById("featuredAuthorPreviewImage");
 
   image.removeAttribute("src");
-  image.style.display = "none";
+  image.style.display="none";
 
-  if (featuredPreviewUrl) {
-
+  if(featuredPreviewUrl){
     URL.revokeObjectURL(featuredPreviewUrl);
-
-    featuredPreviewUrl = null;
+    featuredPreviewUrl=null;
   }
 }
 
-
-function showFeaturedPreview(url) {
-
+function showFeaturedPreview(url){
   clearFeaturedPreview();
+  if(!url) return;
 
-  if (!url) return;
-
-  const image =
-    document.getElementById("featuredAuthorPreviewImage");
-
-  image.src = url;
-  image.style.display = "block";
+  const image=document.getElementById("featuredAuthorPreviewImage");
+  image.src=url;
+  image.style.display="block";
 }
 
+document.getElementById("featuredAuthorPhoto")
+  .addEventListener("change",function(){
+    const file=this.files[0];
+    if(!file) return;
 
-document
-  .getElementById("featuredAuthorPhoto")
-  .addEventListener("change", function () {
-
-    const file = this.files[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-
+    if(!file.type.startsWith("image/")){
       alert("Please select a valid image.");
-
-      this.value = "";
-
+      this.value="";
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-
+    if(file.size>8*1024*1024){
       alert("Please select an image smaller than 8 MB.");
-
-      this.value = "";
-
+      this.value="";
       return;
     }
 
-    if (featuredPreviewUrl) {
+    if(featuredPreviewUrl){
       URL.revokeObjectURL(featuredPreviewUrl);
     }
 
-    featuredPreviewUrl = URL.createObjectURL(file);
+    featuredPreviewUrl=URL.createObjectURL(file);
 
-    const image =
-      document.getElementById("featuredAuthorPreviewImage");
-
-    image.src = featuredPreviewUrl;
-    image.style.display = "block";
+    const image=document.getElementById("featuredAuthorPreviewImage");
+    image.src=featuredPreviewUrl;
+    image.style.display="block";
   });
-
 
 /* EDIT FEATURED AUTHOR */
 
-function editFeaturedAuthor(author) {
+function editFeaturedAuthor(author){
+  editingFeaturedAuthorId=author.author_id;
 
-  editingFeaturedAuthorId = author.author_id;
-
-  document.getElementById("featuredAuthorSelect").value =
-    author.author_id;
-
-  document.getElementById("featuredAuthorPhoto").value = "";
-
-  document.getElementById("featuredAuthorDescription").value =
-    author.short_description || "";
-
-  document.getElementById("featuredAuthorOrder").value =
-    author.display_order ?? 0;
+  document.getElementById("featuredAuthorSelect").value=author.author_id;
+  document.getElementById("featuredAuthorPhoto").value="";
+  document.getElementById("featuredAuthorDescription").value=author.short_description||"";
+  document.getElementById("featuredAuthorOrder").value=author.display_order??0;
 
   showFeaturedPreview(author.full_photo_url);
 
-  document.getElementById("featuredAuthorCancelButton").style.display =
-    "inline-block";
+  document.getElementById("featuredAuthorCancelButton").style.display="inline-block";
 
   setText(
     "featuredAuthorStatus",
-    "Editing " +
-    (featuredAuthorsNames[author.author_id] || "featured author") +
-    ". Save your changes when ready."
+    "Editing "+(featuredAuthorsNames[author.author_id]||"featured author")+". Save your changes when ready."
   );
 
-  document.getElementById("featured-authors").scrollIntoView({
-    behavior: "smooth"
-  });
+  document.getElementById("featured-authors").scrollIntoView({behavior:"smooth"});
 }
-
 
 /* RESET FEATURED AUTHOR FORM */
 
-function clearFeaturedAuthorForm() {
-
+function clearFeaturedAuthorForm(){
   document.getElementById("featuredAuthorForm").reset();
+  document.getElementById("featuredAuthorSelect").value="";
+  document.getElementById("featuredAuthorOrder").value=0;
+  document.getElementById("featuredAuthorCancelButton").style.display="none";
 
-  document.getElementById("featuredAuthorSelect").value = "";
-
-  document.getElementById("featuredAuthorOrder").value = 0;
-
-  document.getElementById("featuredAuthorCancelButton").style.display =
-    "none";
-
-  editingFeaturedAuthorId = null;
-
+  editingFeaturedAuthorId=null;
   clearFeaturedPreview();
 
-  setText("featuredAuthorStatus", "");
+  setText("featuredAuthorStatus","");
 }
 
-
-document
-  .getElementById("featuredAuthorCancelButton")
-  .addEventListener("click", clearFeaturedAuthorForm);
-
+document.getElementById("featuredAuthorCancelButton")
+  .addEventListener("click",clearFeaturedAuthorForm);
 
 /* SAVE FEATURED AUTHOR */
 
-document
-  .getElementById("featuredAuthorForm")
-  .addEventListener("submit", async function (event) {
-
+document.getElementById("featuredAuthorForm")
+  .addEventListener("submit",async function(event){
     event.preventDefault();
 
-    const authorId =
-      document.getElementById("featuredAuthorSelect").value;
+    const authorId=document.getElementById("featuredAuthorSelect").value;
+    const photoFile=document.getElementById("featuredAuthorPhoto").files[0];
+    const description=document.getElementById("featuredAuthorDescription").value.trim();
+    const orderValue=document.getElementById("featuredAuthorOrder").value;
 
-    const photoFile =
-      document.getElementById("featuredAuthorPhoto").files[0];
-
-    const description =
-      document.getElementById("featuredAuthorDescription").value.trim();
-
-    const orderValue =
-      document.getElementById("featuredAuthorOrder").value;
-
-    if (!authorId) {
-
+    if(!authorId){
       alert("Please select an author.");
-
       return;
     }
 
-    const displayOrder = Number(orderValue);
+    const displayOrder=Number(orderValue);
 
-    if (
-      !Number.isInteger(displayOrder) ||
-      displayOrder < 0
-    ) {
-
+    if(!Number.isInteger(displayOrder)||displayOrder<0){
       alert("Please enter a valid display order.");
-
       return;
     }
 
-    const existing = featuredAuthorsData.find(
-      author => author.author_id === authorId
-    );
+    const existing=featuredAuthorsData.find(author=>author.author_id===authorId);
 
-    if (!existing && !photoFile) {
-
-      alert(
-        "Please upload a full-length photograph for a new featured author."
-      );
-
+    if(!existing&&!photoFile){
+      alert("Please upload a full-length photograph for a new featured author.");
       return;
     }
 
-    const saveButton =
-      document.getElementById("featuredAuthorSaveButton");
+    const saveButton=document.getElementById("featuredAuthorSaveButton");
+    saveButton.disabled=true;
 
-    saveButton.disabled = true;
+    setText("featuredAuthorStatus","Saving featured author...");
 
-    setText("featuredAuthorStatus", "Saving featured author...");
+    try{
+      let fullPhotoUrl=existing?existing.full_photo_url:"";
 
-    try {
-
-      let fullPhotoUrl = existing
-        ? existing.full_photo_url
-        : "";
-
-      if (photoFile) {
-
-        if (!photoFile.type.startsWith("image/")) {
+      if(photoFile){
+        if(!photoFile.type.startsWith("image/")){
           throw new Error("Please select a valid image file.");
         }
 
-        if (photoFile.size > 8 * 1024 * 1024) {
+        if(photoFile.size>8*1024*1024){
           throw new Error("The image must be smaller than 8 MB.");
         }
 
-        const safeName = photoFile.name.replace(
-          /[^a-zA-Z0-9._-]/g,
-          "_"
-        );
+        const safeName=photoFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
 
-        const filePath =
-          "featured-authors/" +
-          authorId + "/" +
-          Date.now() + "_" + safeName;
+        const filePath="featured-authors/"+
+          authorId+"/"+Date.now()+"_"+safeName;
 
-        const { error: uploadError } = await db.storage
+        const {error:uploadError}=await db.storage
           .from("featured-author-photos")
-          .upload(filePath, photoFile, {
-            contentType: photoFile.type,
-            upsert: false
+          .upload(filePath,photoFile,{
+            contentType:photoFile.type,
+            upsert:false
           });
 
-        if (uploadError) throw uploadError;
+        if(uploadError) throw uploadError;
 
-        const { data: publicData } = db.storage
+        const {data:publicData}=db.storage
           .from("featured-author-photos")
           .getPublicUrl(filePath);
 
-        fullPhotoUrl = publicData.publicUrl;
+        fullPhotoUrl=publicData.publicUrl;
       }
 
-      const featuredData = {
-
-        author_id: authorId,
-
-        full_photo_url: fullPhotoUrl,
-
-        short_description: description,
-
-        display_order: displayOrder,
-
-        is_active: existing
-          ? existing.is_active
-          : true
+      const featuredData={
+        author_id:authorId,
+        full_photo_url:fullPhotoUrl,
+        short_description:description,
+        display_order:displayOrder,
+        is_active:existing?existing.is_active:true
       };
 
-      const { error } = await db
-        .from("featured_authors")
-        .upsert(featuredData, {
-          onConflict: "author_id"
-        });
+      const {error}=await db.from("featured_authors")
+        .upsert(featuredData,{onConflict:"author_id"});
 
-      if (error) throw error;
+      if(error) throw error;
 
       alert("Featured author saved successfully.");
 
       clearFeaturedAuthorForm();
-
       await loadFeaturedAuthors();
 
-    } catch (error) {
+    }catch(error){
+      console.error("Featured author saving error:",error);
+      setText("featuredAuthorStatus","Could not save featured author: "+error.message);
 
-      console.error("Featured author saving error:", error);
-
-      setText(
-        "featuredAuthorStatus",
-        "Could not save featured author: " + error.message
-      );
-
-    } finally {
-
-      saveButton.disabled = false;
+    }finally{
+      saveButton.disabled=false;
     }
-
   });
-
 
 /* ACTIVATE OR DEACTIVATE FEATURED AUTHOR */
 
-async function toggleFeaturedAuthor(author) {
+async function toggleFeaturedAuthor(author){
+  const newStatus=!author.is_active;
+  const action=newStatus?"activate":"deactivate";
 
-  const newStatus = !author.is_active;
+  if(!confirm("Are you sure you want to "+action+" this featured author?")) return;
 
-  const action = newStatus ? "activate" : "deactivate";
+  try{
+    const {error}=await db.from("featured_authors")
+      .update({is_active:newStatus})
+      .eq("author_id",author.author_id);
 
-  if (
-    !confirm(
-      "Are you sure you want to " +
-      action +
-      " this featured author?"
-    )
-  ) {
-    return;
-  }
-
-  try {
-
-    const { error } = await db
-      .from("featured_authors")
-      .update({ is_active: newStatus })
-      .eq("author_id", author.author_id);
-
-    if (error) throw error;
+    if(error) throw error;
 
     await loadFeaturedAuthors();
 
-  } catch (error) {
-
-    alert(
-      "Could not change featured author status: " +
-      error.message
-    );
+  }catch(error){
+    alert("Could not change featured author status: "+error.message);
   }
 }
 
-
 /* REMOVE AUTHOR FROM SHOWCASE */
 
-async function removeFeaturedAuthor(authorId) {
+async function removeFeaturedAuthor(authorId){
+  if(!confirm("Remove this author from the homepage showcase? The author's profile will NOT be deleted.")) return;
 
-  if (
-    !confirm(
-      "Remove this author from the homepage showcase? " +
-      "The author's account and profile will NOT be deleted."
-    )
-  ) {
-    return;
-  }
-
-  try {
-
-    const { error } = await db
-      .from("featured_authors")
+  try{
+    const {error}=await db.from("featured_authors")
       .delete()
-      .eq("author_id", authorId);
+      .eq("author_id",authorId);
 
-    if (error) throw error;
+    if(error) throw error;
 
-    if (editingFeaturedAuthorId === authorId) {
+    if(editingFeaturedAuthorId===authorId){
       clearFeaturedAuthorForm();
     }
 
@@ -2030,21 +1322,15 @@ async function removeFeaturedAuthor(authorId) {
 
     alert("Author removed from the showcase.");
 
-  } catch (error) {
-
-    alert(
-      "Could not remove featured author: " +
-      error.message
-    );
+  }catch(error){
+    alert("Could not remove author: "+error.message);
   }
 }
-
 
 /* START THE DASHBOARD */
 
 start();
 
 </script>
-
 </body>
 </html>

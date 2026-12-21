@@ -112,42 +112,54 @@ el.textContent=text;
 el.style.color=color;
 }
 
+
 async function start(){
+const message=document.getElementById("message");
+
 try{
-const {data:{session},error:sessionError}=await db.auth.getSession();
+message.textContent="Step 1: Checking login session...";
 
-if(sessionError) throw sessionError;
+const {data,error}=await db.auth.getSession();
 
-if(!session){
-location.replace("manager.html");
+if(error) throw new Error("Session error: "+error.message);
+
+if(!data.session){
+message.textContent="No active Manager session. Please sign in again.";
 return;
 }
 
-currentUser=session.user;
+const user=data.session.user;
+
+message.textContent="Step 2: Checking Manager profile...";
 
 const {data:profile,error:profileError}=await db
 .from("profiles")
 .select("full_name,role")
-.eq("id",currentUser.id)
+.eq("id",user.id)
 .maybeSingle();
 
-if(profileError) throw profileError;
+if(profileError) throw new Error("Profile error: "+profileError.message);
 
-if(!profile || (profile.role||"").trim().toLowerCase()!=="manager"){
-throw new Error("Manager access could not be verified. Contact the Director.");
+if(!profile){
+throw new Error("No profile found for this account.");
+}
+
+if((profile.role||"").trim().toLowerCase()!=="manager"){
+throw new Error("Wrong account role: "+profile.role);
 }
 
 document.getElementById("welcome").textContent=
 "Welcome, "+(profile.full_name||"Manager");
 
-showMessage("Manager access confirmed.","green");
+message.textContent="Step 3: Manager verified. Loading books...";
 
 await loadBooks();
 
 }catch(error){
-showMessage(error.message);
+message.textContent="DASHBOARD ERROR: "+error.message;
 }
-}
+  }
+  
 
 async function loadBooks(){
 const container=document.getElementById("books");

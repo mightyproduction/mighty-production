@@ -13,6 +13,7 @@ body{font-family:Arial,sans-serif;background:#f4f5f1;color:#26372f}
 header{background:#172b27;color:white;padding:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
 header h2{color:#d7b46e}
 button{border:0;padding:12px 15px;border-radius:5px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.6;cursor:not-allowed}
 .logout{background:#b38b35;color:white}
 main{padding:22px;max-width:1100px;margin:auto}
 h1{margin-bottom:8px}
@@ -26,9 +27,8 @@ label{display:block;margin:14px 0 6px;font-weight:bold}
 input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:5px;font-size:15px}
 textarea{min-height:110px;resize:vertical}
 .submit-button{background:#b38b35;color:white;margin-top:18px;width:100%}
-button:disabled{opacity:.6;cursor:not-allowed}
 .book img{width:110px;height:145px;object-fit:cover;margin:12px 0;display:block}
-.book p{margin:8px 0;line-height:1.5}
+.book p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
 .status{font-weight:bold;color:#a27b28}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .actions button{background:#172b27;color:white}
@@ -37,6 +37,16 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .actions button.open-button{background:#52645c}
 .cancel-button{background:#52645c;color:white;margin-top:10px;width:100%}
 .form-note{font-size:13px;color:#777;margin-top:5px}
+.chapter-section{margin-top:22px;padding-top:18px;border-top:1px solid #ddd}
+.chapter-section h4{margin-bottom:12px;color:#172b27}
+.chapter-item{background:#f5f6f3;border:1px solid #ddd;padding:13px;border-radius:7px;margin:10px 0}
+.chapter-item p{white-space:pre-wrap;overflow-wrap:anywhere}
+.chapter-item .actions button{font-size:12px;padding:9px}
+.chapter-form{background:#f5f6f3;padding:15px;border-radius:7px;margin-top:12px}
+.chapter-form button{margin-top:10px;background:#172b27;color:white}
+.chapter-form .cancel-chapter{background:#777;margin-left:5px}
+.chapter-count{font-size:13px;color:#777}
+.chapter-toggle{background:#b38b35!important;color:white!important}
 @media(max-width:600px){
  main{padding:14px}
  .upload-box,.book{padding:16px}
@@ -273,7 +283,7 @@ document.getElementById("cancelEdit")
 /* UPLOAD FILE */
 
 async function uploadCover(file,folder){
-  const path = folder + "/" + safeFileName(file.name);
+  const path = folder + "/" + crypto.randomUUID() + "_" + safeFileName(file.name);
 
   const {data,error} = await db.storage
     .from("book-covers")
@@ -292,7 +302,7 @@ async function uploadCover(file,folder){
 }
 
 async function uploadManuscript(file,folder){
-  const path = folder + "/" + safeFileName(file.name);
+  const path = folder + "/" + crypto.randomUUID() + "_" + safeFileName(file.name);
 
   const {data,error} = await db.storage
     .from("manuscripts")
@@ -438,6 +448,23 @@ async function submitBook(event){
 bookForm.addEventListener("submit",submitBook);
 
 
+/* BOOK STATUS LABELS */
+
+function statusLabel(status){
+  const labels = {
+    pending:"Pending",
+    reviewing:"Under Review",
+    approved:"Approved",
+    published:"Published",
+    rejected:"Rejected"
+  };
+
+  return labels[status] || status || "Unknown";
+}
+</script>
+
+<script>
+
 /* LOAD BOOKS AND STATISTICS */
 
 async function loadBooks(){
@@ -466,7 +493,7 @@ async function loadBooks(){
 
     statuses.forEach(status=>{
       document.getElementById(status).textContent =
-        books.filter(book=>book.status===status).length;
+        books.filter(book=>(book.status||"").toLowerCase()===status).length;
     });
 
     container.replaceChildren();
@@ -477,7 +504,7 @@ async function loadBooks(){
       return;
     }
 
-    books.forEach(book=>{
+    for(const book of books){
       const card = document.createElement("div");
       card.className = "book";
 
@@ -573,10 +600,45 @@ async function loadBooks(){
       });
 
       actions.appendChild(deleteButton);
-
       card.appendChild(actions);
+
+      /* ONLINE CHAPTER MANAGEMENT */
+
+      const chapterSection = document.createElement("section");
+      chapterSection.className = "chapter-section";
+
+      const chapterHeading = document.createElement("h4");
+      chapterHeading.textContent = "Online Reading Chapters";
+
+      const chapterCount = document.createElement("p");
+      chapterCount.className = "chapter-count";
+      chapterCount.textContent = "Loading chapters...";
+
+      const chapterButton = document.createElement("button");
+      chapterButton.textContent = "Manage Chapters";
+      chapterButton.className = "chapter-toggle";
+
+      const chapterArea = document.createElement("div");
+      chapterArea.hidden = true;
+
+      chapterButton.addEventListener("click",async()=>{
+        chapterArea.hidden = !chapterArea.hidden;
+
+        if(!chapterArea.hidden){
+          await loadChapters(book.id,chapterArea,chapterCount);
+        }
+      });
+
+      chapterSection.append(
+        chapterHeading,
+        chapterCount,
+        chapterButton,
+        chapterArea
+      );
+
+      card.appendChild(chapterSection);
       container.appendChild(card);
-    });
+    }
 
   }catch(error){
     container.textContent =
@@ -586,16 +648,267 @@ async function loadBooks(){
   }
 }
 
-function statusLabel(status){
-  const labels = {
-    pending:"Pending",
-    reviewing:"Under Review",
-    approved:"Approved",
-    published:"Published",
-    rejected:"Rejected"
-  };
 
-  return labels[status] || status || "Unknown";
+/* LOAD CHAPTERS FOR A BOOK */
+
+async function loadChapters(bookId,area,countElement){
+  area.replaceChildren();
+
+  const loading = document.createElement("p");
+  loading.textContent = "Loading chapters...";
+  area.appendChild(loading);
+
+  try{
+    const {data:chapters,error} = await db
+      .from("book_chapters")
+      .select("*")
+      .eq("book_id",bookId)
+      .order("chapter_number",{ascending:true});
+
+    if(error) throw error;
+
+    area.replaceChildren();
+
+    countElement.textContent =
+      chapters.length + (chapters.length===1 ? " chapter" : " chapters");
+
+    if(!chapters.length){
+      const empty = document.createElement("p");
+      empty.textContent = "No online chapters have been added yet.";
+      area.appendChild(empty);
+    }
+
+    chapters.forEach(chapter=>{
+      const item = document.createElement("div");
+      item.className = "chapter-item";
+
+      const heading = document.createElement("strong");
+      heading.textContent =
+        "Chapter " + chapter.chapter_number + ": " + chapter.title;
+
+      const preview = document.createElement("p");
+      preview.textContent =
+        chapter.content.length>250 ?
+        chapter.content.substring(0,250)+"..." :
+        chapter.content;
+
+      const buttons = document.createElement("div");
+      buttons.className = "actions";
+
+      const editButton = document.createElement("button");
+      editButton.textContent = "Edit Chapter";
+      editButton.className = "edit-button";
+
+      editButton.addEventListener("click",()=>{
+        editChapter(chapter,bookId,area,countElement);
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete Chapter";
+      deleteButton.className = "delete-button";
+
+      deleteButton.addEventListener("click",()=>{
+        deleteChapter(chapter,bookId,area,countElement);
+      });
+
+      buttons.append(editButton,deleteButton);
+      item.append(heading,preview,buttons);
+      area.appendChild(item);
+    });
+
+    const addButton = document.createElement("button");
+    addButton.textContent = "Add New Chapter";
+    addButton.className = "submit-button";
+    addButton.style.width = "100%";
+    addButton.style.marginTop = "12px";
+
+    addButton.addEventListener("click",()=>{
+      showChapterForm(bookId,area,countElement,null,chapters);
+    });
+
+    area.appendChild(addButton);
+
+  }catch(error){
+    area.replaceChildren();
+
+    const errorText = document.createElement("p");
+    errorText.textContent = "Chapter loading error: "+error.message;
+    area.appendChild(errorText);
+
+    showMessage("CHAPTER ERROR: "+error.message);
+  }
+}
+
+
+/* CHAPTER FORM */
+
+function showChapterForm(bookId,area,countElement,existingChapter,chapters){
+  const oldForm = area.querySelector(".chapter-form");
+  if(oldForm) oldForm.remove();
+
+  const form = document.createElement("form");
+  form.className = "chapter-form";
+
+  const heading = document.createElement("h4");
+  heading.textContent =
+    existingChapter ? "Edit Chapter" : "Add New Chapter";
+
+  const numberLabel = document.createElement("label");
+  numberLabel.textContent = "Chapter Number";
+
+  const numberInput = document.createElement("input");
+  numberInput.type = "number";
+  numberInput.min = "1";
+  numberInput.required = true;
+  numberInput.value = existingChapter ?
+    existingChapter.chapter_number :
+    (chapters.length ? Math.max(...chapters.map(c=>c.chapter_number))+1 : 1);
+
+  const titleLabel = document.createElement("label");
+  titleLabel.textContent = "Chapter Title";
+
+  const titleInput = document.createElement("input");
+  titleInput.type = "text";
+  titleInput.required = true;
+  titleInput.maxLength = 200;
+  titleInput.value = existingChapter ? existingChapter.title : "";
+
+  const contentLabel = document.createElement("label");
+  contentLabel.textContent = "Chapter Content";
+
+  const contentInput = document.createElement("textarea");
+  contentInput.required = true;
+  contentInput.style.minHeight = "260px";
+  contentInput.placeholder = "Write or paste the complete chapter here...";
+  contentInput.value = existingChapter ? existingChapter.content : "";
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "submit";
+  saveButton.textContent =
+    existingChapter ? "Save Chapter Changes" : "Save New Chapter";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "cancel-chapter";
+  cancelButton.textContent = "Cancel";
+
+  cancelButton.addEventListener("click",()=>form.remove());
+
+  form.append(
+    heading,
+    numberLabel,
+    numberInput,
+    titleLabel,
+    titleInput,
+    contentLabel,
+    contentInput,
+    saveButton,
+    cancelButton
+  );
+
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+
+    saveButton.disabled = true;
+    showMessage("Saving chapter...","#98701f");
+
+    try{
+      const chapterData = {
+        book_id:bookId,
+        chapter_number:Number(numberInput.value),
+        title:titleInput.value.trim(),
+        content:contentInput.value.trim(),
+        updated_at:new Date().toISOString()
+      };
+
+      if(!chapterData.chapter_number || chapterData.chapter_number<1){
+        throw new Error("Enter a valid chapter number.");
+      }
+
+      if(!chapterData.title || !chapterData.content){
+        throw new Error("Chapter title and content are required.");
+      }
+
+      let result;
+
+      if(existingChapter){
+        result = await db
+          .from("book_chapters")
+          .update(chapterData)
+          .eq("id",existingChapter.id);
+      }else{
+        result = await db
+          .from("book_chapters")
+          .insert(chapterData);
+      }
+
+      if(result.error) throw result.error;
+
+      showMessage(
+        existingChapter ?
+        "Chapter updated successfully." :
+        "Chapter added successfully.",
+        "green"
+      );
+
+      await loadChapters(bookId,area,countElement);
+
+    }catch(error){
+      showMessage("CHAPTER SAVE ERROR: "+error.message);
+      saveButton.disabled = false;
+    }
+  });
+
+  area.appendChild(form);
+
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+
+/* EDIT CHAPTER */
+
+async function editChapter(chapter,bookId,area,countElement){
+  const {data:chapters,error} = await db
+    .from("book_chapters")
+    .select("*")
+    .eq("book_id",bookId)
+    .order("chapter_number",{ascending:true});
+
+  if(error){
+    showMessage("Could not prepare chapter editor: "+error.message);
+    return;
+  }
+
+  showChapterForm(bookId,area,countElement,chapter,chapters||[]);
+}
+
+
+/* DELETE CHAPTER */
+
+async function deleteChapter(chapter,bookId,area,countElement){
+  const confirmed = confirm(
+    "Delete Chapter "+chapter.chapter_number+": "+chapter.title+"?\n\nThis action cannot be undone."
+  );
+
+  if(!confirmed) return;
+
+  showMessage("Deleting chapter...","#98701f");
+
+  try{
+    const {error} = await db
+      .from("book_chapters")
+      .delete()
+      .eq("id",chapter.id);
+
+    if(error) throw error;
+
+    showMessage("Chapter deleted successfully.","green");
+
+    await loadChapters(bookId,area,countElement);
+
+  }catch(error){
+    showMessage("CHAPTER DELETE ERROR: "+error.message);
+  }
 }
 
 
@@ -693,7 +1006,8 @@ async function deleteBook(book){
   const confirmed = confirm(
     "PERMANENTLY DELETE BOOK?\n\n" +
     "Title: " + book.title + "\n\n" +
-    "This will delete the book record and attempt to remove its cover and manuscript. This action cannot be undone."
+    "This will delete the book record and its associated chapters. " +
+    "The system will also attempt to remove its cover and manuscript."
   );
 
   if(!confirmed) return;
@@ -745,6 +1059,5 @@ if(!window.supabase){
 }
 
 </script>
-
 </body>
 </html>

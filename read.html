@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Read Book | Mighty Productions</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#faf8f2;
+  color:#26372f;
+  font-family:Georgia,serif;
+  line-height:1.8;
+}
+header{
+  background:#172b27;
+  color:white;
+  padding:20px 7%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+.logo{
+  color:#e4c17b;
+  font-size:20px;
+  font-weight:bold;
+  letter-spacing:2px;
+}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{
+  color:white;
+  text-decoration:none;
+  font:13px Arial;
+}
+nav a:hover{color:#e4c17b}
+.book-header{
+  background:#243c33;
+  color:white;
+  text-align:center;
+  padding:55px 20px;
+}
+.book-header small{
+  color:#e4c17b;
+  letter-spacing:3px;
+}
+.book-header h1{
+  color:#f1d69d;
+  font-size:clamp(30px,6vw,45px);
+  margin:12px 0;
+}
+.book-header p{font-size:15px}
+.container{
+  max-width:1000px;
+  margin:auto;
+  padding:35px 18px 60px;
+}
+.book-layout{
+  display:grid;
+  grid-template-columns:250px 1fr;
+  gap:25px;
+  align-items:start;
+}
+.sidebar{
+  background:white;
+  border:1px solid #e8e1d3;
+  padding:20px;
+  position:sticky;
+  top:15px;
+}
+.sidebar h3{
+  margin-bottom:15px;
+  color:#243c33;
+}
+.chapter-list{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.chapter-link{
+  display:block;
+  width:100%;
+  border:0;
+  background:#f3f0e8;
+  color:#26372f;
+  text-align:left;
+  padding:10px;
+  cursor:pointer;
+  font:14px Arial;
+}
+.chapter-link.active{
+  background:#243c33;
+  color:white;
+}
+.reader{
+  background:white;
+  border:1px solid #e8e1d3;
+  padding:35px;
+  min-height:450px;
+}
+.reader h2{
+  color:#243c33;
+  font-size:29px;
+  margin-bottom:25px;
+  text-align:center;
+}
+.chapter-content{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:18px;
+  line-height:2;
+  color:#333;
+}
+.reader-controls{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:35px;
+  border-top:1px solid #eee5d7;
+  padding-top:20px;
+}
+.control{
+  background:#243c33;
+  color:white;
+  border:0;
+  padding:11px 20px;
+  cursor:pointer;
+  font:14px Arial;
+}
+.control:hover{background:#a47c35}
+.control:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+.status{
+  background:#eee9dd;
+  padding:20px;
+  text-align:center;
+  margin-bottom:20px;
+}
+.back{
+  display:inline-block;
+  margin-bottom:20px;
+  color:#80632e;
+  text-decoration:none;
+  font:14px Arial;
+}
+footer{
+  background:#101e1a;
+  color:#ddd;
+  text-align:center;
+  padding:25px;
+  font:13px Arial;
+}
+footer strong{color:#e9ce91}
+@media(max-width:700px){
+  .book-layout{grid-template-columns:1fr}
+  .sidebar{position:static}
+  .reader{padding:22px 17px}
+  .chapter-content{font-size:16px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">MIGHTY PRODUCTIONS</div>
+<nav>
+<a href="index.html">Home</a>
+<a href="storybooks.html">Storybooks</a>
+<a href="authors.html">Authors</a>
+</nav>
+</header>
+
+<section class="book-header">
+<small>MIGHTY PRODUCTIONS LIBRARY</small>
+<h1 id="bookTitle">Loading Book...</h1>
+<p id="bookAuthor">Please wait</p>
+</section>
+
+<main class="container">
+
+<a class="back" href="storybooks.html">← Back to Storybooks</a>
+
+<div id="status" class="status">Loading book and chapters...</div>
+
+<div class="book-layout" id="bookLayout" style="display:none">
+
+<aside class="sidebar">
+<h3>Contents</h3>
+<div class="chapter-list" id="chapterList"></div>
+</aside>
+
+<section class="reader">
+<h2 id="chapterTitle">Select a Chapter</h2>
+
+<div class="chapter-content" id="chapterContent"></div>
+
+<div class="reader-controls">
+<button class="control" id="previousButton" disabled>
+Previous
+</button>
+
+<button class="control" id="nextButton" disabled>
+Next
+</button>
+</div>
+</section>
+
+</div>
+</main>
+
+<footer>
+<p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
+<p>Where stories find a voice.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const params = new URLSearchParams(window.location.search);
+const bookId = params.get("id");
+
+const statusBox = document.getElementById("status");
+const bookTitle = document.getElementById("bookTitle");
+const bookAuthor = document.getElementById("bookAuthor");
+const bookLayout = document.getElementById("bookLayout");
+const chapterList = document.getElementById("chapterList");
+const chapterTitle = document.getElementById("chapterTitle");
+const chapterContent = document.getElementById("chapterContent");
+const previousButton = document.getElementById("previousButton");
+const nextButton = document.getElementById("nextButton");
+
+let chapters = [];
+let currentChapterIndex = 0;
+
+function showStatus(message){
+  statusBox.textContent = message;
+  statusBox.style.display = "block";
+}
+
+function displayChapter(index){
+  if(index < 0 || index >= chapters.length) return;
+
+  currentChapterIndex = index;
+
+  const chapter = chapters[index];
+
+  chapterTitle.textContent =
+    "Chapter " + chapter.chapter_number + ": " + chapter.title;
+
+  chapterContent.textContent = chapter.content;
+
+  previousButton.disabled = index === 0;
+  nextButton.disabled = index === chapters.length - 1;
+
+  document.querySelectorAll(".chapter-link").forEach((button,i)=>{
+    button.classList.toggle("active",i === index);
+  });
+
+  document.title =
+    chapter.title + " | " + bookTitle.textContent;
+
+  window.scrollTo({
+    top:0,
+    behavior:"smooth"
+  });
+}
+
+function buildChapterList(){
+  chapterList.replaceChildren();
+
+  chapters.forEach((chapter,index)=>{
+    const button = document.createElement("button");
+
+    button.className = "chapter-link";
+    button.textContent =
+      "Chapter " + chapter.chapter_number + ": " + chapter.title;
+
+    button.addEventListener("click",()=>{
+      displayChapter(index);
+    });
+
+    chapterList.appendChild(button);
+  });
+}
+
+async function loadBook(){
+
+  if(!bookId){
+    showStatus("No book was selected. Please return to the Storybooks page.");
+    bookTitle.textContent = "Book Not Found";
+    return;
+  }
+
+  const {data:book,error:bookError} = await db
+    .from("books")
+    .select("id,title,author_name,synopsis,status")
+    .eq("id",bookId)
+    .eq("status","published")
+    .maybeSingle();
+
+  if(bookError){
+    console.error(bookError);
+    showStatus("We could not load this book. Please try again later.");
+    return;
+  }
+
+  if(!book){
+    bookTitle.textContent = "Book Unavailable";
+    showStatus("This book is not available for public reading.");
+    return;
+  }
+
+  bookTitle.textContent = book.title;
+  bookAuthor.textContent = "By " + book.author_name;
+
+  const {data:chapterData,error:chapterError} = await db
+    .from("book_chapters")
+    .select("id,chapter_number,title,content")
+    .eq("book_id",bookId)
+    .order("chapter_number",{ascending:true});
+
+  if(chapterError){
+    console.error(chapterError);
+    showStatus("We could not load the chapters. Please try again later.");
+    return;
+  }
+
+  if(!chapterData || chapterData.length === 0){
+    showStatus("This book has been published, but its chapters have not yet been added.");
+    return;
+  }
+
+  chapters = chapterData;
+
+  statusBox.style.display = "none";
+  bookLayout.style.display = "grid";
+
+  buildChapterList();
+  displayChapter(0);
+}
+
+previousButton.addEventListener("click",()=>{
+  displayChapter(currentChapterIndex - 1);
+});
+
+nextButton.addEventListener("click",()=>{
+  displayChapter(currentChapterIndex + 1);
+});
+
+loadBook();
+</script>
+
+</body>
+</html>

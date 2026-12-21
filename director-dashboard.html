@@ -270,6 +270,83 @@ small{
   <h3>Existing Authors</h3>
   <div id="authors">Loading authors...</div>
 </section>
+<!-- FEATURED AUTHORS MANAGEMENT -->
+<section id="featured-authors" class="dashboard-section">
+
+  <h2>Featured Authors Management</h2>
+
+  <p>
+    Manage the authors and full-length photographs displayed
+    on the Mighty Productions homepage.
+  </p>
+
+  <form id="featuredAuthorForm">
+
+    <label for="featuredAuthorSelect">Select Author</label>
+    <select id="featuredAuthorSelect" required>
+      <option value="">Loading authors...</option>
+    </select>
+
+    <label for="featuredAuthorPhoto">
+      Full-Length Author Photograph
+    </label>
+    <input
+      type="file"
+      id="featuredAuthorPhoto"
+      accept="image/*"
+    >
+
+    <div id="featuredAuthorPreview" style="margin:12px 0;">
+      <img
+        id="featuredAuthorPreviewImage"
+        src=""
+        alt="Author photograph preview"
+        style="display:none;max-width:220px;max-height:280px;object-fit:cover;border-radius:8px;"
+      >
+    </div>
+
+    <label for="featuredAuthorDescription">
+      Short Description
+    </label>
+    <textarea
+      id="featuredAuthorDescription"
+      rows="4"
+      placeholder="Write a short introduction about this author..."
+    ></textarea>
+
+    <label for="featuredAuthorOrder">Display Order</label>
+    <input
+      type="number"
+      id="featuredAuthorOrder"
+      value="0"
+      min="0"
+    >
+
+    <button type="submit" id="featuredAuthorSaveButton">
+      Save Featured Author
+    </button>
+
+    <button
+      type="button"
+      id="featuredAuthorCancelButton"
+      style="display:none;"
+    >
+      Cancel Editing
+    </button>
+
+    <p id="featuredAuthorStatus"></p>
+
+  </form>
+
+  <hr>
+
+  <h3>Current Featured Authors</h3>
+
+  <div id="featuredAuthorsList">
+    Loading featured authors...
+  </div>
+
+</section>
 
 <section>
   <h2>Contact Settings</h2>

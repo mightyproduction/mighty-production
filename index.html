@@ -194,7 +194,7 @@ function makeElement(tag,className,text){
   return element;
 }
 
-/* LOAD PUBLISHED BOOKS */
+/* LOAD ALL PUBLISHED BOOKS */
 
 async function loadHomepageBooks(){
   const container = document.getElementById("booksContainer");
@@ -206,8 +206,7 @@ async function loadHomepageBooks(){
       .from("books")
       .select("title,author_name,synopsis,cover_path,status")
       .eq("status","published")
-      .order("created_at",{ascending:false})
-      .limit(6);
+      .order("created_at",{ascending:false});
 
     if(error) throw error;
 
@@ -265,7 +264,7 @@ async function loadHomepageBooks(){
   }
 }
 
-/* LOAD AUTHOR PROFILES */
+/* LOAD ALL AUTHOR PROFILES */
 
 async function loadHomepageAuthors(){
   const container = document.getElementById("authorsContainer");
@@ -276,8 +275,7 @@ async function loadHomepageAuthors(){
     const {data,error} = await db
       .from("authors")
       .select("name,bio,photo_url")
-      .order("name",{ascending:true})
-      .limit(6);
+      .order("name",{ascending:true});
 
     if(error) throw error;
 

@@ -4,8 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Management Dashboard | Mighty Productions</title>
+<title>Director Dashboard | Mighty Productions</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f5f4ef;color:#26372f;font-family:Arial,sans-serif}
@@ -19,15 +21,16 @@ input,textarea{width:100%;padding:13px;margin:8px 0 15px;border:1px solid #ccc;b
 textarea{min-height:120px;resize:vertical}
 label{font-weight:bold}
 button{padding:11px 16px;border:0;border-radius:5px;background:#b38b35;color:white;font-weight:bold;cursor:pointer;margin:5px 3px}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .logout{float:right;background:#555}
 .book{border-top:1px solid #ddd;padding:17px 0}
 .book h3{margin-bottom:8px}
 .status{font-weight:bold;color:#956c20}
-#message{margin:12px 0}
+#message{margin:12px 0;overflow-wrap:anywhere}
 footer{text-align:center;padding:25px;color:#777}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -37,15 +40,18 @@ footer{text-align:center;padding:25px;color:#777}
 </header>
 
 <main>
+
 <div class="card">
 <h2>Welcome, Director</h2>
 <p>Manage book submissions and publishing activities.</p>
-<p id="message">Checking authorisation...</p>
+<p id="message">Starting dashboard...</p>
 </div>
 
 <div class="card">
 <h2>Add a New Book</h2>
+
 <form id="bookForm">
+
 <label>Book Title</label>
 <input id="title" required placeholder="Enter book title">
 
@@ -64,6 +70,7 @@ accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openx
 required>
 
 <button type="submit" id="submitButton">Save Book</button>
+
 </form>
 </div>
 
@@ -71,187 +78,309 @@ required>
 <h2>Book Submissions and Management</h2>
 <div id="books">Loading books...</div>
 </div>
+
 </main>
 
 <footer>Where stories find a voice.</footer>
 
 <script>
-const URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
-const KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const db = window.supabase.createClient(URL, KEY);
 
-const message = document.getElementById("message");
-let currentUser = null;
+const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-function showMessage(text, error=false){
-  message.textContent = text;
-  message.style.color = error ? "red" : "green";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const message=document.getElementById("message");
+let currentUser=null;
+
+function showMessage(text,error=false){
+message.textContent=text;
+message.style.color=error?"red":"green";
 }
 
 async function start(){
-  const {data:{session}} = await db.auth.getSession();
 
-  if(!session){
-    location.href = "director.html";
-    return;
-  }
+try{
 
-  currentUser = session.user;
+showMessage("Step 1: Checking Director login...");
 
-  const {data:profile,error} = await db
-    .from("profiles")
-    .select("full_name,role")
-    .eq("id",currentUser.id)
-    .single();
+const {data,error}=await db.auth.getSession();
 
-  if(error || !profile || profile.role !== "director"){
-    await db.auth.signOut();
-    location.href = "director.html";
-    return;
-  }
+if(error) throw new Error("Login session error: "+error.message);
 
-  showMessage("Signed in as Director: " + profile.full_name);
-  loadBooks();
+if(!data.session){
+showMessage("No active Director session. Please sign in again.",true);
+return;
+}
+
+currentUser=data.session.user;
+
+showMessage("Step 2: Checking Director profile...");
+
+const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("full_name,role")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(profileError) throw new Error("Profile error: "+profileError.message);
+
+if(!profile){
+throw new Error("No Director profile was found.");
+}
+
+if((profile.role||"").trim().toLowerCase()!=="director"){
+throw new Error("Wrong account role: "+profile.role);
+}
+
+showMessage("Signed in as Director: "+profile.full_name);
+
+await loadBooks();
+
+}catch(error){
+
+showMessage("DASHBOARD ERROR: "+error.message,true);
+
+}
+
 }
 
 document.getElementById("logout").addEventListener("click",async()=>{
-  await db.auth.signOut();
-  location.href = "director.html";
+
+await db.auth.signOut();
+location.href="director.html";
+
 });
+
 
 document.getElementById("bookForm").addEventListener("submit",async(e)=>{
-  e.preventDefault();
 
-  const button = document.getElementById("submitButton");
-  button.disabled = true;
-  showMessage("Uploading your book. Please wait...");
+e.preventDefault();
 
-  try{
-    const title = document.getElementById("title").value.trim();
-    const author = document.getElementById("author").value.trim();
-    const synopsis = document.getElementById("synopsis").value.trim();
-    const cover = document.getElementById("cover").files[0];
-    const manuscript = document.getElementById("manuscript").files[0];
+const button=document.getElementById("submitButton");
 
-    if(!cover || !manuscript) throw new Error("Choose both files.");
-
-    const safeName = file => file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const folder = currentUser.id + "/" + crypto.randomUUID();
-
-    const coverPath = folder + "/" + safeName(cover);
-    const manuscriptPath = folder + "/" + safeName(manuscript);
-
-    const coverUpload = await db.storage
-      .from("book-covers")
-      .upload(coverPath,cover);
-
-    if(coverUpload.error) throw coverUpload.error;
-
-    const manuscriptUpload = await db.storage
-      .from("manuscripts")
-      .upload(manuscriptPath,manuscript);
-
-    if(manuscriptUpload.error) throw manuscriptUpload.error;
-
-    const {data:coverData} = db.storage
-      .from("book-covers")
-      .getPublicUrl(coverPath);
-
-    const {error:insertError} = await db
-      .from("books")
-      .insert({
-        title,
-        author_name:author,
-        synopsis,
-        cover_path:coverData.publicUrl,
-        manuscript_path:manuscriptPath,
-        submitted_by:currentUser.id
-      });
-
-    if(insertError) throw insertError;
-
-    showMessage("Book saved successfully!");
-    e.target.reset();
-    loadBooks();
-
-  }catch(error){
-    showMessage("Error: " + error.message,true);
-  }finally{
-    button.disabled = false;
-  }
-});
-
-async function loadBooks(){
-  const container = document.getElementById("books");
-  container.textContent = "Loading books...";
-
-  const {data,error} = await db
-    .from("books")
-    .select("*")
-    .order("created_at",{ascending:false});
-
-  if(error){
-    container.textContent = "Could not load books: " + error.message;
-    return;
-  }
-
-  container.replaceChildren();
-
-  if(!data.length){
-    container.textContent = "No books have been added yet.";
-    return;
-  }
-
-  data.forEach(book=>{
-    const item = document.createElement("div");
-    item.className = "book";
-
-    const heading = document.createElement("h3");
-    heading.textContent = book.title;
-
-    const author = document.createElement("p");
-    author.textContent = "Author: " + book.author_name;
-
-    const synopsis = document.createElement("p");
-    synopsis.textContent = book.synopsis;
-
-    const status = document.createElement("p");
-    status.className = "status";
-    status.textContent = "Status: " + book.status.toUpperCase();
-
-    item.append(heading,author,synopsis,status);
-
-    if(book.cover_path){
-      const cover = document.createElement("img");
-      cover.src = book.cover_path;
-      cover.alt = "Book cover";
-      cover.style.maxWidth = "110px";
-      cover.style.marginTop = "10px";
-      item.append(cover);
-    }
-
-    ["reviewing","approved","published","rejected"].forEach(value=>{
-      const button = document.createElement("button");
-      button.textContent = value.charAt(0).toUpperCase()+value.slice(1);
-
-      button.addEventListener("click",async()=>{
-        const {error} = await db.from("books")
-          .update({status:value,reviewed_by:currentUser.id})
-          .eq("id",book.id);
-
-        if(error) alert(error.message);
-        else loadBooks();
-      });
-
-      item.append(button);
-    });
-
-    container.append(item);
-  });
+if(!currentUser){
+showMessage("Director session missing. Please sign in again.",true);
+return;
 }
 
+button.disabled=true;
+
+try{
+
+const title=document.getElementById("title").value.trim();
+const author=document.getElementById("author").value.trim();
+const synopsis=document.getElementById("synopsis").value.trim();
+
+const cover=document.getElementById("cover").files[0];
+const manuscript=document.getElementById("manuscript").files[0];
+
+if(!cover||!manuscript){
+throw new Error("Please select both a cover image and manuscript.");
+}
+
+if(!/\.(pdf|doc|docx)$/i.test(manuscript.name)){
+throw new Error("Manuscript must be PDF, DOC or DOCX.");
+}
+
+if(!cover.type.startsWith("image/")){
+throw new Error("Please select a valid cover image.");
+}
+
+const safeName=file=>file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+
+const folder=currentUser.id+"/"+crypto.randomUUID();
+
+const coverPath=folder+"/"+safeName(cover);
+const manuscriptPath=folder+"/"+safeName(manuscript);
+
+showMessage("Step 1: Uploading book cover...");
+
+const {data:coverUpload,error:coverError}=await db.storage
+.from("book-covers")
+.upload(coverPath,cover);
+
+if(coverError){
+throw new Error("Cover upload failed: "+coverError.message);
+}
+
+showMessage("Step 2: Uploading manuscript...");
+
+const {data:manuscriptUpload,error:manuscriptError}=await db.storage
+.from("manuscripts")
+.upload(manuscriptPath,manuscript);
+
+if(manuscriptError){
+throw new Error("Manuscript upload failed: "+manuscriptError.message);
+}
+
+const {data:coverData}=db.storage
+.from("book-covers")
+.getPublicUrl(coverUpload.path);
+
+showMessage("Step 3: Saving book details...");
+
+const {error:insertError}=await db
+.from("books")
+.insert({
+title:title,
+author_name:author,
+synopsis:synopsis,
+cover_path:coverData.publicUrl,
+manuscript_path:manuscriptUpload.path,
+submitted_by:currentUser.id,
+status:"pending"
+});
+
+if(insertError){
+throw new Error("Database saving failed: "+insertError.message);
+}
+
+showMessage("SUCCESS! Book saved and submitted for review.");
+
+e.target.reset();
+
+await loadBooks();
+
+}catch(error){
+
+showMessage("BOOK SUBMISSION ERROR: "+error.message,true);
+
+}finally{
+
+button.disabled=false;
+
+}
+
+});
+
+
+async function loadBooks(){
+
+const container=document.getElementById("books");
+
+container.textContent="Loading books...";
+
+try{
+
+const {data,error}=await db
+.from("books")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error) throw error;
+
+container.replaceChildren();
+
+if(!data.length){
+
+container.textContent="No books have been added yet.";
+
+return;
+
+}
+
+data.forEach(book=>{
+
+const item=document.createElement("div");
+item.className="book";
+
+const heading=document.createElement("h3");
+heading.textContent=book.title||"Untitled";
+
+const author=document.createElement("p");
+author.textContent="Author: "+(book.author_name||"Unknown");
+
+const synopsis=document.createElement("p");
+synopsis.textContent=book.synopsis||"";
+
+const status=document.createElement("p");
+status.className="status";
+status.textContent="Status: "+(book.status||"pending").toUpperCase();
+
+item.append(heading,author,synopsis,status);
+
+if(book.cover_path){
+
+const cover=document.createElement("img");
+cover.src=book.cover_path;
+cover.alt="Book cover";
+cover.style.maxWidth="110px";
+cover.style.marginTop="10px";
+
+item.append(cover);
+
+}
+
+["reviewing","approved","published","rejected"].forEach(value=>{
+
+const button=document.createElement("button");
+
+button.textContent=value.charAt(0).toUpperCase()+value.slice(1);
+
+button.addEventListener("click",async()=>{
+
+if(!confirm("Change book status to "+value+"?"))return;
+
+button.disabled=true;
+
+try{
+
+const {error:updateError}=await db.from("books")
+.update({
+status:value,
+reviewed_by:currentUser.id,
+updated_at:new Date().toISOString()
+})
+.eq("id",book.id);
+
+if(updateError)throw updateError;
+
+showMessage("Book status updated successfully.");
+
+await loadBooks();
+
+}catch(error){
+
+showMessage("STATUS UPDATE ERROR: "+error.message,true);
+
+}finally{
+
+button.disabled=false;
+
+}
+
+});
+
+item.append(button);
+
+});
+
+container.append(item);
+
+});
+
+}catch(error){
+
+container.textContent="Could not load books: "+error.message;
+
+showMessage("BOOK LOADING ERROR: "+error.message,true);
+
+}
+
+}
+
+if(!window.supabase){
+
+showMessage("ERROR: Supabase library failed to load.",true);
+
+}else{
+
 start();
+
+}
+
 </script>
+
 </body>
 </html>
-

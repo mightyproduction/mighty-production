@@ -3,199 +3,282 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manager Dashboard | Mighty Productions</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f5f5ef;color:#26372f}
-header{background:#172b22;color:white;padding:22px;text-align:center}
-header h1{color:#d7b46e}
-main{max-width:1100px;margin:30px auto;padding:15px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:25px}
-button,.btn{border:0;padding:11px 16px;border-radius:6px;cursor:pointer;background:#24563d;color:white;text-decoration:none;margin:4px}
-button:hover,.btn:hover{opacity:.85}
-.logout{background:#a52a2a}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:25px}
-.stat{background:white;padding:20px;border-radius:10px;text-align:center;border:1px solid #ddd}
-.stat h2{color:#24563d;margin-bottom:8px}
-.book{background:white;border:1px solid #ddd;border-radius:10px;padding:18px;margin-bottom:18px}
-.book h3{color:#24563d;margin-bottom:8px}
+body{
+font-family:Arial,sans-serif;
+background:#f4f5f1;
+color:#26372f;
+}
+header{
+background:#172b27;
+color:white;
+padding:22px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:15px;
+}
+header h2{color:#d7b46e}
+button{
+border:0;
+padding:10px 15px;
+border-radius:5px;
+cursor:pointer;
+font-weight:bold;
+}
+.logout{background:#b38b35;color:white}
+main{padding:22px;max-width:1100px;margin:auto}
+h1{margin-bottom:8px}
+#message{margin:15px 0;color:#9b3030}
+.stats{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+gap:12px;
+margin:22px 0;
+}
+.stat{
+background:white;
+padding:20px;
+border-radius:9px;
+box-shadow:0 2px 8px #00000010;
+}
+.stat strong{display:block;font-size:25px;color:#b38b35}
+.book{
+background:white;
+padding:20px;
+border-radius:9px;
+margin:15px 0;
+box-shadow:0 2px 8px #00000010;
+}
+.book img{
+width:110px;
+height:145px;
+object-fit:cover;
+margin:12px 0;
+}
 .book p{margin:8px 0;line-height:1.5}
-.cover{width:120px;max-height:160px;object-fit:cover;border-radius:6px;margin:10px 0}
-.status{font-weight:bold;color:#9a6b19}
-.actions{margin-top:12px}
-.message{padding:15px;background:#fff;border-radius:8px;margin:15px 0}
+.status{font-weight:bold;color:#a27b28}
+.actions{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin-top:15px;
+}
+.actions button{background:#172b27;color:white}
+.actions button.reject{background:#a83232}
+a{color:#98701f}
 </style>
 </head>
 
 <body>
+
 <header>
-<h1>MIGHTY PRODUCTIONS</h1>
-<p>Manager's Dashboard</p>
+<h2>MIGHTY PRODUCTIONS</h2>
+<button class="logout" onclick="logout()">Sign Out</button>
 </header>
 
 <main>
-<div class="top">
-<div>
-<h2 id="welcome">Welcome, Manager</h2>
-<p>Manage book submissions and publication.</p>
-</div>
-<button class="logout" onclick="logout()">Sign Out</button>
-</div>
+<h1>Manager Dashboard</h1>
+<p id="welcome">Loading manager account...</p>
+<div id="message">Checking access...</div>
 
 <div class="stats">
-<div class="stat"><h2 id="total">0</h2><p>Total Books</p></div>
-<div class="stat"><h2 id="pending">0</h2><p>Pending</p></div>
-<div class="stat"><h2 id="approved">0</h2><p>Approved</p></div>
-<div class="stat"><h2 id="published">0</h2><p>Published</p></div>
+<div class="stat">Total Books<strong id="total">0</strong></div>
+<div class="stat">Pending<strong id="pending">0</strong></div>
+<div class="stat">Approved<strong id="approved">0</strong></div>
+<div class="stat">Published<strong id="published">0</strong></div>
 </div>
 
-<h2>Book Submissions</h2>
-<div id="message" class="message">Checking manager access...</div>
-<div id="books"></div>
+<h2>Book Management</h2>
+<div id="books">Loading books...</div>
 </main>
 
 <script>
-const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
-const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db=window.supabase.createClient(URL,KEY);
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser=null;
 
-function safe(value){
-return String(value ?? "").replace(/[&<>"']/g, c => ({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
+function showMessage(text,color="#9b3030"){
+const el=document.getElementById("message");
+el.textContent=text;
+el.style.color=color;
 }
 
 async function start(){
-const {data:{session},error} = await db.auth.getSession();
+try{
+const {data:{session},error:sessionError}=await db.auth.getSession();
 
-if(error || !session){
-location.href = "manager.html";
+if(sessionError) throw sessionError;
+
+if(!session){
+location.replace("manager.html");
 return;
 }
 
-const user = session.user;
+currentUser=session.user;
 
-const {data:profile,error:profileError} = await db
+const {data:profile,error:profileError}=await db
 .from("profiles")
 .select("full_name,role")
-.eq("id",user.id)
-.single();
+.eq("id",currentUser.id)
+.maybeSingle();
 
-if(profileError || !profile || profile.role !== "manager"){
-document.getElementById("message").textContent =
-"Profile error: " + (profileError?.message || "Role found: " + (profile?.role || "No profile"));
-return;
+if(profileError) throw profileError;
+
+if(!profile || (profile.role||"").trim().toLowerCase()!=="manager"){
+throw new Error("Manager access could not be verified. Contact the Director.");
 }
 
-document.getElementById("welcome").textContent =
-"Welcome, " + (profile.full_name || "Manager");
+document.getElementById("welcome").textContent=
+"Welcome, "+(profile.full_name||"Manager");
 
-loadBooks();
+showMessage("Manager access confirmed.","green");
+
+await loadBooks();
+
+}catch(error){
+showMessage(error.message);
+}
 }
 
 async function loadBooks(){
-const box = document.getElementById("books");
-const message = document.getElementById("message");
+const container=document.getElementById("books");
+container.textContent="Loading books...";
 
-message.textContent = "Loading submissions...";
-box.innerHTML = "";
-
-const {data:books,error} = await db
+try{
+const {data:books,error}=await db
 .from("books")
 .select("*")
 .order("created_at",{ascending:false});
 
-if(error){
-message.textContent = "Could not load books: " + error.message;
+if(error) throw error;
+
+const total=books.length;
+document.getElementById("total").textContent=total;
+document.getElementById("pending").textContent=
+books.filter(b=>b.status==="pending").length;
+document.getElementById("approved").textContent=
+books.filter(b=>b.status==="approved").length;
+document.getElementById("published").textContent=
+books.filter(b=>b.status==="published").length;
+
+if(!total){
+container.textContent="No books have been submitted yet.";
 return;
 }
 
-message.textContent = books.length ?
-"Here are the submitted books." :
-"No books have been submitted yet.";
-
-document.getElementById("total").textContent = books.length;
-document.getElementById("pending").textContent =
-books.filter(b => b.status === "pending").length;
-document.getElementById("approved").textContent =
-books.filter(b => b.status === "approved").length;
-document.getElementById("published").textContent =
-books.filter(b => b.status === "published").length;
+container.innerHTML="";
 
 for(const book of books){
-const card = document.createElement("article");
-card.className = "book";
+const card=document.createElement("div");
+card.className="book";
 
-let cover = "";
+const title=document.createElement("h3");
+title.textContent=book.title||"Untitled";
+
+const author=document.createElement("p");
+author.textContent="Author: "+(book.author_name||"Unknown");
+
+const synopsis=document.createElement("p");
+synopsis.textContent=book.synopsis||"No synopsis provided.";
+
+const status=document.createElement("p");
+status.className="status";
+status.textContent="Status: "+(book.status||"Unknown");
+
+card.append(title,author,synopsis,status);
+
 if(book.cover_path){
-cover = `<img class="cover" src="${safe(book.cover_path)}" alt="Book cover">`;
+const img=document.createElement("img");
+img.src=book.cover_path;
+img.alt="Book cover";
+card.appendChild(img);
 }
 
-let manuscript = "";
 if(book.manuscript_path){
-const {data:fileData} = await db.storage
-.from("manuscripts")
-.createSignedUrl(book.manuscript_path,3600);
+const manuscript=document.createElement("button");
+manuscript.textContent="Open Manuscript";
+manuscript.onclick=()=>openManuscript(book.manuscript_path);
+card.appendChild(manuscript);
+}
 
-if(fileData?.signedUrl){
-manuscript = `<p><a class="btn" href="${safe(fileData.signedUrl)}" target="_blank" rel="noopener">Open Manuscript</a></p>`;
+const actions=document.createElement("div");
+actions.className="actions";
+
+[
+["Review","reviewing",""],
+["Approve","approved",""],
+["Publish","published",""],
+["Unpublish","approved",""],
+["Reject","rejected","reject"]
+].forEach(([label,value,extra])=>{
+const button=document.createElement("button");
+button.textContent=label;
+if(extra) button.className=extra;
+button.onclick=()=>updateStatus(book.id,value);
+actions.appendChild(button);
+});
+
+card.appendChild(actions);
+container.appendChild(card);
+}
+
+}catch(error){
+container.textContent="Could not load books: "+error.message;
 }
 }
 
-card.innerHTML = `
-<h3>${safe(book.title)}</h3>
-${cover}
-<p><strong>Author:</strong> ${safe(book.author_name)}</p>
-<p><strong>Synopsis:</strong> ${safe(book.synopsis)}</p>
-<p class="status">Status: ${safe(book.status)}</p>
-${manuscript}
-<div class="actions">
-<button onclick="changeStatus('${safe(book.id)}','reviewing')">Review</button>
-<button onclick="changeStatus('${safe(book.id)}','approved')">Approve</button>
-<button onclick="changeStatus('${safe(book.id)}','published')">Publish</button>
-<button onclick="changeStatus('${safe(book.id)}','rejected')">Reject</button>
-${book.status === "published" ? `<button onclick="changeStatus('${safe(book.id)}','approved')">Unpublish</button>` : ""}
-</div>
-`;
+async function updateStatus(bookId,newStatus){
+if(!confirm("Change this book's status to "+newStatus+"?"))return;
 
-box.appendChild(card);
-}
-}
+showMessage("Updating book...","#98701f");
 
-async function changeStatus(id,status){
-if(!confirm("Change this book's status to " + status + "?")) return;
-
-const {data:{user}} = await db.auth.getUser();
-
-const {error} = await db
+const {error}=await db
 .from("books")
 .update({
-status:status,
-reviewed_by:user.id,
+status:newStatus,
+reviewed_by:currentUser.id,
 updated_at:new Date().toISOString()
 })
-.eq("id",id);
+.eq("id",bookId);
 
 if(error){
-alert("Update failed: " + error.message);
+showMessage("Update failed: "+error.message);
 return;
 }
 
-alert("Book status updated successfully.");
-loadBooks();
+showMessage("Book status updated successfully.","green");
+await loadBooks();
+}
+
+async function openManuscript(path){
+const {data,error}=await db.storage
+.from("manuscripts")
+.createSignedUrl(path,3600);
+
+if(error){
+showMessage("Could not open manuscript: "+error.message);
+return;
+}
+
+window.open(data.signedUrl,"_blank");
 }
 
 async function logout(){
 await db.auth.signOut();
-location.href = "manager.html";
+location.replace("manager.html");
 }
 
 start();
 </script>
+
 </body>
 </html>

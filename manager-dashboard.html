@@ -88,7 +88,7 @@ const {data:profile,error:profileError} = await db
 
 if(profileError || !profile || profile.role !== "manager"){
 document.getElementById("message").textContent =
-"Manager access could not be verified. Please contact the Director.";
+"Profile error: " + (profileError?.message || "Role found: " + (profile?.role || "No profile"));
 return;
 }
 

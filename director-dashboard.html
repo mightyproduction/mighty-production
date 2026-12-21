@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Director Dashboard | Mighty Productions</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f5f4ef;color:#26372f;font-family:Arial,sans-serif;line-height:1.6}
@@ -32,15 +31,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .book-cover{max-width:110px;max-height:150px;object-fit:contain;margin:10px 0}
 .social-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .form-actions{margin-top:8px}
-footer{text-align:center;padding:25px;color:#777}
 @media(max-width:600px){
- .card{padding:16px}
- .social-fields{grid-template-columns:1fr}
- button{margin:5px 2px}
+.card{padding:16px}
+.social-fields{grid-template-columns:1fr}
+button{margin:5px 2px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
@@ -58,8 +55,10 @@ footer{text-align:center;padding:25px;color:#777}
 </div>
 
 <div class="card">
-<h2>Add a New Book</h2>
+<h2 id="bookFormHeading">Add a New Book</h2>
 <form id="bookForm">
+<input type="hidden" id="bookId">
+
 <label>Book Title</label>
 <input id="title" required placeholder="Enter book title">
 
@@ -70,12 +69,17 @@ footer{text-align:center;padding:25px;color:#777}
 <textarea id="synopsis" required placeholder="Write the book synopsis here..."></textarea>
 
 <label>Book Cover Image</label>
-<input id="cover" type="file" accept="image/*" required>
+<input id="cover" type="file" accept="image/*">
+<p id="coverNote">Required when adding a new book. When editing, leave empty to keep the current cover.</p>
 
 <label>Complete Manuscript (PDF or DOCX)</label>
-<input id="manuscript" type="file" accept=".pdf,.doc,.docx" required>
+<input id="manuscript" type="file" accept=".pdf,.doc,.docx">
+<p id="manuscriptNote">Required when adding a new book. When editing, leave empty to keep the current manuscript.</p>
 
+<div class="form-actions">
 <button type="submit" id="submitButton">Save Book</button>
+<button type="button" class="secondary" id="cancelBookEdit" hidden>Cancel Editing</button>
+</div>
 </form>
 </div>
 
@@ -93,14 +97,12 @@ footer{text-align:center;padding:25px;color:#777}
 
 <label>Author's Full Name / Pen Name</label>
 <input id="authorName" required placeholder="Enter author's name">
-
 <label>Biography</label>
 <textarea id="authorBio" placeholder="Write the author's biography"></textarea>
 
 <label>Author Photo</label>
 <input id="authorPhoto" type="file" accept="image/*">
 <p id="photoNote">Choose a photo when adding an author. When editing, leave this empty to keep the current photo.</p>
-
 <div class="social-fields">
 <div>
 <label>Website URL</label>
@@ -127,7 +129,6 @@ footer{text-align:center;padding:25px;color:#777}
 <input id="authorX" type="url" placeholder="https://x.com/...">
 </div>
 </div>
-
 <button type="submit" id="authorSaveButton">Add Author</button>
 <button type="button" class="secondary" id="cancelEdit" hidden>Cancel Editing</button>
 </form>
@@ -140,12 +141,11 @@ footer{text-align:center;padding:25px;color:#777}
 
 </main>
 
-<footer>Where stories find a voice.</footer>
+<footer style="text-align:center;padding:25px;color:#777">Where stories find a voice.</footer>
 
 <script>
 const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const message = document.getElementById("message");
@@ -173,7 +173,6 @@ function safeUrl(value){
 async function start(){
   try{
     const {data,error} = await db.auth.getSession();
-
     if(error) throw error;
 
     if(!data.session){
@@ -182,7 +181,6 @@ async function start(){
     }
 
     currentUser = data.session.user;
-
     const {data:profile,error:profileError} = await db
       .from("profiles")
       .select("full_name,role")
@@ -199,11 +197,7 @@ async function start(){
 
     showMessage("Signed in as Director: " + profile.full_name);
 
-    await Promise.all([
-      loadBooks(),
-      loadAuthors()
-    ]);
-
+    await Promise.all([loadBooks(),loadAuthors()]);
   }catch(error){
     showMessage("Dashboard error: " + error.message,true);
   }
@@ -214,88 +208,214 @@ document.getElementById("logout").addEventListener("click",async()=>{
   location.href = "director.html";
 });
 
+/* BOOK MANAGEMENT */
 
-/* BOOK UPLOAD */
+const bookForm = document.getElementById("bookForm");
+const bookId = document.getElementById("bookId");
+const bookSubmitButton = document.getElementById("submitButton");
+const cancelBookEdit = document.getElementById("cancelBookEdit");
 
-document.getElementById("bookForm").addEventListener("submit",async(e)=>{
-  e.preventDefault();
+function resetBookForm(){
+  bookForm.reset();
+  bookId.value = "";
+  document.getElementById("bookFormHeading").textContent = "Add a New Book";
+  bookSubmitButton.textContent = "Save Book";
+  cancelBookEdit.hidden = true;
+  document.getElementById("coverNote").textContent =
+    "Required when adding a new book. When editing, leave empty to keep the current cover.";
+  document.getElementById("manuscriptNote").textContent =
+    "Required when adding a new book. When editing, leave empty to keep the current manuscript.";
+  document.getElementById("cover").required = true;
+  document.getElementById("manuscript").required = true;
+}
 
-  const button = document.getElementById("submitButton");
-  button.disabled = true;
-  showMessage("Uploading your book. Please wait...");
+cancelBookEdit.addEventListener("click",resetBookForm);
 
-  let coverPath = null;
-  let manuscriptPath = null;
+function editBook(book){
+  bookId.value = book.id;
+  document.getElementById("title").value = book.title || "";
+  document.getElementById("author").value = book.author_name || "";
+  document.getElementById("synopsis").value = book.synopsis || "";
+  document.getElementById("cover").value = "";
+  document.getElementById("manuscript").value = "";
 
+  document.getElementById("bookFormHeading").textContent = "Edit Book";
+  bookSubmitButton.textContent = "Save Book Changes";
+  cancelBookEdit.hidden = false;
+  document.getElementById("cover").required = false;
+  document.getElementById("manuscript").required = false;
+
+  document.getElementById("coverNote").textContent =
+    "Current cover will remain unless you choose a replacement.";
+  document.getElementById("manuscriptNote").textContent =
+    "Current manuscript will remain unless you choose a replacement.";
+
+  bookForm.scrollIntoView({behavior:"smooth"});
+}
+
+function getCoverStoragePath(url){
+  if(!url) return null;
+  const marker = "/storage/v1/object/public/book-covers/";
+  const position = url.indexOf(marker);
+  if(position === -1) return null;
   try{
+    return decodeURIComponent(url.substring(position + marker.length));
+  }catch{
+    return null;
+  }
+}
+
+async function removeBookFiles(coverUrl,manuscriptPath){
+  const coverPath = getCoverStoragePath(coverUrl);
+
+  if(coverPath){
+    const {error} = await db.storage.from("book-covers").remove([coverPath]);
+    if(error) throw new Error("Cover file could not be removed: " + error.message);
+  }
+
+  if(manuscriptPath){
+    const {error} = await db.storage.from("manuscripts").remove([manuscriptPath]);
+    if(error) throw new Error("Manuscript file could not be removed: " + error.message);
+  }
+}
+
+bookForm.addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  bookSubmitButton.disabled = true;
+  showMessage("Saving book. Please wait...");
+
+  const uploadedFiles = [];
+  try{
+    const editingId = bookId.value;
     const title = document.getElementById("title").value.trim();
     const author = document.getElementById("author").value.trim();
     const synopsis = document.getElementById("synopsis").value.trim();
     const cover = document.getElementById("cover").files[0];
     const manuscript = document.getElementById("manuscript").files[0];
 
-    if(!cover || !manuscript) throw new Error("Choose both files.");
+    if(!editingId && (!cover || !manuscript)){
+      throw new Error("Choose both the book cover and manuscript.");
+    }
+
+    let updateData = {
+      title,
+      author_name:author,
+      synopsis
+    };
+
+    let oldBook = null;
+
+    if(editingId){
+      const {data,error} = await db.from("books")
+        .select("cover_path,manuscript_path")
+        .eq("id",editingId)
+        .single();
+      if(error) throw error;
+      oldBook = data;
+    }
 
     const folder = currentUser.id + "/" + crypto.randomUUID();
 
-    coverPath = folder + "/" + safeFileName(cover);
-    manuscriptPath = folder + "/" + safeFileName(manuscript);
+    if(cover){
+      const coverPath = folder + "/" + safeFileName(cover);
+      const upload = await db.storage.from("book-covers").upload(coverPath,cover);
+      if(upload.error) throw upload.error;
+      uploadedFiles.push({bucket:"book-covers",path:coverPath});
 
-    const coverUpload = await db.storage
-      .from("book-covers")
-      .upload(coverPath,cover);
+      const {data} = db.storage.from("book-covers").getPublicUrl(coverPath);
+      updateData.cover_path = data.publicUrl;
+    }
 
-    if(coverUpload.error) throw coverUpload.error;
+    if(manuscript){
+      const manuscriptPath = folder + "/" + safeFileName(manuscript);
+      const upload = await db.storage.from("manuscripts").upload(manuscriptPath,manuscript);
+      if(upload.error) throw upload.error;
+      uploadedFiles.push({bucket:"manuscripts",path:manuscriptPath});
+      updateData.manuscript_path = manuscriptPath;
+    }
 
-    const manuscriptUpload = await db.storage
-      .from("manuscripts")
-      .upload(manuscriptPath,manuscript);
+    let result;
 
-    if(manuscriptUpload.error) throw manuscriptUpload.error;
+    if(editingId){
+      result = await db.from("books").update(updateData).eq("id",editingId);
+    }else{
+      updateData.submitted_by = currentUser.id;
+      result = await db.from("books").insert(updateData);
+    }
 
-    const {data:coverData} = db.storage
-      .from("book-covers")
-      .getPublicUrl(coverPath);
+    if(result.error) throw result.error;
 
-    const {error:insertError} = await db
-      .from("books")
-      .insert({
-        title,
-        author_name:author,
-        synopsis,
-        cover_path:coverData.publicUrl,
-        manuscript_path:manuscriptPath,
-        submitted_by:currentUser.id
-      });
+    if(editingId && oldBook){
+      try{
+        if(cover && oldBook.cover_path){
+          const oldCoverPath = getCoverStoragePath(oldBook.cover_path);
+          if(oldCoverPath){
+            const {error} = await db.storage.from("book-covers").remove([oldCoverPath]);
+            if(error) throw error;
+          }
+        }
+        if(manuscript && oldBook.manuscript_path){
+          const {error} = await db.storage.from("manuscripts").remove([oldBook.manuscript_path]);
+          if(error) throw error;
+        }
+      }catch(fileError){
+        showMessage("Book saved, but an old file could not be removed: " + fileError.message,true);
+        resetBookForm();
+        await loadBooks();
+        return;
+      }
+    }
 
-    if(insertError) throw insertError;
-
-    showMessage("Book saved successfully!");
-    e.target.reset();
+    showMessage(editingId ? "Book updated successfully!" : "Book saved successfully!");
+    resetBookForm();
     await loadBooks();
 
   }catch(error){
-    showMessage("Book upload error: " + error.message,true);
+    for(const file of uploadedFiles){
+      await db.storage.from(file.bucket).remove([file.path]);
+    }
+    showMessage("Book error: " + error.message,true);
   }finally{
-    button.disabled = false;
+    bookSubmitButton.disabled = false;
   }
 });
 
+async function deleteBook(book){
+  const confirmed = confirm(
+    "Are you sure you want to permanently delete \"" + book.title +
+    "\"? Its book record and stored files will be deleted. This cannot be undone."
+  );
 
-/* BOOK LIST */
+  if(!confirmed) return;
+
+  showMessage("Deleting book...");
+  try{
+    const {error} = await db.from("books").delete().eq("id",book.id);
+    if(error) throw error;
+
+    try{
+      await removeBookFiles(book.cover_path,book.manuscript_path);
+      showMessage("Book and its stored files deleted successfully.");
+    }catch(fileError){
+      showMessage("Book record deleted, but a stored file could not be removed: " + fileError.message,true);
+    }
+
+    await loadBooks();
+  }catch(error){
+    showMessage("Could not delete book: " + error.message,true);
+  }
+}
 
 async function loadBooks(){
   const container = document.getElementById("books");
   container.textContent = "Loading books...";
 
   try{
-    const {data,error} = await db
-      .from("books")
+    const {data,error} = await db.from("books")
       .select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at")
       .order("created_at",{ascending:false});
 
     if(error) throw error;
-
     container.replaceChildren();
 
     if(!data || data.length === 0){
@@ -318,7 +438,7 @@ async function loadBooks(){
 
       const status = document.createElement("p");
       status.className = "status";
-      status.textContent = "Status: " + book.status.toUpperCase();
+      status.textContent = "Status: " + (book.status || "pending").toUpperCase();
 
       item.append(heading,author,synopsis,status);
 
@@ -333,30 +453,34 @@ async function loadBooks(){
       ["reviewing","approved","published","rejected"].forEach(value=>{
         const button = document.createElement("button");
         button.textContent = value.charAt(0).toUpperCase()+value.slice(1);
-
         button.addEventListener("click",async()=>{
           button.disabled = true;
-
           try{
             const {error} = await db.from("books")
-              .update({
-                status:value,
-                reviewed_by:currentUser.id
-              })
+              .update({status:value,reviewed_by:currentUser.id})
               .eq("id",book.id);
-
             if(error) throw error;
-
+            showMessage("Book status updated to " + value + ".");
             await loadBooks();
           }catch(error){
             alert("Could not update book: " + error.message);
             button.disabled = false;
           }
         });
-
         item.append(button);
       });
 
+      const editButton = document.createElement("button");
+      editButton.textContent = "Edit Book";
+      editButton.className = "secondary";
+      editButton.addEventListener("click",()=>editBook(book));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete Book";
+      deleteButton.className = "danger";
+      deleteButton.addEventListener("click",()=>deleteBook(book));
+
+      item.append(editButton,deleteButton);
       container.append(item);
     });
 
@@ -365,8 +489,7 @@ async function loadBooks(){
   }
 }
 
-
-/* AUTHOR FORM */
+/* AUTHOR MANAGEMENT */
 
 const authorForm = document.getElementById("authorForm");
 const authorId = document.getElementById("authorId");
@@ -402,7 +525,6 @@ function getAuthorFormData(){
   fields.forEach(([column,id])=>{
     const value = document.getElementById(id).value.trim();
     result[column] = safeUrl(value);
-
     if(value && !result[column]){
       throw new Error("Please enter a valid website link in the social links section.");
     }
@@ -413,63 +535,37 @@ function getAuthorFormData(){
 
 authorForm.addEventListener("submit",async(e)=>{
   e.preventDefault();
-
   authorSaveButton.disabled = true;
 
   let uploadedPhotoPath = null;
-
   try{
     const editingId = authorId.value;
     const photo = document.getElementById("authorPhoto").files[0];
     const authorData = getAuthorFormData();
 
-    if(!authorData.name){
-      throw new Error("Enter the author's name.");
-    }
-
-    if(!editingId && !photo){
-      throw new Error("Please choose a photo for the new author.");
-    }
+    if(!authorData.name) throw new Error("Enter the author's name.");
+    if(!editingId && !photo) throw new Error("Please choose a photo for the new author.");
 
     if(photo){
-      const photoPath =
-        currentUser.id + "/" + crypto.randomUUID() + "-" + safeFileName(photo);
-
-      const upload = await db.storage
-        .from("author-photos")
-        .upload(photoPath,photo);
-
+      const photoPath = currentUser.id + "/" + crypto.randomUUID() + "-" + safeFileName(photo);
+      const upload = await db.storage.from("author-photos").upload(photoPath,photo);
       if(upload.error) throw upload.error;
 
       uploadedPhotoPath = photoPath;
-
-      const {data:photoData} = db.storage
-        .from("author-photos")
-        .getPublicUrl(photoPath);
-
+      const {data:photoData} = db.storage.from("author-photos").getPublicUrl(photoPath);
       authorData.photo_url = photoData.publicUrl;
     }
 
     let result;
-
     if(editingId){
-      result = await db
-        .from("authors")
-        .update(authorData)
-        .eq("id",editingId);
+      result = await db.from("authors").update(authorData).eq("id",editingId);
     }else{
-      result = await db
-        .from("authors")
-        .insert(authorData);
+      result = await db.from("authors").insert(authorData);
     }
 
     if(result.error) throw result.error;
 
-    showMessage(editingId ?
-      "Author profile updated successfully!" :
-      "New author added successfully!"
-    );
-
+    showMessage(editingId ? "Author profile updated successfully!" : "New author added successfully!");
     resetAuthorForm();
     await loadAuthors();
 
@@ -477,28 +573,23 @@ authorForm.addEventListener("submit",async(e)=>{
     if(uploadedPhotoPath){
       await db.storage.from("author-photos").remove([uploadedPhotoPath]);
     }
-
     showMessage("Author error: " + error.message,true);
   }finally{
     authorSaveButton.disabled = false;
   }
 });
 
-
 /* LOAD AUTHORS */
 
 async function loadAuthors(){
   const container = document.getElementById("authors");
   container.textContent = "Loading authors...";
-
   try{
-    const {data,error} = await db
-      .from("authors")
+    const {data,error} = await db.from("authors")
       .select("*")
       .order("name",{ascending:true});
 
     if(error) throw error;
-
     container.replaceChildren();
 
     if(!data || data.length === 0){
@@ -528,16 +619,13 @@ async function loadAuthors(){
 
       const editButton = document.createElement("button");
       editButton.textContent = "Edit Author";
-      editButton.addEventListener("click",()=>{
-        editAuthor(author);
-      });
+      editButton.addEventListener("click",()=>editAuthor(author));
 
       const deleteButton = document.createElement("button");
+ 
       deleteButton.textContent = "Delete Author";
       deleteButton.className = "danger";
-      deleteButton.addEventListener("click",()=>{
-        deleteAuthor(author);
-      });
+      deleteButton.addEventListener("click",()=>deleteAuthor(author));
 
       item.append(editButton,deleteButton);
       container.append(item);
@@ -548,12 +636,10 @@ async function loadAuthors(){
   }
 }
 
-
 /* EDIT AUTHOR */
 
 function editAuthor(author){
   authorId.value = author.id;
-
   document.getElementById("authorName").value = author.name || "";
   document.getElementById("authorBio").value = author.bio || "";
   document.getElementById("authorWebsite").value = author.website_url || "";
@@ -562,7 +648,6 @@ function editAuthor(author){
   document.getElementById("authorTiktok").value = author.tiktok_url || "";
   document.getElementById("authorYoutube").value = author.youtube_url || "";
   document.getElementById("authorX").value = author.x_url || "";
-
   document.getElementById("authorPhoto").value = "";
 
   authorSaveButton.textContent = "Save Changes";
@@ -571,20 +656,15 @@ function editAuthor(author){
   document.getElementById("photoNote").textContent =
     "Current photo will remain unless you choose a replacement photo.";
 
-  document.getElementById("authorManagement").scrollIntoView({
-    behavior:"smooth"
-  });
+  document.getElementById("authorManagement").scrollIntoView({behavior:"smooth"});
 }
-
 
 /* DELETE AUTHOR */
 
 function getAuthorStoragePath(photoUrl){
   if(!photoUrl) return null;
-
   const marker = "/storage/v1/object/public/author-photos/";
   const position = photoUrl.indexOf(marker);
-
   if(position === -1) return null;
 
   try{
@@ -599,26 +679,16 @@ async function deleteAuthor(author){
     "Are you sure you want to delete " + author.name +
     " from the authors list? This cannot be undone."
   );
-
   if(!confirmed) return;
 
   showMessage("Deleting author...");
-
   try{
-    const {error} = await db
-      .from("authors")
-      .delete()
-      .eq("id",author.id);
-
+    const {error} = await db.from("authors").delete().eq("id",author.id);
     if(error) throw error;
 
     const photoPath = getAuthorStoragePath(author.photo_url);
-
     if(photoPath){
-      const {error:photoError} = await db.storage
-        .from("author-photos")
-        .remove([photoPath]);
-
+      const {error:photoError} = await db.storage.from("author-photos").remove([photoPath]);
       if(photoError){
         showMessage("Author deleted, but the old photo could not be deleted: " + photoError.message,true);
         await loadAuthors();

@@ -5,122 +5,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manager Dashboard | Mighty Productions</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-
-body{
-font-family:Arial,sans-serif;
-background:#f4f5f1;
-color:#26372f;
-}
-
-header{
-background:#172b27;
-color:white;
-padding:22px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-flex-wrap:wrap;
-gap:15px;
-}
-
+body{font-family:Arial,sans-serif;background:#f4f5f1;color:#26372f}
+header{background:#172b27;color:white;padding:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
 header h2{color:#d7b46e}
-
-button{
-border:0;
-padding:10px 15px;
-border-radius:5px;
-cursor:pointer;
-font-weight:bold;
-}
-
+button{border:0;padding:12px 15px;border-radius:5px;cursor:pointer;font-weight:bold}
 .logout{background:#b38b35;color:white}
-
-main{
-padding:22px;
-max-width:1100px;
-margin:auto;
-}
-
+main{padding:22px;max-width:1100px;margin:auto}
 h1{margin-bottom:8px}
-
-#message{
-margin:15px 0;
-padding:12px;
-background:white;
-border-radius:6px;
-overflow-wrap:anywhere;
-}
-
-.stats{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
-gap:12px;
-margin:22px 0;
-}
-
-.stat{
-background:white;
-padding:20px;
-border-radius:9px;
-box-shadow:0 2px 8px #00000010;
-}
-
-.stat strong{
-display:block;
-font-size:25px;
-color:#b38b35;
-margin-top:8px;
-}
-
-.book{
-background:white;
-padding:20px;
-border-radius:9px;
-margin:15px 0;
-box-shadow:0 2px 8px #00000010;
-}
-
-.book img{
-width:110px;
-height:145px;
-object-fit:cover;
-margin:12px 0;
-display:block;
-}
-
-.book p{
-margin:8px 0;
-line-height:1.5;
-}
-
-.status{
-font-weight:bold;
-color:#a27b28;
-}
-
-.actions{
-display:flex;
-flex-wrap:wrap;
-gap:8px;
-margin-top:15px;
-}
-
-.actions button{
-background:#172b27;
-color:white;
-}
-
-.actions button.reject{
-background:#a83232;
-}
-
-a{color:#98701f}
-
+#message{margin:15px 0;padding:12px;background:white;border-radius:6px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:22px 0}
+.stat{background:white;padding:20px;border-radius:9px;box-shadow:0 2px 8px #00000010}
+.stat strong{display:block;font-size:25px;color:#b38b35;margin-top:8px}
+.upload-box,.book{background:white;padding:20px;border-radius:9px;margin:18px 0;box-shadow:0 2px 8px #00000010}
+.upload-box h2,.book h3{margin-bottom:15px}
+label{display:block;margin:14px 0 6px;font-weight:bold}
+input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:5px;font-size:15px}
+textarea{min-height:110px;resize:vertical}
+.submit-button{background:#b38b35;color:white;margin-top:18px;width:100%}
+button:disabled{opacity:.6;cursor:not-allowed}
+.book img{width:110px;height:145px;object-fit:cover;margin:12px 0;display:block}
+.book p{margin:8px 0;line-height:1.5}
+.status{font-weight:bold;color:#a27b28}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.actions button{background:#172b27;color:white}
+.actions button.reject{background:#a83232}
 </style>
 </head>
 
@@ -134,37 +46,46 @@ a{color:#98701f}
 <main>
 
 <h1>Manager Dashboard</h1>
-
 <p id="welcome">Loading manager account...</p>
-
 <div id="message">Starting dashboard...</div>
 
 <div class="stats">
-
-<div class="stat">
-Total Books
-<strong id="total">0</strong>
+<div class="stat">Total Books<strong id="total">0</strong></div>
+<div class="stat">Pending<strong id="pending">0</strong></div>
+<div class="stat">Approved<strong id="approved">0</strong></div>
+<div class="stat">Published<strong id="published">0</strong></div>
 </div>
 
-<div class="stat">
-Pending
-<strong id="pending">0</strong>
-</div>
+<section class="upload-box">
+<h2>Add a New Book</h2>
 
-<div class="stat">
-Approved
-<strong id="approved">0</strong>
-</div>
+<form id="bookForm">
 
-<div class="stat">
-Published
-<strong id="published">0</strong>
-</div>
+<label for="title">Book Title</label>
+<input type="text" id="title" required>
 
-</div>
+<label for="author">Author's Name</label>
+<input type="text" id="author" required>
+
+<label for="synopsis">Book Synopsis</label>
+<textarea id="synopsis" required></textarea>
+
+<label for="cover">Book Cover Image</label>
+<input type="file" id="cover" accept="image/*" required>
+
+<label for="manuscript">Book Manuscript (PDF, DOC or DOCX)</label>
+<input type="file" id="manuscript"
+accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+required>
+
+<button type="submit" class="submit-button" id="submitButton">
+Upload and Submit Book
+</button>
+
+</form>
+</section>
 
 <h2>Book Management</h2>
-
 <div id="books">Loading books...</div>
 
 </main>
@@ -173,144 +94,185 @@ Published
 
 const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 
-
 function showMessage(text,color="#9b3030"){
-
 const el=document.getElementById("message");
-
 el.textContent=text;
-
 el.style.color=color;
-
 }
 
+function safeFileName(name){
+return name.replace(/[^a-zA-Z0-9._-]/g,"_");
+}
 
 async function start(){
 
-const message=document.getElementById("message");
-
 try{
 
-message.textContent="Step 1: Checking login session...";
+showMessage("Step 1: Checking login session...");
 
 const {data,error}=await db.auth.getSession();
 
-if(error){
-
-throw new Error("Session error: "+error.message);
-
-}
+if(error) throw error;
 
 if(!data.session){
-
-message.textContent="No active Manager session. Please sign in again.";
-
+showMessage("No active Manager session. Please sign in again.");
 return;
-
 }
 
 const user=data.session.user;
-
 currentUser=user;
 
-message.textContent="Step 2: Checking Manager profile...";
+showMessage("Step 2: Checking Manager profile...");
 
 const {data:profile,error:profileError}=await db
-
 .from("profiles")
-
 .select("full_name,role")
-
 .eq("id",user.id)
-
 .maybeSingle();
 
-if(profileError){
-
-throw new Error("Profile error: "+profileError.message);
-
-}
+if(profileError) throw profileError;
 
 if(!profile){
-
-throw new Error("No profile found for this account.");
-
+throw new Error("No profile found.");
 }
 
 if((profile.role||"").trim().toLowerCase()!=="manager"){
-
-throw new Error("Wrong account role: "+profile.role);
-
+throw new Error("This account is not a Manager.");
 }
 
 document.getElementById("welcome").textContent=
-
 "Welcome, "+(profile.full_name||"Manager");
 
-message.textContent="Step 3: Manager verified. Loading books...";
+showMessage("Manager verified. Loading books...","green");
+
+await loadBooks();
+
+}catch(error){
+showMessage("DASHBOARD ERROR: "+error.message);
+}
+
+}
+
+async function submitBook(event){
+
+event.preventDefault();
+
+if(!currentUser){
+showMessage("Manager session not found. Please sign in again.");
+return;
+}
+
+const button=document.getElementById("submitButton");
+button.disabled=true;
+
+try{
+
+showMessage("Uploading book cover...","#98701f");
+
+const title=document.getElementById("title").value.trim();
+const author=document.getElementById("author").value.trim();
+const synopsis=document.getElementById("synopsis").value.trim();
+
+const coverFile=document.getElementById("cover").files[0];
+const manuscriptFile=document.getElementById("manuscript").files[0];
+
+if(!coverFile||!manuscriptFile){
+throw new Error("Please select both a cover and a manuscript.");
+}
+
+const allowed=/\.(pdf|doc|docx)$/i;
+
+if(!allowed.test(manuscriptFile.name)){
+throw new Error("Manuscript must be PDF, DOC or DOCX.");
+}
+
+const folder=currentUser.id+"/"+crypto.randomUUID();
+
+const coverPath=folder+"/"+safeFileName(coverFile.name);
+const manuscriptPath=folder+"/"+safeFileName(manuscriptFile.name);
+
+const {data:coverData,error:coverError}=await db.storage
+.from("book-covers")
+.upload(coverPath,coverFile);
+
+if(coverError) throw coverError;
+
+const {data:publicCover}=db.storage
+.from("book-covers")
+.getPublicUrl(coverData.path);
+
+showMessage("Cover uploaded. Uploading manuscript...","#98701f");
+
+const {data:manuscriptData,error:manuscriptError}=await db.storage
+.from("manuscripts")
+.upload(manuscriptPath,manuscriptFile);
+
+if(manuscriptError) throw manuscriptError;
+
+showMessage("Saving book details...","#98701f");
+
+const {error:insertError}=await db
+.from("books")
+.insert({
+title:title,
+author_name:author,
+synopsis:synopsis,
+cover_path:publicCover.publicUrl,
+manuscript_path:manuscriptData.path,
+status:"pending",
+submitted_by:currentUser.id
+});
+
+if(insertError) throw insertError;
+
+document.getElementById("bookForm").reset();
+
+showMessage("Book submitted successfully. Its status is Pending.","green");
 
 await loadBooks();
 
 }catch(error){
 
-showMessage("DASHBOARD ERROR: "+error.message);
+showMessage("BOOK UPLOAD ERROR: "+error.message);
+
+}finally{
+
+button.disabled=false;
 
 }
 
 }
-
 
 async function loadBooks(){
 
 const container=document.getElementById("books");
-
 container.textContent="Loading books...";
 
 try{
 
 const {data:books,error}=await db
-
 .from("books")
-
 .select("*")
-
 .order("created_at",{ascending:false});
 
-if(error){
+if(error) throw error;
 
-throw error;
-
-}
-
-const total=books.length;
-
-document.getElementById("total").textContent=total;
-
+document.getElementById("total").textContent=books.length;
 document.getElementById("pending").textContent=
-
 books.filter(b=>b.status==="pending").length;
-
 document.getElementById("approved").textContent=
-
 books.filter(b=>b.status==="approved").length;
-
 document.getElementById("published").textContent=
-
 books.filter(b=>b.status==="published").length;
 
-
-if(!total){
-
+if(!books.length){
 container.textContent="No books have been submitted yet.";
-
-showMessage("Manager verified. No books have been submitted yet.","green");
-
 return;
-
 }
 
 container.innerHTML="";
@@ -318,89 +280,52 @@ container.innerHTML="";
 for(const book of books){
 
 const card=document.createElement("div");
-
 card.className="book";
 
-
 const title=document.createElement("h3");
-
 title.textContent=book.title||"Untitled";
 
-
 const author=document.createElement("p");
-
 author.textContent="Author: "+(book.author_name||"Unknown");
 
-
 const synopsis=document.createElement("p");
-
 synopsis.textContent=book.synopsis||"No synopsis provided.";
 
-
 const status=document.createElement("p");
-
 status.className="status";
-
 status.textContent="Status: "+(book.status||"Unknown");
-
 
 card.append(title,author,synopsis,status);
 
-
 if(book.cover_path){
-
 const img=document.createElement("img");
-
 img.src=book.cover_path;
-
 img.alt="Book cover";
-
 card.appendChild(img);
-
 }
-
 
 if(book.manuscript_path){
-
 const manuscript=document.createElement("button");
-
 manuscript.textContent="Open Manuscript";
-
 manuscript.onclick=()=>openManuscript(book.manuscript_path);
-
 card.appendChild(manuscript);
-
 }
 
-
 const actions=document.createElement("div");
-
 actions.className="actions";
 
-
 [
-
 ["Review","reviewing",""],
-
 ["Approve","approved",""],
-
 ["Publish","published",""],
-
 ["Unpublish","approved",""],
-
 ["Reject","rejected","reject"]
-
 ].forEach(([label,value,extra])=>{
 
 const button=document.createElement("button");
-
 button.textContent=label;
 
-if(extra){
-
-button.className=extra;
-
-}
+if(extra) button.className=extra;
 
 button.onclick=()=>updateStatus(book.id,value);
 
@@ -408,67 +333,43 @@ actions.appendChild(button);
 
 });
 
-
 card.appendChild(actions);
-
 container.appendChild(card);
 
 }
 
-showMessage("Manager verified. Books loaded successfully.","green");
-
 }catch(error){
 
 container.textContent="Could not load books: "+error.message;
-
 showMessage("BOOK LOADING ERROR: "+error.message);
 
 }
 
 }
 
-
 async function updateStatus(bookId,newStatus){
 
 if(!currentUser){
-
-showMessage("Your Manager session is missing. Please sign in again.");
-
+showMessage("Manager session missing.");
 return;
-
 }
 
-if(!confirm("Change this book's status to "+newStatus+"?")){
-
-return;
-
-}
+if(!confirm("Change this book's status to "+newStatus+"?"))return;
 
 showMessage("Updating book...","#98701f");
 
 try{
 
 const {error}=await db
-
 .from("books")
-
 .update({
-
 status:newStatus,
-
 reviewed_by:currentUser.id,
-
 updated_at:new Date().toISOString()
-
 })
-
 .eq("id",bookId);
 
-if(error){
-
-throw error;
-
-}
+if(error) throw error;
 
 showMessage("Book status updated successfully.","green");
 
@@ -482,22 +383,15 @@ showMessage("Update failed: "+error.message);
 
 }
 
-
 async function openManuscript(path){
 
 try{
 
 const {data,error}=await db.storage
-
 .from("manuscripts")
-
 .createSignedUrl(path,3600);
 
-if(error){
-
-throw error;
-
-}
+if(error) throw error;
 
 window.open(data.signedUrl,"_blank");
 
@@ -509,24 +403,20 @@ showMessage("Could not open manuscript: "+error.message);
 
 }
 
-
 async function logout(){
 
 await db.auth.signOut();
-
 location.replace("manager.html");
 
 }
 
+document.getElementById("bookForm")
+.addEventListener("submit",submitBook);
 
 if(!window.supabase){
-
-showMessage("ERROR: Supabase library failed to load. Check your internet connection.");
-
+showMessage("Supabase library failed to load.");
 }else{
-
 start();
-
 }
 
 </script>

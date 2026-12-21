@@ -1128,7 +1128,306 @@ async function deleteContactMessage(id){
 /* ================================
    START DIRECTOR DASHBOARD
 ================================ */
+/* =====================================
+   FEATURED AUTHORS MANAGEMENT
+===================================== */
 
+let editingFeaturedAuthorId = null;
+let featuredAuthorsData = [];
+let featuredAuthorsNames = {};
+
+const featuredForm = document.getElementById("featuredAuthorForm");
+const featuredSelect = document.getElementById("featuredAuthorSelect");
+const featuredPhoto = document.getElementById("featuredAuthorPhoto");
+const featuredDescription = document.getElementById("featuredAuthorDescription");
+const featuredOrder = document.getElementById("featuredAuthorOrder");
+const featuredList = document.getElementById("featuredAuthorsList");
+const featuredStatus = document.getElementById("featuredAuthorStatus");
+const featuredPreview = document.getElementById("featuredAuthorPreviewImage");
+const featuredCancel = document.getElementById("featuredAuthorCancelButton");
+
+
+/* LOAD AUTHORS INTO SELECT MENU */
+
+async function loadFeaturedAuthorChoices() {
+  const { data, error } = await db
+    .from("authors")
+    .select("id,name")
+    .order("name", { ascending: true });
+
+  if (error) {
+    featuredSelect.innerHTML = '<option value="">Could not load authors</option>';
+    featuredStatus.textContent = error.message;
+    return;
+  }
+
+  featuredSelect.replaceChildren();
+
+  const firstOption = document.createElement("option");
+  firstOption.value = "";
+  firstOption.textContent = "Choose an author";
+  featuredSelect.appendChild(firstOption);
+
+  (data || []).forEach(author => {
+    const option = document.createElement("option");
+    option.value = author.id;
+    option.textContent = author.name;
+    featuredSelect.appendChild(option);
+
+    featuredAuthorsNames[String(author.id)] = author.name;
+  });
+}
+
+
+/* LOAD FEATURED AUTHORS */
+
+async function loadFeaturedAuthors() {
+  featuredList.textContent = "Loading featured authors...";
+
+  const { data, error } = await db
+    .from("featured_authors")
+    .select("*")
+    .order("display_order", { ascending: true });
+
+  if (error) {
+    featuredList.textContent = "Could not load featured authors: " + error.message;
+    return;
+  }
+
+  featuredAuthorsData = data || [];
+  featuredList.replaceChildren();
+
+  if (featuredAuthorsData.length === 0) {
+    featuredList.textContent = "No featured authors have been added yet.";
+    return;
+  }
+
+  featuredAuthorsData.forEach(author => {
+    const card = document.createElement("div");
+
+    card.style.cssText =
+      "border:1px solid #ddd;padding:14px;margin:12px 0;border-radius:8px;";
+
+    const image = document.createElement("img");
+    image.src = author.full_photo_url;
+    image.alt = "Featured author";
+    image.style.cssText =
+      "width:120px;height:160px;object-fit:cover;border-radius:6px;";
+
+    const name = document.createElement("h3");
+    name.textContent =
+      featuredAuthorsNames[String(author.author_id)] || "Author";
+
+    const description = document.createElement("p");
+    description.textContent = author.short_description || "No description provided.";
+
+    const order = document.createElement("p");
+    order.textContent = "Display order: " + author.display_order;
+
+    const status = document.createElement("p");
+    status.textContent = author.is_active ? "Status: Active" : "Status: Inactive";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => editFeaturedAuthor(author));
+
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.textContent = author.is_active ? "Deactivate" : "Activate";
+    toggleButton.addEventListener("click", () => toggleFeaturedAuthor(author));
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "Remove from Showcase";
+    removeButton.addEventListener("click", () => removeFeaturedAuthor(author));
+
+    card.append(
+      image,
+      name,
+      description,
+      order,
+      status,
+      editButton,
+      toggleButton,
+      removeButton
+    );
+
+    featuredList.appendChild(card);
+  });
+}
+
+
+/* PREVIEW SELECTED PHOTOGRAPH */
+
+featuredPhoto.addEventListener("change", () => {
+  const file = featuredPhoto.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    featuredStatus.textContent = "Please select an image file.";
+    featuredPhoto.value = "";
+    return;
+  }
+
+  featuredPreview.src = URL.createObjectURL(file);
+  featuredPreview.style.display = "block";
+});
+
+
+/* SAVE OR UPDATE FEATURED AUTHOR */
+
+featuredForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  featuredStatus.textContent = "Saving...";
+
+  const authorId = featuredSelect.value;
+  const file = featuredPhoto.files[0];
+
+  if (!authorId) {
+    featuredStatus.textContent = "Please select an author.";
+    return;
+  }
+
+  const existing = featuredAuthorsData.find(
+    item => String(item.author_id) === String(authorId)
+  );
+
+  if (!file && !existing) {
+    featuredStatus.textContent = "Please upload a full-length photograph for this author.";
+    return;
+  }
+
+  let photoUrl = existing ? existing.full_photo_url : "";
+
+  try {
+    if (file) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+      const filePath =
+        "featured-authors/" +
+        authorId + "/" +
+        Date.now() + "_" + safeName;
+
+      const { error: uploadError } = await db.storage
+        .from("featured-author-photos")
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = db.storage
+        .from("featured-author-photos")
+        .getPublicUrl(filePath);
+
+      photoUrl = publicData.publicUrl;
+    }
+
+    const record = {
+      author_id: String(authorId),
+      full_photo_url: photoUrl,
+      short_description: featuredDescription.value.trim(),
+      display_order: Number(featuredOrder.value) || 0,
+      is_active: existing ? existing.is_active : true
+    };
+
+    const { error } = await db
+      .from("featured_authors")
+      .upsert(record, { onConflict: "author_id" });
+
+    if (error) throw error;
+
+    featuredStatus.textContent = "Featured author saved successfully.";
+
+    featuredForm.reset();
+    featuredPreview.src = "";
+    featuredPreview.style.display = "none";
+    editingFeaturedAuthorId = null;
+    featuredCancel.style.display = "none";
+
+    await loadFeaturedAuthors();
+
+  } catch (error) {
+    featuredStatus.textContent = "ERROR: " + error.message;
+  }
+});
+
+
+/* EDIT FEATURED AUTHOR */
+
+function editFeaturedAuthor(author) {
+  editingFeaturedAuthorId = String(author.author_id);
+
+  featuredSelect.value = String(author.author_id);
+  featuredDescription.value = author.short_description || "";
+  featuredOrder.value = author.display_order;
+
+  featuredPhoto.value = "";
+  featuredPreview.src = author.full_photo_url;
+  featuredPreview.style.display = "block";
+
+  featuredCancel.style.display = "inline-block";
+  featuredStatus.textContent = "Editing " +
+    (featuredAuthorsNames[String(author.author_id)] || "author");
+}
+
+
+/* CANCEL EDITING */
+
+featuredCancel.addEventListener("click", () => {
+  featuredForm.reset();
+
+  editingFeaturedAuthorId = null;
+
+  featuredPreview.src = "";
+  featuredPreview.style.display = "none";
+
+  featuredCancel.style.display = "none";
+  featuredStatus.textContent = "";
+});
+
+
+/* ACTIVATE OR DEACTIVATE */
+
+async function toggleFeaturedAuthor(author) {
+  const { error } = await db
+    .from("featured_authors")
+    .update({ is_active: !author.is_active })
+    .eq("author_id", author.author_id);
+
+  if (error) {
+    featuredStatus.textContent = "ERROR: " + error.message;
+    return;
+  }
+
+  await loadFeaturedAuthors();
+}
+
+
+/* REMOVE FROM SHOWCASE WITHOUT DELETING AUTHOR */
+
+async function removeFeaturedAuthor(author) {
+  const { error } = await db
+    .from("featured_authors")
+    .delete()
+    .eq("author_id", author.author_id);
+
+  if (error) {
+    featuredStatus.textContent = "ERROR: " + error.message;
+    return;
+  }
+
+  featuredStatus.textContent = "Author removed from the homepage showcase.";
+
+  await loadFeaturedAuthors();
+}
+
+
+/* INITIALISE FEATURED AUTHORS AFTER DIRECTOR LOGIN */
 start();
 
 </script>

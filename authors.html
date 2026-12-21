@@ -5,107 +5,217 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Our Authors | Mighty Productions</title>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#faf8f2;color:#26372f;font-family:Georgia,serif;line-height:1.7}
-header{background:#172b27;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
-.logo{color:#e4c17b;font-size:21px;font-weight:bold;letter-spacing:2px}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:white;text-decoration:none;font:13px Arial}
-nav a:hover{color:#e4c17b}
-.hero{background:#243c33;color:white;text-align:center;padding:75px 20px}
-.hero small{color:#e4c17b;letter-spacing:4px}
-.hero h1{font-size:clamp(36px,7vw,55px);color:#f1d69d;margin:12px}
-.hero p{font-size:17px}
-main{max-width:1050px;margin:auto;padding:65px 20px}
-.heading{text-align:center;margin-bottom:35px}
-.heading small{color:#a47c35;letter-spacing:3px}
-.heading h2{font-size:32px}
-.intro{text-align:center;max-width:700px;margin:0 auto 45px}
-.authors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:25px}
-.author{background:white;border:1px solid #e8e1d3;padding:35px 25px;text-align:center}
-.avatar{width:105px;height:105px;border-radius:50%;background:#243c33;color:#e9ce91;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 20px;border:4px solid #d7b46e}
-.author h3{font-size:25px;color:#263c32}
-.author p{font:14px Arial,sans-serif;margin-top:12px;line-height:1.8}
-.role{color:#a47c35;font-weight:bold;letter-spacing:1px}
-.genres{color:#8a682e;font-weight:bold}
-footer{background:#101e1a;color:#ddd;text-align:center;padding:25px;font:13px Arial}
-footer strong{color:#e9ce91}
-footer a{color:#e9ce91;text-decoration:none}
-footer a:hover{text-decoration:underline}
-@media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #faf8f2;
+    color: #26372f;
+    font-family: Georgia, serif;
+    line-height: 1.7;
+}
+
+header {
+    background: #172b27;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+header h1 {
+    color: #d7b46e;
+    font-size: 30px;
+}
+
+nav {
+    margin-top: 12px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 10px;
+    font-size: 15px;
+}
+
+nav a:hover {
+    color: #d7b46e;
+}
+
+.hero {
+    background: #263f36;
+    color: white;
+    text-align: center;
+    padding: 55px 20px;
+}
+
+.hero h2 {
+    color: #d7b46e;
+    font-size: 34px;
+    margin-bottom: 10px;
+}
+
+.intro {
+    max-width: 850px;
+    margin: 35px auto;
+    padding: 0 20px;
+    text-align: center;
+}
+
+.authors {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+}
+
+.author-card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    border-bottom: 4px solid #d7b46e;
+}
+
+.author-photo {
+    width: 220px;
+    max-width: 100%;
+    height: 260px;
+    object-fit: cover;
+    border-radius: 15px;
+    border: 3px solid #d7b46e;
+    margin: 0 auto 20px;
+    display: block;
+}
+
+.author-card h3 {
+    color: #263f36;
+    font-size: 23px;
+    margin-bottom: 10px;
+}
+
+.author-card p {
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.author-card .role {
+    color: #9a7634;
+    font-weight: bold;
+}
+
+footer {
+    background: #172b27;
+    color: white;
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 40px;
+}
+
+footer a {
+    color: #d7b46e;
+    text-decoration: none;
+}
+
+footer a:hover {
+    color: white;
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<div class="logo">MIGHTY PRODUCTIONS</div>
-<nav>
-<a href="index.html">Home</a>
-<a href="storybooks.html">Storybooks</a>
-<a href="authors.html">Authors</a>
-<a href="about.html">About</a>
-<a href="contact.html">Contact</a>
-</nav>
+    <h1>MIGHTY PRODUCTIONS</h1>
+    <p>Where stories find a voice.</p>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="storybooks.html">Storybooks</a>
+        <a href="authors.html">Authors</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+    </nav>
 </header>
 
 <section class="hero">
-<small>THE CREATIVE MINDS</small>
-<h1>Meet Our Authors</h1>
-<p>The voices behind the stories of Mighty Productions.</p>
+    <h2>Meet Our Authors</h2>
+    <p>The creative minds behind our stories.</p>
 </section>
 
-<main>
-<div class="heading">
-<small>OUR WRITING COMMUNITY</small>
-<h2>Our Authors</h2>
-</div>
+<section class="intro">
+    <h2>Our Writers, Our Stories</h2>
+    <p>
+        At Mighty Productions, we believe every writer has a unique
+        voice and every story has the power to inspire, entertain
+        and make a difference. Meet the authors behind our literary
+        journey.
+    </p>
+</section>
 
-<p class="intro">
-Every story begins with an imagination and a voice.
-Meet the authors associated with Mighty Productions.
-Discover their work as our collection grows.
-</p>
+<section class="authors">
 
-<div class="authors">
+    <div class="author-card">
+        <img class="author-photo"
+             src="nosretep.png"
+             alt="Nosretep - Author">
 
-<article class="author">
-<img src="nosretep.png" alt="Nosretep - Author"
-style="width:220px;height:260px;object-fit:cover;border-radius:15px;border:3px solid gold;">
-<h3>Nosretep</h3>
-<p class="role">AUTHOR</p>
-<p>Nosretep is a passionate creative writer and storyteller whose works primarily focus on love stories and social fiction. His stories explore the complexities of love, friendship, relationships, betrayal, family and the challenges of everyday life.</p>
-<p>Through captivating dialogue, relatable characters and intriguing storylines, he seeks to entertain, inspire and engage his readers.</p>
-<p class="genres">Writing Genres: Love Stories & Social Fiction</p>
-</article>
+        <h3>Nosretep</h3>
+        <p class="role">Author</p>
 
-<article class="author">
-<div class="avatar">M</div>
-<h3>Master Lantern</h3>
-<p class="role">AUTHOR</p>
-<p>Master Lantern is a creative writer with a passion for action-packed and cinematic storytelling. His works feature suspense, adventure, conflict and unexpected twists.</p>
-<p>Through dramatic scenes, courageous characters and gripping storylines, he seeks to create thrilling literary experiences that keep readers engaged.</p>
-<p class="genres">Writing Genres: Action Fiction, Adventure & Suspense</p>
-</article>
+        <p>
+            Nosretep is one of the creative voices behind
+            Mighty Productions, passionate about storytelling
+            and bringing original ideas to life through writing.
+        </p>
+    </div>
 
-<article class="author">
-<div class="avatar">C</div>
-<h3>Clinchy Clin</h3>
-<p class="role">AUTHOR</p>
-<p>Clinchy Clin is a creative writer whose work primarily focuses on romance and love stories. His stories explore the beauty, challenges and emotions of romantic relationships.</p>
-<p>Through expressive dialogue and memorable characters, he brings the complexities of love to life, creating stories that connect with readers.</p>
-<p class="genres">Writing Genres: Romance & Love Stories</p>
-</article>
+    <div class="author-card">
+        <img class="author-photo"
+             src="master-lantern.jpg"
+             alt="Master Lantern - Author">
 
-</div>
-</main>
+        <h3>Master Lantern</h3>
+        <p class="role">Author</p>
+
+        <p>
+            Master Lantern is a contributing writer at
+            Mighty Productions, bringing creativity and
+            imagination into the world of storytelling.
+        </p>
+    </div>
+
+    <div class="author-card">
+        <img class="author-photo"
+             src="clinchy-clin.jpg"
+             alt="Clinchy Clin - Author">
+
+        <h3>Clinchy Clin</h3>
+        <p class="role">Author</p>
+
+        <p>
+            Clinchy Clin is part of the Mighty Productions
+            writing community, contributing a distinctive
+            creative voice to its literary collection.
+        </p>
+    </div>
+
+</section>
 
 <footer>
-<p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
-<p>Where stories find a voice.</p>
-<p style="margin-top:15px;">
-<a href="director.html">Officials' Portal</a>
-</p>
+    <p>&copy; 2026 Mighty Productions. All Rights Reserved.</p>
+    <p>Where stories find a voice.</p>
+    <p>
+        <a href="director.html">Officials' Portal</a>
+    </p>
 </footer>
 
 </body>

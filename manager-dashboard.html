@@ -171,11 +171,9 @@ Published
 
 <script>
 
-const URL="https://alqysyohqwpdfdpgacmc.supabase.co";
-
-const KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-
-const db=window.supabase.createClient(URL,KEY);
+const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 

@@ -32,7 +32,16 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .status{font-weight:bold;color:#a27b28}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .actions button{background:#172b27;color:white}
-.actions button.reject{background:#a83232}
+.actions button.reject,.delete-button{background:#a83232}
+.actions button.edit-button{background:#b38b35}
+.actions button.open-button{background:#52645c}
+.cancel-button{background:#52645c;color:white;margin-top:10px;width:100%}
+.form-note{font-size:13px;color:#777;margin-top:5px}
+@media(max-width:600px){
+ main{padding:14px}
+ .upload-box,.book{padding:16px}
+ .actions button{flex:1 1 42%}
+}
 </style>
 </head>
 
@@ -40,7 +49,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <header>
 <h2>MIGHTY PRODUCTIONS</h2>
-<button class="logout" onclick="logout()">Sign Out</button>
+<button class="logout" id="logoutButton">Sign Out</button>
 </header>
 
 <main>
@@ -52,14 +61,17 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <div class="stats">
 <div class="stat">Total Books<strong id="total">0</strong></div>
 <div class="stat">Pending<strong id="pending">0</strong></div>
+<div class="stat">Reviewing<strong id="reviewing">0</strong></div>
 <div class="stat">Approved<strong id="approved">0</strong></div>
 <div class="stat">Published<strong id="published">0</strong></div>
+<div class="stat">Rejected<strong id="rejected">0</strong></div>
 </div>
 
 <section class="upload-box">
-<h2>Add a New Book</h2>
+<h2 id="formHeading">Add a New Book</h2>
 
 <form id="bookForm">
+<input type="hidden" id="editingBookId">
 
 <label for="title">Book Title</label>
 <input type="text" id="title" required>
@@ -72,16 +84,21 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <label for="cover">Book Cover Image</label>
 <input type="file" id="cover" accept="image/*" required>
+<p class="form-note" id="coverNote">Select the book cover image.</p>
 
 <label for="manuscript">Book Manuscript (PDF, DOC or DOCX)</label>
 <input type="file" id="manuscript"
 accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 required>
+<p class="form-note" id="manuscriptNote">Select the complete manuscript.</p>
 
 <button type="submit" class="submit-button" id="submitButton">
 Upload and Submit Book
 </button>
 
+<button type="button" class="cancel-button" id="cancelEdit" hidden>
+Cancel Editing
+</button>
 </form>
 </section>
 
@@ -91,332 +108,640 @@ Upload and Submit Book
 </main>
 
 <script>
+const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
-const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser = null;
 
-let currentUser=null;
+const message = document.getElementById("message");
+const bookForm = document.getElementById("bookForm");
 
 function showMessage(text,color="#9b3030"){
-const el=document.getElementById("message");
-el.textContent=text;
-el.style.color=color;
+  message.textContent = text;
+  message.style.color = color;
 }
 
 function safeFileName(name){
-return name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  return name.replace(/[^a-zA-Z0-9._-]/g,"_");
 }
+
+function getExtension(name){
+  const match = name.match(/\.([a-z0-9]+)$/i);
+  return match ? match[1].toLowerCase() : "";
+}
+
+function getCoverStoragePath(url){
+  if(!url) return null;
+
+  const marker = "/storage/v1/object/public/book-covers/";
+  const position = url.indexOf(marker);
+
+  if(position === -1) return null;
+
+  try{
+    return decodeURIComponent(url.substring(position+marker.length));
+  }catch{
+    return null;
+  }
+}
+
+async function removeOldFiles(paths){
+  const coverPaths = paths.cover ? [paths.cover] : [];
+  const manuscriptPaths = paths.manuscript ? [paths.manuscript] : [];
+
+  let errors = [];
+
+  if(coverPaths.length){
+    const {error} = await db.storage
+      .from("book-covers")
+      .remove(coverPaths);
+
+    if(error) errors.push("Cover: "+error.message);
+  }
+
+  if(manuscriptPaths.length){
+    const {error} = await db.storage
+      .from("manuscripts")
+      .remove(manuscriptPaths);
+
+    if(error) errors.push("Manuscript: "+error.message);
+  }
+
+  return errors;
+}
+
+
+/* MANAGER LOGIN AND VERIFICATION */
 
 async function start(){
+  try{
+    showMessage("Checking login session...");
 
-try{
+    const {data,error} = await db.auth.getSession();
 
-showMessage("Step 1: Checking login session...");
+    if(error) throw error;
 
-const {data,error}=await db.auth.getSession();
+    if(!data.session){
+      location.replace("manager.html");
+      return;
+    }
 
-if(error) throw error;
+    currentUser = data.session.user;
 
-if(!data.session){
-showMessage("No active Manager session. Please sign in again.");
-return;
+    showMessage("Checking Manager profile...");
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles")
+      .select("full_name,role")
+      .eq("id",currentUser.id)
+      .maybeSingle();
+
+    if(profileError) throw profileError;
+
+    if(!profile){
+      throw new Error("No Manager profile found.");
+    }
+
+    if((profile.role || "").trim().toLowerCase() !== "manager"){
+      throw new Error("This account is not authorised as a Manager.");
+    }
+
+    document.getElementById("welcome").textContent =
+      "Welcome, " + (profile.full_name || "Manager");
+
+    showMessage("Manager verified. Dashboard ready.","green");
+
+    await loadBooks();
+
+  }catch(error){
+    showMessage("DASHBOARD ERROR: "+error.message);
+  }
 }
 
-const user=data.session.user;
-currentUser=user;
 
-showMessage("Step 2: Checking Manager profile...");
-
-const {data:profile,error:profileError}=await db
-.from("profiles")
-.select("full_name,role")
-.eq("id",user.id)
-.maybeSingle();
-
-if(profileError) throw profileError;
-
-if(!profile){
-throw new Error("No profile found.");
-}
-
-if((profile.role||"").trim().toLowerCase()!=="manager"){
-throw new Error("This account is not a Manager.");
-}
-
-document.getElementById("welcome").textContent=
-"Welcome, "+(profile.full_name||"Manager");
-
-showMessage("Manager verified. Loading books...","green");
-
-await loadBooks();
-
-}catch(error){
-showMessage("DASHBOARD ERROR: "+error.message);
-}
-
-}
-
-async function submitBook(event){
-
-event.preventDefault();
-
-if(!currentUser){
-showMessage("Manager session not found. Please sign in again.");
-return;
-}
-
-const button=document.getElementById("submitButton");
-button.disabled=true;
-
-try{
-
-showMessage("Uploading book cover...","#98701f");
-
-const title=document.getElementById("title").value.trim();
-const author=document.getElementById("author").value.trim();
-const synopsis=document.getElementById("synopsis").value.trim();
-
-const coverFile=document.getElementById("cover").files[0];
-const manuscriptFile=document.getElementById("manuscript").files[0];
-
-if(!coverFile||!manuscriptFile){
-throw new Error("Please select both a cover and a manuscript.");
-}
-
-const allowed=/\.(pdf|doc|docx)$/i;
-
-if(!allowed.test(manuscriptFile.name)){
-throw new Error("Manuscript must be PDF, DOC or DOCX.");
-}
-
-const folder=currentUser.id+"/"+crypto.randomUUID();
-
-const coverPath=folder+"/"+safeFileName(coverFile.name);
-const manuscriptPath=folder+"/"+safeFileName(manuscriptFile.name);
-
-const {data:coverData,error:coverError}=await db.storage
-.from("book-covers")
-.upload(coverPath,coverFile);
-
-if(coverError) throw coverError;
-
-const {data:publicCover}=db.storage
-.from("book-covers")
-.getPublicUrl(coverData.path);
-
-showMessage("Cover uploaded. Uploading manuscript...","#98701f");
-
-const {data:manuscriptData,error:manuscriptError}=await db.storage
-.from("manuscripts")
-.upload(manuscriptPath,manuscriptFile);
-
-if(manuscriptError) throw manuscriptError;
-
-showMessage("Saving book details...","#98701f");
-
-const {error:insertError}=await db
-.from("books")
-.insert({
-title:title,
-author_name:author,
-synopsis:synopsis,
-cover_path:publicCover.publicUrl,
-manuscript_path:manuscriptData.path,
-status:"pending",
-submitted_by:currentUser.id
-});
-
-if(insertError) throw insertError;
-
-document.getElementById("bookForm").reset();
-
-showMessage("Book submitted successfully. Its status is Pending.","green");
-
-await loadBooks();
-
-}catch(error){
-
-showMessage("BOOK UPLOAD ERROR: "+error.message);
-
-}finally{
-
-button.disabled=false;
-
-}
-
-}
-
-async function loadBooks(){
-
-const container=document.getElementById("books");
-container.textContent="Loading books...";
-
-try{
-
-const {data:books,error}=await db
-.from("books")
-.select("*")
-.order("created_at",{ascending:false});
-
-if(error) throw error;
-
-document.getElementById("total").textContent=books.length;
-document.getElementById("pending").textContent=
-books.filter(b=>b.status==="pending").length;
-document.getElementById("approved").textContent=
-books.filter(b=>b.status==="approved").length;
-document.getElementById("published").textContent=
-books.filter(b=>b.status==="published").length;
-
-if(!books.length){
-container.textContent="No books have been submitted yet.";
-return;
-}
-
-container.innerHTML="";
-
-for(const book of books){
-
-const card=document.createElement("div");
-card.className="book";
-
-const title=document.createElement("h3");
-title.textContent=book.title||"Untitled";
-
-const author=document.createElement("p");
-author.textContent="Author: "+(book.author_name||"Unknown");
-
-const synopsis=document.createElement("p");
-synopsis.textContent=book.synopsis||"No synopsis provided.";
-
-const status=document.createElement("p");
-status.className="status";
-status.textContent="Status: "+(book.status||"Unknown");
-
-card.append(title,author,synopsis,status);
-
-if(book.cover_path){
-const img=document.createElement("img");
-img.src=book.cover_path;
-img.alt="Book cover";
-card.appendChild(img);
-}
-
-if(book.manuscript_path){
-const manuscript=document.createElement("button");
-manuscript.textContent="Open Manuscript";
-manuscript.onclick=()=>openManuscript(book.manuscript_path);
-card.appendChild(manuscript);
-}
-
-const actions=document.createElement("div");
-actions.className="actions";
-
-[
-["Review","reviewing",""],
-["Approve","approved",""],
-["Publish","published",""],
-["Unpublish","approved",""],
-["Reject","rejected","reject"]
-].forEach(([label,value,extra])=>{
-
-const button=document.createElement("button");
-button.textContent=label;
-
-if(extra) button.className=extra;
-
-button.onclick=()=>updateStatus(book.id,value);
-
-actions.appendChild(button);
-
-});
-
-card.appendChild(actions);
-container.appendChild(card);
-
-}
-
-}catch(error){
-
-container.textContent="Could not load books: "+error.message;
-showMessage("BOOK LOADING ERROR: "+error.message);
-
-}
-
-}
-
-async function updateStatus(bookId,newStatus){
-
-if(!currentUser){
-showMessage("Manager session missing.");
-return;
-}
-
-if(!confirm("Change this book's status to "+newStatus+"?"))return;
-
-showMessage("Updating book...","#98701f");
-
-try{
-
-const {error}=await db
-.from("books")
-.update({
-status:newStatus,
-reviewed_by:currentUser.id,
-updated_at:new Date().toISOString()
-})
-.eq("id",bookId);
-
-if(error) throw error;
-
-showMessage("Book status updated successfully.","green");
-
-await loadBooks();
-
-}catch(error){
-
-showMessage("Update failed: "+error.message);
-
-}
-
-}
-
-async function openManuscript(path){
-
-try{
-
-const {data,error}=await db.storage
-.from("manuscripts")
-.createSignedUrl(path,3600);
-
-if(error) throw error;
-
-window.open(data.signedUrl,"_blank");
-
-}catch(error){
-
-showMessage("Could not open manuscript: "+error.message);
-
-}
-
-}
+/* SIGN OUT */
 
 async function logout(){
+  const {error} = await db.auth.signOut();
 
-await db.auth.signOut();
-location.replace("manager.html");
+  if(error){
+    showMessage("Sign out error: "+error.message);
+    return;
+  }
 
+  location.replace("manager.html");
 }
 
-document.getElementById("bookForm")
-.addEventListener("submit",submitBook);
+document.getElementById("logoutButton")
+.addEventListener("click",logout);
+
+
+/* RESET BOOK FORM */
+
+function resetBookForm(){
+  bookForm.reset();
+
+  document.getElementById("editingBookId").value = "";
+
+  document.getElementById("formHeading").textContent =
+    "Add a New Book";
+
+  document.getElementById("submitButton").textContent =
+    "Upload and Submit Book";
+
+  document.getElementById("cover").required = true;
+  document.getElementById("manuscript").required = true;
+
+  document.getElementById("coverNote").textContent =
+    "Select the book cover image.";
+
+  document.getElementById("manuscriptNote").textContent =
+    "Select the complete manuscript.";
+
+  document.getElementById("cancelEdit").hidden = true;
+}
+
+document.getElementById("cancelEdit")
+.addEventListener("click",resetBookForm);
+
+
+/* UPLOAD FILE */
+
+async function uploadCover(file,folder){
+  const path = folder + "/" + safeFileName(file.name);
+
+  const {data,error} = await db.storage
+    .from("book-covers")
+    .upload(path,file);
+
+  if(error) throw error;
+
+  const {data:publicData} = db.storage
+    .from("book-covers")
+    .getPublicUrl(data.path);
+
+  return {
+    path:data.path,
+    url:publicData.publicUrl
+  };
+}
+
+async function uploadManuscript(file,folder){
+  const path = folder + "/" + safeFileName(file.name);
+
+  const {data,error} = await db.storage
+    .from("manuscripts")
+    .upload(path,file);
+
+  if(error) throw error;
+
+  return data.path;
+}
+
+
+/* ADD OR EDIT BOOK */
+
+async function submitBook(event){
+  event.preventDefault();
+
+  if(!currentUser){
+    showMessage("Manager session not found. Please sign in again.");
+    return;
+  }
+
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+
+  const uploaded = {
+    cover:null,
+    manuscript:null
+  };
+
+  try{
+    const editingId =
+      document.getElementById("editingBookId").value;
+
+    const title =
+      document.getElementById("title").value.trim();
+
+    const author =
+      document.getElementById("author").value.trim();
+
+    const synopsis =
+      document.getElementById("synopsis").value.trim();
+
+    const coverFile =
+      document.getElementById("cover").files[0];
+
+    const manuscriptFile =
+      document.getElementById("manuscript").files[0];
+
+    if(!title || !author || !synopsis){
+      throw new Error("Complete all book information.");
+    }
+
+    if(!editingId && (!coverFile || !manuscriptFile)){
+      throw new Error("Choose both a cover and a manuscript.");
+    }
+
+    if(coverFile && !coverFile.type.startsWith("image/")){
+      throw new Error("The book cover must be an image.");
+    }
+
+    if(manuscriptFile){
+      const extension = getExtension(manuscriptFile.name);
+
+      if(!["pdf","doc","docx"].includes(extension)){
+        throw new Error("Manuscript must be PDF, DOC or DOCX.");
+      }
+    }
+
+    const folder =
+      currentUser.id + "/" + crypto.randomUUID();
+
+    const updateData = {
+      title,
+      author_name:author,
+      synopsis
+    };
+
+    if(coverFile){
+      showMessage("Uploading new book cover...","#98701f");
+
+      uploaded.cover = await uploadCover(coverFile,folder);
+
+      updateData.cover_path = uploaded.cover.url;
+    }
+
+    if(manuscriptFile){
+      showMessage("Uploading manuscript...","#98701f");
+
+      uploaded.manuscript =
+        await uploadManuscript(manuscriptFile,folder);
+
+      updateData.manuscript_path = uploaded.manuscript;
+    }
+
+    let result;
+
+    if(editingId){
+      showMessage("Updating book information...","#98701f");
+
+      result = await db
+        .from("books")
+        .update(updateData)
+        .eq("id",editingId);
+    }else{
+      showMessage("Saving new book...","#98701f");
+
+      updateData.status = "pending";
+      updateData.submitted_by = currentUser.id;
+
+      result = await db
+        .from("books")
+        .insert(updateData);
+    }
+
+    if(result.error) throw result.error;
+
+    showMessage(
+      editingId ?
+      "Book updated successfully." :
+      "Book submitted successfully. Its status is Pending.",
+      "green"
+    );
+
+    resetBookForm();
+    await loadBooks();
+
+  }catch(error){
+
+    if(uploaded.cover || uploaded.manuscript){
+      await removeOldFiles({
+        cover:uploaded.cover?.path,
+        manuscript:uploaded.manuscript
+      });
+    }
+
+    showMessage("BOOK ERROR: "+error.message);
+
+  }finally{
+    button.disabled = false;
+  }
+}
+
+bookForm.addEventListener("submit",submitBook);
+
+
+/* LOAD BOOKS AND STATISTICS */
+
+async function loadBooks(){
+  const container = document.getElementById("books");
+
+  container.textContent = "Loading books...";
+
+  try{
+    const {data:books,error} = await db
+      .from("books")
+      .select("*")
+      .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    const statuses = [
+      "pending",
+      "reviewing",
+      "approved",
+      "published",
+      "rejected"
+    ];
+
+    document.getElementById("total").textContent =
+      books.length;
+
+    statuses.forEach(status=>{
+      document.getElementById(status).textContent =
+        books.filter(book=>book.status===status).length;
+    });
+
+    container.replaceChildren();
+
+    if(!books.length){
+      container.textContent =
+        "No books have been submitted yet.";
+      return;
+    }
+
+    books.forEach(book=>{
+      const card = document.createElement("div");
+      card.className = "book";
+
+      const title = document.createElement("h3");
+      title.textContent = book.title || "Untitled";
+
+      const author = document.createElement("p");
+      author.textContent =
+        "Author: " + (book.author_name || "Unknown");
+
+      const synopsis = document.createElement("p");
+      synopsis.textContent =
+        book.synopsis || "No synopsis provided.";
+
+      const status = document.createElement("p");
+      status.className = "status";
+      status.textContent =
+        "Current Status: " + statusLabel(book.status);
+
+      card.append(title,author,synopsis,status);
+
+      if(book.cover_path){
+        const img = document.createElement("img");
+        img.src = book.cover_path;
+        img.alt = "Book cover";
+        card.appendChild(img);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      if(book.manuscript_path){
+        const openButton = document.createElement("button");
+        openButton.textContent = "Open Manuscript";
+        openButton.className = "open-button";
+
+        openButton.addEventListener("click",()=>{
+          openManuscript(book.manuscript_path);
+        });
+
+        actions.appendChild(openButton);
+      }
+
+      const editButton = document.createElement("button");
+      editButton.textContent = "Edit Book";
+      editButton.className = "edit-button";
+
+      editButton.addEventListener("click",()=>{
+        editBook(book);
+      });
+
+      actions.appendChild(editButton);
+
+      const statusActions = [
+        ["Start Review","reviewing"],
+        ["Approve Book","approved"],
+        ["Publish Book","published"],
+        ["Unpublish Book","approved"],
+        ["Reject Book","rejected"]
+      ];
+
+      statusActions.forEach(([label,value])=>{
+        if(
+          label==="Start Review" && book.status==="reviewing" ||
+          label==="Approve Book" && book.status==="approved" ||
+          label==="Publish Book" && book.status==="published" ||
+          label==="Unpublish Book" && book.status!=="published" ||
+          label==="Reject Book" && book.status==="rejected"
+        ){
+          return;
+        }
+
+        const button = document.createElement("button");
+        button.textContent = label;
+
+        if(label==="Reject Book"){
+          button.className = "reject";
+        }
+
+        button.addEventListener("click",()=>{
+          updateStatus(book.id,value,label);
+        });
+
+        actions.appendChild(button);
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete Book";
+      deleteButton.className = "delete-button";
+
+      deleteButton.addEventListener("click",()=>{
+        deleteBook(book);
+      });
+
+      actions.appendChild(deleteButton);
+
+      card.appendChild(actions);
+      container.appendChild(card);
+    });
+
+  }catch(error){
+    container.textContent =
+      "Could not load books: " + error.message;
+
+    showMessage("BOOK LOADING ERROR: "+error.message);
+  }
+}
+
+function statusLabel(status){
+  const labels = {
+    pending:"Pending",
+    reviewing:"Under Review",
+    approved:"Approved",
+    published:"Published",
+    rejected:"Rejected"
+  };
+
+  return labels[status] || status || "Unknown";
+}
+
+
+/* EDIT BOOK */
+
+function editBook(book){
+  document.getElementById("editingBookId").value = book.id;
+
+  document.getElementById("title").value = book.title || "";
+  document.getElementById("author").value = book.author_name || "";
+  document.getElementById("synopsis").value = book.synopsis || "";
+
+  document.getElementById("cover").value = "";
+  document.getElementById("manuscript").value = "";
+
+  document.getElementById("cover").required = false;
+  document.getElementById("manuscript").required = false;
+
+  document.getElementById("formHeading").textContent =
+    "Edit Book";
+
+  document.getElementById("submitButton").textContent =
+    "Save Book Changes";
+
+  document.getElementById("coverNote").textContent =
+    "Leave empty to keep the existing cover, or select a replacement.";
+
+  document.getElementById("manuscriptNote").textContent =
+    "Leave empty to keep the existing manuscript, or select a replacement.";
+
+  document.getElementById("cancelEdit").hidden = false;
+
+  document.querySelector(".upload-box").scrollIntoView({
+    behavior:"smooth"
+  });
+}
+
+
+/* CHANGE BOOK STATUS */
+
+async function updateStatus(bookId,newStatus,label){
+  if(!currentUser){
+    showMessage("Manager session missing.");
+    return;
+  }
+
+  if(!confirm("Are you sure you want to "+label.toLowerCase()+"?")){
+    return;
+  }
+
+  showMessage("Updating book status...","#98701f");
+
+  try{
+    const {error} = await db
+      .from("books")
+      .update({
+        status:newStatus,
+        reviewed_by:currentUser.id
+      })
+      .eq("id",bookId);
+
+    if(error) throw error;
+
+    showMessage("Book status updated successfully.","green");
+
+    await loadBooks();
+
+  }catch(error){
+    showMessage("STATUS UPDATE ERROR: "+error.message);
+  }
+}
+
+
+/* OPEN MANUSCRIPT */
+
+async function openManuscript(path){
+  try{
+    const {data,error} = await db.storage
+      .from("manuscripts")
+      .createSignedUrl(path,3600);
+
+    if(error) throw error;
+
+    window.open(data.signedUrl,"_blank");
+
+  }catch(error){
+    showMessage("Could not open manuscript: "+error.message);
+  }
+}
+
+
+/* DELETE BOOK */
+
+async function deleteBook(book){
+  const confirmed = confirm(
+    "PERMANENTLY DELETE BOOK?\n\n" +
+    "Title: " + book.title + "\n\n" +
+    "This will delete the book record and attempt to remove its cover and manuscript. This action cannot be undone."
+  );
+
+  if(!confirmed) return;
+
+  showMessage("Deleting book...","#98701f");
+
+  try{
+    const {error} = await db
+      .from("books")
+      .delete()
+      .eq("id",book.id);
+
+    if(error) throw error;
+
+    const coverPath = getCoverStoragePath(book.cover_path);
+
+    const errors = await removeOldFiles({
+      cover:coverPath,
+      manuscript:book.manuscript_path
+    });
+
+    if(errors.length){
+      showMessage(
+        "Book record deleted. However, some stored files could not be removed: " +
+        errors.join(" | "),
+        "#9b3030"
+      );
+    }else{
+      showMessage("Book and its stored files deleted successfully.","green");
+    }
+
+    await loadBooks();
+
+  }catch(error){
+    showMessage(
+      "DELETE ERROR: "+error.message+
+      ". The book may still be in the database."
+    );
+  }
+}
+
+
+/* START */
 
 if(!window.supabase){
-showMessage("Supabase library failed to load.");
+  showMessage("Supabase library failed to load.");
 }else{
-start();
+  start();
 }
 
 </script>

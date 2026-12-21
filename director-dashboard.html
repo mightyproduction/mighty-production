@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Director Dashboard | Mighty Productions</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -14,20 +13,31 @@ body{background:#f5f4ef;color:#26372f;font-family:Arial,sans-serif}
 header{background:#172b27;color:white;padding:22px}
 header h1{color:#d2ad60}
 header p{margin-top:6px}
-main{max-width:950px;margin:25px auto;padding:15px}
+main{max-width:1000px;margin:25px auto;padding:15px}
 .card{background:white;padding:22px;border-radius:10px;margin-bottom:22px;box-shadow:0 2px 10px #0001}
 h2{margin-bottom:18px;color:#172b27}
+h3{margin-bottom:8px}
 input,textarea{width:100%;padding:13px;margin:8px 0 15px;border:1px solid #ccc;border-radius:5px;font-size:15px}
-textarea{min-height:120px;resize:vertical}
+textarea{min-height:110px;resize:vertical}
 label{font-weight:bold}
 button{padding:11px 16px;border:0;border-radius:5px;background:#b38b35;color:white;font-weight:bold;cursor:pointer;margin:5px 3px}
 button:disabled{opacity:.5;cursor:not-allowed}
 .logout{float:right;background:#555}
-.book{border-top:1px solid #ddd;padding:17px 0}
-.book h3{margin-bottom:8px}
-.status{font-weight:bold;color:#956c20}
-#message{margin:12px 0;overflow-wrap:anywhere}
+.danger{background:#a63838}
+.secondary{background:#52645c}
+.book,.author{border-top:1px solid #ddd;padding:18px 0}
+.status{font-weight:bold;color:#956c20;margin:8px 0}
+#message{margin:12px 0}
+.author-photo{width:95px;height:95px;object-fit:cover;border-radius:50%;margin:10px 0}
+.book-cover{max-width:110px;max-height:150px;object-fit:contain;margin:10px 0}
+.social-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.form-actions{margin-top:8px}
 footer{text-align:center;padding:25px;color:#777}
+@media(max-width:600px){
+ .card{padding:16px}
+ .social-fields{grid-template-columns:1fr}
+ button{margin:5px 2px}
+}
 </style>
 </head>
 
@@ -43,15 +53,14 @@ footer{text-align:center;padding:25px;color:#777}
 
 <div class="card">
 <h2>Welcome, Director</h2>
-<p>Manage book submissions and publishing activities.</p>
-<p id="message">Starting dashboard...</p>
+<p>Manage book submissions, authors and publishing activities.</p>
+<p id="message">Checking authorisation...</p>
 </div>
 
 <div class="card">
 <h2>Add a New Book</h2>
 
 <form id="bookForm">
-
 <label>Book Title</label>
 <input id="title" required placeholder="Enter book title">
 
@@ -70,7 +79,6 @@ accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openx
 required>
 
 <button type="submit" id="submitButton">Save Book</button>
-
 </form>
 </div>
 
@@ -79,307 +87,539 @@ required>
 <div id="books">Loading books...</div>
 </div>
 
+<div class="card" id="authorManagement">
+<h2>Author Management</h2>
+<p>Add, update and manage Mighty Productions author profiles.</p>
+
+<form id="authorForm">
+<input type="hidden" id="authorId">
+
+<label>Author's Full Name / Pen Name</label>
+<input id="authorName" required placeholder="Enter author's name">
+
+<label>Biography</label>
+<textarea id="authorBio" placeholder="Write the author's biography"></textarea>
+
+<label>Author Photo</label>
+<input id="authorPhoto" type="file" accept="image/*">
+<p id="photoNote">Choose a photo when adding an author. When editing, leave this empty to keep the current photo.</p>
+
+<div class="social-fields">
+<div>
+<label>Website URL</label>
+<input id="authorWebsite" type="url" placeholder="https://example.com">
+</div>
+<div>
+<label>Facebook URL</label>
+<input id="authorFacebook" type="url" placeholder="https://facebook.com/...">
+</div>
+<div>
+<label>Instagram URL</label>
+<input id="authorInstagram" type="url" placeholder="https://instagram.com/...">
+</div>
+<div>
+<label>TikTok URL</label>
+<input id="authorTiktok" type="url" placeholder="https://tiktok.com/@...">
+</div>
+<div>
+<label>YouTube URL</label>
+<input id="authorYoutube" type="url" placeholder="https://youtube.com/...">
+</div>
+<div>
+<label>X URL</label>
+<input id="authorX" type="url" placeholder="https://x.com/...">
+</div>
+</div>
+
+<div class="form-actions">
+<button type="submit" id="authorSaveButton">Add Author</button>
+<button type="button" class="secondary" id="cancelEdit" hidden>Cancel Editing</button>
+</div>
+</form>
+</div>
+
+<div class="card">
+<h2>Existing Authors</h2>
+<div id="authors">Loading authors...</div>
+</div>
+
 </main>
 
 <footer>Where stories find a voice.</footer>
 
 <script>
+const URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db = window.supabase.createClient(URL, KEY);
 
-const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
-const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-const message=document.getElementById("message");
-let currentUser=null;
+const message = document.getElementById("message");
+let currentUser = null;
 
 function showMessage(text,error=false){
-message.textContent=text;
-message.style.color=error?"red":"green";
+  message.textContent = text;
+  message.style.color = error ? "red" : "green";
 }
+
+function safeFileName(file){
+  return file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+}
+
+function safeUrl(value){
+  if(!value) return null;
+  try{
+    const url = new URLConstructor(value);
+    return ["http:","https:"].includes(url.protocol) ? url.href : null;
+  }catch{
+    return null;
+  }
+}
+
+const URLConstructor = window.URL;
 
 async function start(){
+  try{
+    const {data:{session},error:sessionError} = await db.auth.getSession();
 
-try{
+    if(sessionError) throw sessionError;
 
-showMessage("Step 1: Checking Director login...");
+    if(!session){
+      location.href = "director.html";
+      return;
+    }
 
-const {data,error}=await db.auth.getSession();
+    currentUser = session.user;
 
-if(error) throw new Error("Login session error: "+error.message);
+    const {data:profile,error} = await db
+      .from("profiles")
+      .select("full_name,role")
+      .eq("id",currentUser.id)
+      .single();
 
-if(!data.session){
-showMessage("No active Director session. Please sign in again.",true);
-return;
-}
+    if(error || !profile || profile.role !== "director"){
+      await db.auth.signOut();
+      location.href = "director.html";
+      return;
+    }
 
-currentUser=data.session.user;
+    showMessage("Signed in as Director: " + profile.full_name);
 
-showMessage("Step 2: Checking Director profile...");
+    loadBooks();
+    loadAuthors();
 
-const {data:profile,error:profileError}=await db
-.from("profiles")
-.select("full_name,role")
-.eq("id",currentUser.id)
-.maybeSingle();
-
-if(profileError) throw new Error("Profile error: "+profileError.message);
-
-if(!profile){
-throw new Error("No Director profile was found.");
-}
-
-if((profile.role||"").trim().toLowerCase()!=="director"){
-throw new Error("Wrong account role: "+profile.role);
-}
-
-showMessage("Signed in as Director: "+profile.full_name);
-
-await loadBooks();
-
-}catch(error){
-
-showMessage("DASHBOARD ERROR: "+error.message,true);
-
-}
-
+  }catch(error){
+    showMessage("Dashboard error: " + error.message,true);
+  }
 }
 
 document.getElementById("logout").addEventListener("click",async()=>{
-
-await db.auth.signOut();
-location.href="director.html";
-
+  await db.auth.signOut();
+  location.href = "director.html";
 });
 
+
+/* BOOK UPLOAD */
 
 document.getElementById("bookForm").addEventListener("submit",async(e)=>{
+  e.preventDefault();
 
-e.preventDefault();
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+  showMessage("Uploading your book. Please wait...");
 
-const button=document.getElementById("submitButton");
+  let coverPath = null;
+  let manuscriptPath = null;
 
-if(!currentUser){
-showMessage("Director session missing. Please sign in again.",true);
-return;
-}
+  try{
+    const title = document.getElementById("title").value.trim();
+    const author = document.getElementById("author").value.trim();
+    const synopsis = document.getElementById("synopsis").value.trim();
+    const cover = document.getElementById("cover").files[0];
+    const manuscript = document.getElementById("manuscript").files[0];
 
-button.disabled=true;
+    if(!cover || !manuscript) throw new Error("Choose both files.");
 
-try{
+    const folder = currentUser.id + "/" + crypto.randomUUID();
 
-const title=document.getElementById("title").value.trim();
-const author=document.getElementById("author").value.trim();
-const synopsis=document.getElementById("synopsis").value.trim();
+    coverPath = folder + "/" + safeFileName(cover);
+    manuscriptPath = folder + "/" + safeFileName(manuscript);
 
-const cover=document.getElementById("cover").files[0];
-const manuscript=document.getElementById("manuscript").files[0];
+    const coverUpload = await db.storage
+      .from("book-covers")
+      .upload(coverPath,cover);
 
-if(!cover||!manuscript){
-throw new Error("Please select both a cover image and manuscript.");
-}
+    if(coverUpload.error) throw coverUpload.error;
 
-if(!/\.(pdf|doc|docx)$/i.test(manuscript.name)){
-throw new Error("Manuscript must be PDF, DOC or DOCX.");
-}
+    const manuscriptUpload = await db.storage
+      .from("manuscripts")
+      .upload(manuscriptPath,manuscript);
 
-if(!cover.type.startsWith("image/")){
-throw new Error("Please select a valid cover image.");
-}
+    if(manuscriptUpload.error) throw manuscriptUpload.error;
 
-const safeName=file=>file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {data:coverData} = db.storage
+      .from("book-covers")
+      .getPublicUrl(coverPath);
 
-const folder=currentUser.id+"/"+crypto.randomUUID();
+    const {error:insertError} = await db
+      .from("books")
+      .insert({
+        title,
+        author_name:author,
+        synopsis,
+        cover_path:coverData.publicUrl,
+        manuscript_path:manuscriptPath,
+        submitted_by:currentUser.id
+      });
 
-const coverPath=folder+"/"+safeName(cover);
-const manuscriptPath=folder+"/"+safeName(manuscript);
+    if(insertError) throw insertError;
 
-showMessage("Step 1: Uploading book cover...");
+    showMessage("Book saved successfully!");
+    e.target.reset();
+    loadBooks();
 
-const {data:coverUpload,error:coverError}=await db.storage
-.from("book-covers")
-.upload(coverPath,cover);
-
-if(coverError){
-throw new Error("Cover upload failed: "+coverError.message);
-}
-
-showMessage("Step 2: Uploading manuscript...");
-
-const {data:manuscriptUpload,error:manuscriptError}=await db.storage
-.from("manuscripts")
-.upload(manuscriptPath,manuscript);
-
-if(manuscriptError){
-throw new Error("Manuscript upload failed: "+manuscriptError.message);
-}
-
-const {data:coverData}=db.storage
-.from("book-covers")
-.getPublicUrl(coverUpload.path);
-
-showMessage("Step 3: Saving book details...");
-
-const {error:insertError}=await db
-.from("books")
-.insert({
-title:title,
-author_name:author,
-synopsis:synopsis,
-cover_path:coverData.publicUrl,
-manuscript_path:manuscriptUpload.path,
-submitted_by:currentUser.id,
-status:"pending"
+  }catch(error){
+    showMessage("Error: " + error.message,true);
+  }finally{
+    button.disabled = false;
+  }
 });
 
-if(insertError){
-throw new Error("Database saving failed: "+insertError.message);
-}
 
-showMessage("SUCCESS! Book saved and submitted for review.");
-
-e.target.reset();
-
-await loadBooks();
-
-}catch(error){
-
-showMessage("BOOK SUBMISSION ERROR: "+error.message,true);
-
-}finally{
-
-button.disabled=false;
-
-}
-
-});
-
+/* BOOK LIST AND STATUS MANAGEMENT */
 
 async function loadBooks(){
+  const container = document.getElementById("books");
+  container.textContent = "Loading books...";
 
-const container=document.getElementById("books");
+  const {data,error} = await db
+    .from("books")
+    .select("*")
+    .order("created_at",{ascending:false});
 
-container.textContent="Loading books...";
+  if(error){
+    container.textContent = "Could not load books: " + error.message;
+    return;
+  }
 
-try{
+  container.replaceChildren();
 
-const {data,error}=await db
-.from("books")
-.select("*")
-.order("created_at",{ascending:false});
+  if(!data.length){
+    container.textContent = "No books have been added yet.";
+    return;
+  }
 
-if(error) throw error;
+  data.forEach(book=>{
+    const item = document.createElement("div");
+    item.className = "book";
 
-container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = book.title;
 
-if(!data.length){
+    const author = document.createElement("p");
+    author.textContent = "Author: " + book.author_name;
 
-container.textContent="No books have been added yet.";
+    const synopsis = document.createElement("p");
+    synopsis.textContent = book.synopsis;
 
-return;
+    const status = document.createElement("p");
+    status.className = "status";
+    status.textContent = "Status: " + book.status.toUpperCase();
 
+    item.append(heading,author,synopsis,status);
+
+    if(book.cover_path){
+      const cover = document.createElement("img");
+      cover.src = book.cover_path;
+      cover.alt = "Book cover";
+      cover.className = "book-cover";
+      item.append(cover);
+    }
+
+    ["reviewing","approved","published","rejected"].forEach(value=>{
+      const button = document.createElement("button");
+      button.textContent = value.charAt(0).toUpperCase()+value.slice(1);
+
+      button.addEventListener("click",async()=>{
+        button.disabled = true;
+
+        const {error} = await db.from("books")
+          .update({
+            status:value,
+            reviewed_by:currentUser.id
+          })
+          .eq("id",book.id);
+
+        if(error){
+          alert("Could not update book: " + error.message);
+          button.disabled = false;
+        }else{
+          loadBooks();
+        }
+      });
+
+      item.append(button);
+    });
+
+    container.append(item);
+  });
 }
 
-data.forEach(book=>{
 
-const item=document.createElement("div");
-item.className="book";
+/* AUTHOR MANAGEMENT */
 
-const heading=document.createElement("h3");
-heading.textContent=book.title||"Untitled";
+const authorForm = document.getElementById("authorForm");
+const authorId = document.getElementById("authorId");
+const authorSaveButton = document.getElementById("authorSaveButton");
+const cancelEdit = document.getElementById("cancelEdit");
 
-const author=document.createElement("p");
-author.textContent="Author: "+(book.author_name||"Unknown");
-
-const synopsis=document.createElement("p");
-synopsis.textContent=book.synopsis||"";
-
-const status=document.createElement("p");
-status.className="status";
-status.textContent="Status: "+(book.status||"pending").toUpperCase();
-
-item.append(heading,author,synopsis,status);
-
-if(book.cover_path){
-
-const cover=document.createElement("img");
-cover.src=book.cover_path;
-cover.alt="Book cover";
-cover.style.maxWidth="110px";
-cover.style.marginTop="10px";
-
-item.append(cover);
-
+function resetAuthorForm(){
+  authorForm.reset();
+  authorId.value = "";
+  authorSaveButton.textContent = "Add Author";
+  cancelEdit.hidden = true;
+  document.getElementById("photoNote").textContent =
+    "Choose a photo when adding an author. When editing, leave this empty to keep the current photo.";
 }
 
-["reviewing","approved","published","rejected"].forEach(value=>{
+cancelEdit.addEventListener("click",resetAuthorForm);
 
-const button=document.createElement("button");
-
-button.textContent=value.charAt(0).toUpperCase()+value.slice(1);
-
-button.addEventListener("click",async()=>{
-
-if(!confirm("Change book status to "+value+"?"))return;
-
-button.disabled=true;
-
-try{
-
-const {error:updateError}=await db.from("books")
-.update({
-status:value,
-reviewed_by:currentUser.id,
-updated_at:new Date().toISOString()
-})
-.eq("id",book.id);
-
-if(updateError)throw updateError;
-
-showMessage("Book status updated successfully.");
-
-await loadBooks();
-
-}catch(error){
-
-showMessage("STATUS UPDATE ERROR: "+error.message,true);
-
-}finally{
-
-button.disabled=false;
-
+function getAuthorFormData(){
+  return {
+    name:document.getElementById("authorName").value.trim(),
+    bio:document.getElementById("authorBio").value.trim(),
+    website_url:safeUrl(document.getElementById("authorWebsite").value.trim()),
+    facebook_url:safeUrl(document.getElementById("authorFacebook").value.trim()),
+    instagram_url:safeUrl(document.getElementById("authorInstagram").value.trim()),
+    tiktok_url:safeUrl(document.getElementById("authorTiktok").value.trim()),
+    youtube_url:safeUrl(document.getElementById("authorYoutube").value.trim()),
+    x_url:safeUrl(document.getElementById("authorX").value.trim())
+  };
 }
 
+authorForm.addEventListener("submit",async(e)=>{
+  e.preventDefault();
+
+  authorSaveButton.disabled = true;
+
+  let uploadedPhotoPath = null;
+
+  try{
+    const editingId = authorId.value;
+    const photo = document.getElementById("authorPhoto").files[0];
+
+    const authorData = getAuthorFormData();
+
+    if(!authorData.name){
+      throw new Error("Enter the author's name.");
+    }
+
+    if(!editingId && !photo){
+      throw new Error("Please choose a photo for the new author.");
+    }
+
+    if(photo){
+      const photoPath =
+        currentUser.id + "/" + crypto.randomUUID() + "-" + safeFileName(photo);
+
+      const upload = await db.storage
+        .from("author-photos")
+        .upload(photoPath,photo);
+
+      if(upload.error) throw upload.error;
+
+      uploadedPhotoPath = photoPath;
+
+      const {data:photoData} = db.storage
+        .from("author-photos")
+        .getPublicUrl(photoPath);
+
+      authorData.photo_url = photoData.publicUrl;
+    }
+
+    let result;
+
+    if(editingId){
+      result = await db
+        .from("authors")
+        .update(authorData)
+        .eq("id",editingId);
+    }else{
+      result = await db
+        .from("authors")
+        .insert(authorData);
+    }
+
+    if(result.error) throw result.error;
+
+    showMessage(editingId ?
+      "Author profile updated successfully!" :
+      "New author added successfully!"
+    );
+
+    resetAuthorForm();
+    loadAuthors();
+
+  }catch(error){
+    if(uploadedPhotoPath){
+      await db.storage.from("author-photos").remove([uploadedPhotoPath]);
+    }
+
+    showMessage("Author error: " + error.message,true);
+  }finally{
+    authorSaveButton.disabled = false;
+  }
 });
 
-item.append(button);
 
-});
+/* LOAD AUTHORS */
 
-container.append(item);
+async function loadAuthors(){
+  const container = document.getElementById("authors");
+  container.textContent = "Loading authors...";
 
-});
+  const {data,error} = await db
+    .from("authors")
+    .select("*")
+    .order("name",{ascending:true});
 
-}catch(error){
+  if(error){
+    container.textContent = "Could not load authors: " + error.message;
+    return;
+  }
 
-container.textContent="Could not load books: "+error.message;
+  container.replaceChildren();
 
-showMessage("BOOK LOADING ERROR: "+error.message,true);
+  if(!data.length){
+    container.textContent = "No authors have been added yet.";
+    return;
+  }
 
+  data.forEach(author=>{
+    const item = document.createElement("div");
+    item.className = "author";
+
+    const heading = document.createElement("h3");
+    heading.textContent = author.name;
+
+    item.append(heading);
+
+    if(author.photo_url){
+      const photo = document.createElement("img");
+      photo.src = author.photo_url;
+      photo.alt = author.name;
+      photo.className = "author-photo";
+      item.append(photo);
+    }
+
+    const bio = document.createElement("p");
+    bio.textContent = author.bio || "No biography added.";
+    item.append(bio);
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "Edit Author";
+    editButton.addEventListener("click",()=>{
+      editAuthor(author);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete Author";
+    deleteButton.className = "danger";
+    deleteButton.addEventListener("click",()=>{
+      deleteAuthor(author);
+    });
+
+    item.append(editButton,deleteButton);
+    container.append(item);
+  });
 }
 
+
+/* EDIT AUTHOR */
+
+function editAuthor(author){
+  authorId.value = author.id;
+
+  document.getElementById("authorName").value = author.name || "";
+  document.getElementById("authorBio").value = author.bio || "";
+  document.getElementById("authorWebsite").value = author.website_url || "";
+  document.getElementById("authorFacebook").value = author.facebook_url || "";
+  document.getElementById("authorInstagram").value = author.instagram_url || "";
+  document.getElementById("authorTiktok").value = author.tiktok_url || "";
+  document.getElementById("authorYoutube").value = author.youtube_url || "";
+  document.getElementById("authorX").value = author.x_url || "";
+
+  document.getElementById("authorPhoto").value = "";
+
+  authorSaveButton.textContent = "Save Changes";
+  cancelEdit.hidden = false;
+
+  document.getElementById("photoNote").textContent =
+    "Current photo will remain unless you choose a replacement photo.";
+
+  document.getElementById("authorManagement").scrollIntoView({
+    behavior:"smooth"
+  });
 }
 
-if(!window.supabase){
 
-showMessage("ERROR: Supabase library failed to load.",true);
+/* DELETE AUTHOR */
 
-}else{
+function getAuthorStoragePath(photoUrl){
+  if(!photoUrl) return null;
+
+  const marker = "/storage/v1/object/public/author-photos/";
+
+  const position = photoUrl.indexOf(marker);
+
+  if(position === -1) return null;
+
+  try{
+    return decodeURIComponent(photoUrl.substring(position + marker.length));
+  }catch{
+    return null;
+  }
+}
+
+async function deleteAuthor(author){
+  const confirmed = confirm(
+    "Are you sure you want to delete " + author.name +
+    " from the authors list? This cannot be undone."
+  );
+
+  if(!confirmed) return;
+
+  showMessage("Deleting author...");
+
+  try{
+    const {error} = await db
+      .from("authors")
+      .delete()
+      .eq("id",author.id);
+
+    if(error) throw error;
+
+    const photoPath = getAuthorStoragePath(author.photo_url);
+
+    if(photoPath){
+      const {error:photoError} = await db.storage
+        .from("author-photos")
+        .remove([photoPath]);
+
+      if(photoError){
+        showMessage("Author deleted, but the old photo could not be deleted: " + photoError.message,true);
+        loadAuthors();
+        return;
+      }
+    }
+
+    showMessage("Author deleted successfully.");
+    loadAuthors();
+
+  }catch(error){
+    showMessage("Could not delete author: " + error.message,true);
+  }
+}
 
 start();
-
-}
-
 </script>
 
 </body>

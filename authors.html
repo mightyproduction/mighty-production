@@ -7,126 +7,199 @@
 <title>Our Authors | Mighty Productions</title>
 
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+background:#faf8f2;
+color:#26372f;
+font-family:Georgia,serif;
+line-height:1.7;
 }
 
-body {
-    background: #faf8f2;
-    color: #26372f;
-    font-family: Georgia, serif;
-    line-height: 1.7;
+header{
+background:#172b27;
+color:white;
+padding:20px 7%;
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:15px;
 }
 
-header {
-    background: #172b27;
-    color: white;
-    padding: 20px;
-    text-align: center;
+.logo{
+color:#e4c17b;
+font-size:21px;
+font-weight:bold;
+letter-spacing:2px;
 }
 
-header h1 {
-    color: #d7b46e;
-    font-size: 30px;
+nav{
+display:flex;
+gap:18px;
+flex-wrap:wrap;
 }
 
-nav {
-    margin-top: 12px;
+nav a{
+color:white;
+text-decoration:none;
+font:13px Arial;
 }
 
-nav a {
-    color: white;
-    text-decoration: none;
-    margin: 0 10px;
-    font-size: 15px;
+nav a:hover{color:#e4c17b}
+
+.hero{
+background:#243c33;
+color:white;
+text-align:center;
+padding:75px 20px;
 }
 
-nav a:hover {
-    color: #d7b46e;
+.hero small{
+color:#e4c17b;
+letter-spacing:4px;
 }
 
-.hero {
-    background: #263f36;
-    color: white;
-    text-align: center;
-    padding: 55px 20px;
+.hero h1{
+font-size:clamp(36px,7vw,55px);
+color:#f1d69d;
+margin:12px;
 }
 
-.hero h2 {
-    color: #d7b46e;
-    font-size: 34px;
-    margin-bottom: 10px;
+main{
+max-width:1150px;
+margin:auto;
+padding:60px 20px;
 }
 
-.intro {
-    max-width: 850px;
-    margin: 35px auto;
-    padding: 0 20px;
-    text-align: center;
+.heading{
+text-align:center;
+margin-bottom:35px;
 }
 
-.authors {
-    max-width: 1100px;
-    margin: 35px auto;
-    padding: 20px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 25px;
+.heading small{
+color:#a47c35;
+letter-spacing:3px;
 }
 
-.author-card {
-    background: white;
-    padding: 25px;
-    border-radius: 15px;
-    text-align: center;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
-    border-bottom: 4px solid #d7b46e;
+.heading h2{
+font-size:32px;
 }
 
-.author-photo {
-    width: 220px;
-    max-width: 100%;
-    height: 260px;
-    object-fit: cover;
-    border-radius: 15px;
-    border: 3px solid #d7b46e;
-    margin: 0 auto 20px;
-    display: block;
+.intro{
+text-align:center;
+max-width:700px;
+margin:0 auto 40px;
 }
 
-.author-card h3 {
-    color: #263f36;
-    font-size: 23px;
-    margin-bottom: 10px;
+.message{
+background:#eee9dd;
+text-align:center;
+padding:25px;
+margin-bottom:25px;
 }
 
-.author-card p {
-    font-size: 15px;
-    margin-bottom: 12px;
+.authors{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+gap:25px;
 }
 
-.author-card .role {
-    color: #9a7634;
-    font-weight: bold;
+.author-card{
+background:white;
+border:1px solid #e8e1d3;
+padding:25px;
+text-align:center;
+box-shadow:0 5px 18px #00000009;
 }
 
-footer {
-    background: #172b27;
-    color: white;
-    text-align: center;
-    padding: 25px 15px;
-    margin-top: 40px;
+.author-photo{
+width:150px;
+height:150px;
+border-radius:50%;
+object-fit:cover;
+border:4px solid #e4c17b;
+margin-bottom:15px;
+background:#eee9dd;
 }
 
-footer a {
-    color: #d7b46e;
-    text-decoration: none;
+.author-card h3{
+font-size:24px;
+color:#263c32;
 }
 
-footer a:hover {
-    color: white;
+.role{
+color:#a47c35;
+font:13px Arial;
+margin:5px 0 12px;
+font-weight:bold;
+}
+
+.bio{
+font:14px/1.8 Arial,sans-serif;
+margin-bottom:18px;
+}
+
+.socials{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:9px;
+}
+
+.socials a{
+background:#243c33;
+color:white;
+text-decoration:none;
+padding:8px 12px;
+font:12px Arial;
+border-radius:3px;
+}
+
+.socials a:hover{
+background:#a47c35;
+}
+
+.website{
+display:inline-block;
+margin-top:15px;
+color:#80632e;
+font:13px Arial;
+text-decoration:none;
+}
+
+.website:hover{text-decoration:underline}
+
+.note{
+background:#eee9dd;
+text-align:center;
+padding:35px;
+margin-top:45px;
+}
+
+footer{
+background:#101e1a;
+color:#ddd;
+text-align:center;
+padding:25px;
+font:13px Arial;
+}
+
+footer strong{color:#e9ce91}
+
+footer a{
+color:#e9ce91;
+text-decoration:none;
+display:inline-block;
+margin-top:12px;
+}
+
+@media(max-width:600px){
+header{
+justify-content:center;
+text-align:center;
+}
+nav{justify-content:center}
 }
 </style>
 </head>
@@ -134,89 +207,201 @@ footer a:hover {
 <body>
 
 <header>
-    <h1>MIGHTY PRODUCTIONS</h1>
-    <p>Where stories find a voice.</p>
+<div class="logo">MIGHTY PRODUCTIONS</div>
 
-    <nav>
-        <a href="index.html">Home</a>
-        <a href="storybooks.html">Storybooks</a>
-        <a href="authors.html">Authors</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
-    </nav>
+<nav>
+<a href="index.html">Home</a>
+<a href="storybooks.html">Storybooks</a>
+<a href="authors.html">Authors</a>
+<a href="about.html">About</a>
+<a href="contact.html">Contact</a>
+</nav>
 </header>
 
 <section class="hero">
-    <h2>Meet Our Authors</h2>
-    <p>The creative minds behind our stories.</p>
+<small>THE CREATIVE MINDS</small>
+<h1>Meet Our Authors</h1>
+<p>Every writer has a voice. Every author has a story.</p>
 </section>
 
-<section class="intro">
-    <h2>Our Writers, Our Stories</h2>
-    <p>
-        At Mighty Productions, we believe every writer has a unique
-        voice and every story has the power to inspire, entertain
-        and make a difference. Meet the authors behind our literary
-        journey.
-    </p>
-</section>
+<main>
 
-<section class="authors">
+<div class="heading">
+<small>OUR WRITERS</small>
+<h2>The People Behind the Stories</h2>
+</div>
 
-    <div class="author-card">
-        <img class="author-photo"
-             src="nosretep.png"
-             alt="Nosretep - Author">
+<p class="intro">
+Meet the creative minds behind Mighty Productions.
+Discover the writers whose imagination, ideas and words bring our stories to life.
+</p>
 
-        <h3>Nosretep</h3>
-        <p class="role">Author</p>
+<div id="message" class="message">
+Loading our authors...
+</div>
 
-        <p>
-            Nosretep is one of the creative voices behind
-            Mighty Productions, passionate about storytelling
-            and bringing original ideas to life through writing.
-        </p>
-    </div>
+<div class="authors" id="authors"></div>
 
-    <div class="author-card">
-        <img class="author-photo"
-             src="master-lantern.jpg"
-             alt="Master Lantern - Author">
+<div class="note">
+<h2>Have a Story to Tell?</h2>
+<p>Mighty Productions celebrates creativity and original storytelling.</p>
+<p>Where stories find a voice.</p>
+</div>
 
-        <h3>Master Lantern</h3>
-        <p class="role">Author</p>
-
-        <p>
-            Master Lantern is a contributing writer at
-            Mighty Productions, bringing creativity and
-            imagination into the world of storytelling.
-        </p>
-    </div>
-
-    <div class="author-card">
-        <img class="author-photo"
-             src="clinchy-clin.jpg"
-             alt="Clinchy Clin - Author">
-
-        <h3>Clinchy Clin</h3>
-        <p class="role">Author</p>
-
-        <p>
-            Clinchy Clin is part of the Mighty Productions
-            writing community, contributing a distinctive
-            creative voice to its literary collection.
-        </p>
-    </div>
-
-</section>
+</main>
 
 <footer>
-    <p>&copy; 2026 Mighty Productions. All Rights Reserved.</p>
-    <p>Where stories find a voice.</p>
-    <p>
-        <a href="director.html">Officials' Portal</a>
-    </p>
+<p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
+<p>Where stories find a voice.</p>
+<a href="officials.html">Officials' Portal</a>
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL =
+"https://alqysyohqwpdfdpgacmc.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const authorsContainer =
+document.getElementById("authors");
+
+const message =
+document.getElementById("message");
+
+function safeUrl(value){
+if(!value) return "";
+
+try{
+const url = new URL(value);
+
+if(url.protocol === "https:" || url.protocol === "http:"){
+return url.href;
+}
+
+return "";
+}catch{
+return "";
+}
+}
+
+function addSocialLink(container,label,value){
+const url = safeUrl(value);
+
+if(!url) return;
+
+const link = document.createElement("a");
+link.href = url;
+link.textContent = label;
+link.target = "_blank";
+link.rel = "noopener noreferrer";
+
+container.appendChild(link);
+}
+
+function createAuthorCard(author){
+
+const card = document.createElement("article");
+card.className = "author-card";
+
+const photo = document.createElement("img");
+photo.className = "author-photo";
+photo.alt = "Photograph of " + author.name;
+photo.src = author.photo_url || "";
+
+photo.onerror = function(){
+photo.style.display = "none";
+};
+
+card.appendChild(photo);
+
+const name = document.createElement("h3");
+name.textContent = author.name || "Unnamed Author";
+card.appendChild(name);
+
+const role = document.createElement("div");
+role.className = "role";
+role.textContent = "WRITER & AUTHOR";
+card.appendChild(role);
+
+const bio = document.createElement("p");
+bio.className = "bio";
+bio.textContent = author.bio || "A contributing creative voice at Mighty Productions.";
+card.appendChild(bio);
+
+const socials = document.createElement("div");
+socials.className = "socials";
+
+addSocialLink(socials,"Facebook",author.facebook_url);
+addSocialLink(socials,"Instagram",author.instagram_url);
+addSocialLink(socials,"TikTok",author.tiktok_url);
+addSocialLink(socials,"YouTube",author.youtube_url);
+addSocialLink(socials,"X",author.x_url);
+
+if(socials.children.length > 0){
+card.appendChild(socials);
+}
+
+const websiteUrl = safeUrl(author.website_url);
+
+if(websiteUrl){
+const website = document.createElement("a");
+website.className = "website";
+website.href = websiteUrl;
+website.target = "_blank";
+website.rel = "noopener noreferrer";
+website.textContent = "Visit Author Website";
+card.appendChild(website);
+}
+
+return card;
+}
+
+async function loadAuthors(){
+
+message.textContent = "Loading our authors...";
+
+const {data,error} = await db
+.from("authors")
+.select("*")
+.order("name",{ascending:true});
+
+if(error){
+console.error("Author loading error:",error);
+
+message.textContent =
+"We could not load our authors at the moment. Please try again later.";
+
+return;
+}
+
+authorsContainer.innerHTML = "";
+
+if(!data || data.length === 0){
+message.textContent =
+"Our author profiles are being prepared. Please visit again soon.";
+
+return;
+}
+
+message.style.display = "none";
+
+data.forEach(author => {
+authorsContainer.appendChild(
+createAuthorCard(author)
+);
+});
+}
+
+loadAuthors();
+</script>
 
 </body>
 </html>

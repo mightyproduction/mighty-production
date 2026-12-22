@@ -1,299 +1,265 @@
-(() => {
-  "use strict";
 
-  const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+(function () {
+"use strict";
 
-  const filename = location.pathname.split("/").pop().toLowerCase();
+const SUPABASE_URL =
+"https://alqysyohqwpdfdpgacmc.supabase.co";
 
-  const pageKeys = {
-    "index.html": "home",
-    "": "home",
-    "about.html": "about",
-    "authors.html": "authors",
-    "storybooks.html": "storybooks",
-    "contact.html": "contact",
-    "officials.html": "officials",
-    "read.html": "reader"
-  };
+const SUPABASE_KEY =
+"sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-  const pageKey = pageKeys[filename];
-  if (!pageKey) return;
+const PAGE_MAP = {
+"index.html": "home",
+"about.html": "about",
+"authors.html": "authors",
+"storybooks.html": "storybooks",
+"contact.html": "contact",
+"officials.html": "officials",
+"read.html": "reader"
+};
 
-  function loadSupabase() {
-    return new Promise((resolve, reject) => {
-      if (window.supabase) {
-        resolve(window.supabase);
-        return;
-      }
+const pathname = window.location.pathname;
+const filename = pathname.substring(pathname.lastIndexOf("/") + 1)
+|| "index.html";
 
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-      script.onload = () => resolve(window.supabase);
-      script.onerror = () => reject(new Error("Supabase library could not load."));
-      document.head.appendChild(script);
-    });
-  }
+const pageKey = PAGE_MAP[filename] || "home";
 
-  function setText(selector, value) {
-    if (typeof value !== "string" || !value.trim()) return;
+function setText(selectors, value) {
+if (value === undefined || value === null || value === "") return;
 
-    const element = document.querySelector(selector);
-    if (element) element.textContent = value;
-  }
+for (const selector of selectors) {
+const elements = document.querySelectorAll(selector);
 
-  function setFirstText(selectors, value) {
-    if (typeof value !== "string" || !value.trim()) return;
+if (elements.length) {
+elements.forEach(element => {
+element.textContent = value;
+});
+return;
+}
+}
+}
 
-    for (const selector of selectors) {
-      const element = document.querySelector(selector);
-      if (element) {
-        element.textContent = value;
-        return;
-      }
-    }
-  }
+function setImage(selectors, url, alt) {
+if (!url) return;
 
-  function safeImageUrl(value) {
-    try {
-      const url = new URL(value);
-      return ["https:", "http:"].includes(url.protocol) ? url.href : "";
-    } catch {
-      return "";
-    }
-  }
+for (const selector of selectors) {
+const elements = document.querySelectorAll(selector);
 
-  function applyHero(content) {
-    setText(".hero h1", content.page_title);
+if (elements.length) {
+elements.forEach(element => {
+if (element.tagName === "IMG") {
+element.src = url;
+if (alt) element.alt = alt;
+} else {
+element.style.backgroundImage = `url("${url}")`;
+element.style.backgroundSize = "cover";
+element.style.backgroundPosition = "center";
+}
+});
+return;
+}
+}
+}
 
-    setFirstText(
-      [".hero .tagline", ".hero p"],
-      content.page_subtitle
-    );
+function createAnnouncement(message) {
+if (!message) return;
 
-    if (content.announcement) {
-      setFirstText(
-        [".hero .welcome", ".hero small"],
-        content.announcement
-      );
-    }
+let element = document.getElementById("managed-announcement");
 
-    if (content.banner_image) {
-      const image = safeImageUrl(content.banner_image);
+if (!element) {
+element = document.createElement("div");
+element.id = "managed-announcement";
 
-      if (image) {
-        const hero = document.querySelector(".hero");
-        if (hero) {
-          hero.style.backgroundImage =
-            "linear-gradient(rgba(23,43,39,.78),rgba(23,43,39,.78)),url('" +
-            image.replace(/'/g, "%27") + "')";
-          hero.style.backgroundSize = "cover";
-          hero.style.backgroundPosition = "center";
-        }
-      }
-    }
-  }
+element.style.cssText =
+"padding:12px 18px;text-align:center;" +
+"background:#173c35;color:#f1d69d;" +
+"font-family:Arial,sans-serif;font-weight:bold;";
 
-  function applyIntro(content) {
-    if (!content.intro) return;
+const header = document.querySelector("header");
 
-    const selectors = {
-      home: ".hero p:not(.tagline)",
-      about: "main .content p",
-      authors: "main > .intro",
-      storybooks: "main > .intro",
-      contact: "main > .intro"
-    };
+if (header) {
+header.insertAdjacentElement("afterend", element);
+} else {
+document.body.prepend(element);
+}
+}
 
-    setText(selectors[pageKey] || "main .intro", content.intro);
-  }
+element.textContent = message;
+}
 
-  function applyHomeSections(sections) {
-    const targets = [
-      {
-        heading: "#featured-authors .section-title h2",
-        body: "#featured-authors > .intro"
-      },
-      {
-        heading: "#books .section-title h2",
-        body: "#books > .intro"
-      },
-      {
-        heading: "#about .section-title h2",
-        body: "#about .about-content p"
-      },
-      {
-        heading: "#authors .section-title h2",
-        body: "#authors > .intro"
-      }
-    ];
+function createManagedSections(sections) {
+if (!Array.isArray(sections)) return;
 
-    targets.forEach((target, index) => {
-      const section = sections[index];
-      if (!section) return;
+let container = document.getElementById("managed-sections");
 
-      setText(target.heading, section.title);
-      setText(target.body, section.body);
-      applySectionImage(target.body, section);
-    });
-  }
+if (!container) {
+container = document.createElement("div");
+container.id = "managed-sections";
 
-  function applySectionImage(selector, section) {
-    if (!section || !section.image) return;
+const main = document.querySelector("main");
 
-    const url = safeImageUrl(section.image);
-    const target = document.querySelector(selector);
+if (main) {
+main.appendChild(container);
+} else {
+document.body.appendChild(container);
+}
+}
 
-    if (!url || !target) return;
+container.replaceChildren();
 
-    const parent = target.parentElement;
-    if (!parent) return;
+sections.forEach(section => {
+if (!section) return;
 
-    let image = parent.querySelector(":scope > img.website-content-image");
+const article = document.createElement("article");
 
-    if (!image) {
-      image = document.createElement("img");
-      image.className = "website-content-image";
-      image.style.cssText =
-        "display:block;max-width:100%;height:auto;max-height:420px;" +
-        "object-fit:contain;margin:18px auto;border-radius:5px;";
-      parent.insertBefore(image, target);
-    }
+article.style.cssText =
+"max-width:1000px;margin:25px auto;padding:25px;" +
+"background:#fffaf0;border-radius:8px;" +
+"line-height:1.8;color:#292820;";
 
-    image.src = url;
-    image.alt = section.title || "Website image";
-  }
+if (section.title) {
+const heading = document.createElement("h2");
+heading.textContent = section.title;
 
-  function applyAboutSections(sections) {
-    const blocks = document.querySelectorAll("main .content");
+heading.style.cssText =
+"color:#96702f;margin-bottom:14px;";
 
-    sections.slice(0, 3).forEach((section, index) => {
-      const block = blocks[index];
-      if (!block) return;
+article.appendChild(heading);
+}
 
-      setText("h2", section.title);
-      const heading = block.querySelector("h2");
-      if (heading && section.title) heading.textContent = section.title;
+if (section.image) {
+const image = document.createElement("img");
+image.src = section.image;
+image.alt = section.title || "Website section image";
 
-      const paragraph = block.querySelector("p");
-      if (paragraph && section.body) paragraph.textContent = section.body;
+image.style.cssText =
+"display:block;width:100%;max-height:400px;" +
+"object-fit:cover;border-radius:6px;margin:12px 0;";
 
-      applySectionImage("main .content:nth-of-type(" + (index + 1) + ") p", section);
-    });
-  }
+article.appendChild(image);
+}
 
-  function applySimpleSections(sections) {
-    const maps = {
-      authors: [
-        { heading: "main .heading h2", body: "main > .intro" },
-        { heading: ".note h2", body: ".note p" }
-      ],
-      storybooks: [
-        { heading: "main .heading h2", body: "main > .intro" },
-        { heading: ".note h2", body: ".note p" }
-      ],
-      contact: [
-        { heading: ".contact-box:first-of-type h2", body: "#publicMessage" },
-        { heading: ".contact-box:last-of-type h2", body: ".contact-box:last-of-type .intro" }
-      ]
-    };
+if (section.body) {
+const body = document.createElement("p");
+body.textContent = section.body;
 
-    (maps[pageKey] || []).forEach((target, index) => {
-      const section = sections[index];
-      if (!section) return;
+body.style.whiteSpace = "pre-wrap";
+article.appendChild(body);
+}
 
-      setText(target.heading, section.title);
-      setText(target.body, section.body);
-      applySectionImage(target.body, section);
-    });
-  }
+container.appendChild(article);
+});
+}
 
-  function applyFooter(content) {
-    if (!content.footer_text) return;
+function applyContent(content) {
+if (!content || typeof content !== "object") return;
 
-    const footer = document.querySelector("footer");
-    if (!footer) return;
+if (content.page_title) {
+document.title =
+content.page_title + " | Mighty Productions";
 
-    let paragraph = footer.querySelector(".website-managed-footer");
+setText([
+"[data-managed='page-title']",
+"#page-title",
+".page-title",
+".hero h1",
+"main > h1"
+], content.page_title);
+}
 
-    if (!paragraph) {
-      paragraph = document.createElement("p");
-      paragraph.className = "website-managed-footer";
-      footer.appendChild(paragraph);
-    }
+setText([
+"[data-managed='page-subtitle']",
+"#page-subtitle",
+".page-subtitle",
+".hero p"
+], content.page_subtitle);
 
-    paragraph.textContent = content.footer_text;
-  }
+if (content.announcement) {
+createAnnouncement(content.announcement);
+}
 
-  function applyNavigation(content) {
-    if (content.navigation_label) {
-      const currentFile = filename || "index.html";
+setText([
+"[data-managed='intro']",
+"#page-intro",
+".page-intro",
+".intro-text"
+], content.intro);
 
-      document.querySelectorAll("nav a").forEach(link => {
-        const href = (link.getAttribute("href") || "").split("?")[0];
-        if (href === currentFile) {
-          link.textContent = content.navigation_label;
-        }
-      });
-    }
+setImage([
+"[data-managed='banner-image']",
+"#banner-image",
+".managed-banner",
+".page-banner img"
+], content.banner_image, content.banner_alt);
 
-    document.querySelectorAll("a").forEach(link => {
-      const label = (link.textContent || "").trim().toLowerCase();
+if (content.banner_alt) {
+const banner = document.querySelector(
+"[data-managed='banner-image'], #banner-image, .managed-banner img, .page-banner img"
+);
 
-      if (label.includes("officials' portal")) {
-        link.href = "officials.html";
-      }
-    });
-  }
+if (banner && banner.tagName === "IMG") {
+banner.alt = content.banner_alt;
+}
+}
 
-  function applyContent(content) {
-    if (!content || typeof content !== "object") return;
+if (Array.isArray(content.sections)) {
+createManagedSections(content.sections);
+}
 
-    applyHero(content);
-    applyIntro(content);
+setText([
+"[data-managed='footer-text']",
+"#footer-text",
+".footer-text"
+], content.footer_text);
 
-    const sections = Array.isArray(content.sections)
-      ? content.sections
-      : [];
+setText([
+"[data-managed='navigation-label']",
+"#navigation-label",
+".navigation-label"
+], content.navigation_label);
 
-    if (pageKey === "home") {
-      applyHomeSections(sections);
-    } else if (pageKey === "about") {
-      applyAboutSections(sections);
-    } else {
-      applySimpleSections(sections);
-    }
+}
 
-    applyFooter(content);
-    applyNavigation(content);
-  }
+async function loadWebsiteContent() {
+try {
 
-  async function start() {
-    try {
-      const library = await loadSupabase();
-      const db = library.createClient(SUPABASE_URL, SUPABASE_KEY);
+if (!window.supabase || !window.supabase.createClient) {
+console.error("Supabase library is unavailable.");
+return;
+}
 
-      const { data, error } = await db
-        .from("website_content")
-        .select("content")
-        .eq("page_key", pageKey)
-        .maybeSingle();
+const client = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
 
-      if (error) throw error;
+const { data, error } = await client
+.from("website_content")
+.select("content")
+.eq("page_key", pageKey)
+.maybeSingle();
 
-      if (data && data.content) {
-        applyContent(data.content);
-      }
+if (error) {
+console.error("Website content loading failed:", error);
+return;
+}
 
-      applyNavigation({});
-    } catch (error) {
-      console.error("Website content connection error:", error);
-    }
-  }
+if (data && data.content) {
+applyContent(data.content);
+}
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
-  }
+} catch (error) {
+console.error("Website content error:", error);
+}
+}
+
+if (document.readyState === "loading") {
+document.addEventListener(
+"DOMContentLoaded",
+loadWebsiteContent
+);
+} else {
+loadWebsiteContent();
+}
+
 })();

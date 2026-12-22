@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mighty Productions | Storybooks</title>
+<title>Mighty Productions | Where Stories Find a Voice</title>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -39,6 +39,21 @@ nav a{
   font-size:13px
 }
 nav a:hover{color:#e4c17b}
+
+.portal-strip{
+  background:#e8dfcc;
+  padding:11px 7%;
+  text-align:center;
+  border-bottom:1px solid #d4c49f
+}
+.portal-strip a{
+  color:#173c35;
+  font-family:Arial,sans-serif;
+  font-weight:bold;
+  text-decoration:none
+}
+.portal-strip a:hover{text-decoration:underline}
+
 .hero{
   background:linear-gradient(120deg,#172b27,#314c40);
   color:white;
@@ -97,40 +112,69 @@ section{padding:75px 7%}
   max-width:750px;
   margin:0 auto 40px
 }
+
+/* PUBLISHED BOOKS */
 .books{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
   gap:25px
 }
 .book{
   background:white;
-  padding:25px;
+  padding:20px;
   border:1px solid #e8e1d3;
   box-shadow:0 5px 18px #00000009;
-  text-align:center
+  text-align:center;
+  display:flex;
+  flex-direction:column
 }
-.cover{
-  height:245px;
+.book-cover{
+  width:100%;
+  height:280px;
+  object-fit:contain;
+  background:#eee9dd;
+  margin-bottom:18px
+}
+.cover-placeholder{
+  height:280px;
   background:linear-gradient(145deg,#243d34,#101d19);
   display:flex;
   align-items:center;
   justify-content:center;
   color:#e9ce91;
   padding:20px;
-  margin-bottom:20px
+  margin-bottom:18px;
+  font-size:25px
 }
-.cover h3{font-size:27px;line-height:1.3}
-.book h3{font-size:23px;color:#263c32}
+.book h3{
+  font-size:23px;
+  color:#263c32
+}
 .book p{
   font-family:Arial,sans-serif;
   font-size:14px;
   margin:8px 0
 }
-.status{
-  font-size:11px;
-  color:#9a7435;
-  letter-spacing:2px;
+.book .book-author{
+  color:#80632e;
   font-weight:bold
+}
+.book .read-button{
+  display:inline-block;
+  background:#243c33;
+  color:white;
+  text-decoration:none;
+  padding:11px 22px;
+  margin-top:auto;
+  margin:15px auto 0;
+  font:14px Arial,sans-serif
+}
+.book .read-button:hover{background:#a47c35}
+.book-message{
+  text-align:center;
+  padding:25px;
+  background:#eee9dd;
+  margin:20px 0
 }
 .about{background:#eee9dd}
 .about-content{
@@ -174,37 +218,8 @@ footer{
 footer strong{color:#e9ce91}
 footer a{color:#e9ce91;text-decoration:none}
 footer a:hover{text-decoration:underline}
-.modal{
-  display:none;
-  position:fixed;
-  inset:0;
-  background:#000b;
-  z-index:10;
-  align-items:center;
-  justify-content:center;
-  padding:20px
-}
-.modal-content{
-  background:#faf8f2;
-  padding:35px;
-  max-width:550px;
-  width:100%;
-  position:relative;
-  border-radius:5px
-}
-.modal-content h2{color:#243c33;margin-bottom:12px}
-.close{
-  position:absolute;
-  right:18px;
-  top:10px;
-  font-size:27px;
-  border:0;
-  background:none;
-  cursor:pointer
-}
 
-/* FEATURED AUTHORS CAROUSEL */
-
+/* FEATURED AUTHORS */
 .featured-authors-section{
   background:#eee9dd;
   padding-top:70px;
@@ -264,10 +279,7 @@ footer a:hover{text-decoration:underline}
   background:transparent;
   color:#e9ce91;
   font-size:25px;
-  cursor:pointer;
-  display:flex;
-  align-items:center;
-  justify-content:center
+  cursor:pointer
 }
 .featured-arrow:hover{
   background:#d7b46e;
@@ -275,25 +287,16 @@ footer a:hover{text-decoration:underline}
 }
 .featured-counter{
   color:#e9ce91;
-  font-family:Arial,sans-serif;
-  font-size:14px;
+  font:14px Arial;
   min-width:55px;
   text-align:center
 }
-.featured-loading{
+.featured-loading,.featured-empty{
   text-align:center;
-  padding:45px 20px;
+  padding:40px 20px;
   color:#e9ce91;
   font-family:Arial,sans-serif
 }
-.featured-empty{
-  display:none;
-  text-align:center;
-  padding:35px 20px;
-  color:#e9ce91;
-  font-family:Arial,sans-serif
-}
-
 @media(max-width:600px){
   header{justify-content:center;text-align:center}
   nav{justify-content:center;gap:13px}
@@ -309,10 +312,10 @@ footer a:hover{text-decoration:underline}
 
 <body>
 
-<div style="text-align:center;padding:15px;">
+<div style="text-align:center;padding:15px">
   <img src="logo.jpg"
        alt="Mighty Productions Logo"
-       style="width:150px;max-width:80%;border-radius:50%;">
+       style="width:150px;max-width:80%;border-radius:50%">
 </div>
 
 <header>
@@ -326,6 +329,10 @@ footer a:hover{text-decoration:underline}
   </nav>
 </header>
 
+<div class="portal-strip">
+  <a href="director.html">OFFICIALS' PORTAL — DIRECTOR &amp; MANAGER</a>
+</div>
+
 <main>
 
 <section class="hero" id="home">
@@ -336,11 +343,9 @@ footer a:hover{text-decoration:underline}
   <a class="btn" href="#books">Explore Our Books</a>
 </section>
 
-
 <!-- FEATURED AUTHORS -->
 
 <section class="featured-authors-section" id="featured-authors">
-
   <div class="section-title">
     <small>OUR FEATURED WRITERS</small>
     <h2>Meet Our Featured Authors</h2>
@@ -351,24 +356,18 @@ footer a:hover{text-decoration:underline}
   </p>
 
   <div class="featured-carousel">
-
     <div id="featuredLoading" class="featured-loading">
       Loading featured authors...
     </div>
 
-    <div id="featuredEmpty" class="featured-empty">
+    <div id="featuredEmpty" class="featured-empty" hidden>
       No featured authors are available at the moment.
     </div>
 
-    <div id="featuredContent" style="display:none;">
-
+    <div id="featuredContent" hidden>
       <div class="featured-photo-wrap">
-        <img
-          id="featuredPhoto"
-          class="featured-photo"
-          src=""
-          alt="Featured author photograph"
-        >
+        <img id="featuredPhoto" class="featured-photo"
+             src="" alt="Featured author photograph">
       </div>
 
       <div class="featured-caption">
@@ -377,95 +376,47 @@ footer a:hover{text-decoration:underline}
       </div>
 
       <div class="featured-controls">
+        <button type="button" class="featured-arrow"
+                id="featuredPrevious"
+                aria-label="Previous featured author">&#8592;</button>
 
-        <button
-          type="button"
-          class="featured-arrow"
-          id="featuredPrevious"
-          aria-label="Previous featured author"
-        >&#8592;</button>
+        <span class="featured-counter" id="featuredCounter">1 / 1</span>
 
-        <span
-          class="featured-counter"
-          id="featuredCounter"
-          aria-live="polite"
-        >1 / 1</span>
-
-        <button
-          type="button"
-          class="featured-arrow"
-          id="featuredNext"
-          aria-label="Next featured author"
-        >&#8594;</button>
-
+        <button type="button" class="featured-arrow"
+                id="featuredNext"
+                aria-label="Next featured author">&#8594;</button>
       </div>
     </div>
-
   </div>
 </section>
 
-
-<!-- STORYBOOKS -->
+<!-- AUTOMATICALLY LOADED PUBLISHED BOOKS -->
 
 <section id="books">
-
   <div class="section-title">
     <small>OUR COLLECTION</small>
-    <h2>Storybooks</h2>
+    <h2>Featured Storybooks</h2>
   </div>
 
   <p class="intro">
-    Discover powerful stories filled with love, courage, friendship and emotion.
-    More stories will be added to our collection as they become available.
+    Discover powerful stories filled with love, courage,
+    friendship and emotion.
   </p>
 
-  <div class="books">
+  <div id="homeBooksMessage" class="book-message">
+    Loading published books...
+  </div>
 
-    <article class="book">
-      <div class="cover"><h3>DEFIANT<br>HEARTS</h3></div>
-      <div class="status">COMING SOON</div>
-      <h3>Defiant Hearts</h3>
-      <p>By Nosretep</p>
-      <p>
-        A story of young love, courage and determination, following two
-        teenagers whose hearts are tested by circumstances beyond their control.
-      </p>
-      <p>Published by Mighty Productions</p>
-      <button class="btn" onclick="openBook()">Read More</button>
-    </article>
+  <div class="books" id="homeBooks"></div>
 
-    <article class="book">
-      <div class="cover"><h3>NEW<br>STORY</h3></div>
-      <div class="status">COMING SOON</div>
-      <h3>Coming Soon</h3>
-      <p>Mighty Productions</p>
-      <p>A new story is currently being prepared for our readers.</p>
-    </article>
-
-    <article class="book">
-      <div class="cover"><h3>NEW<br>JOURNEY</h3></div>
-      <div class="status">COMING SOON</div>
-      <h3>Coming Soon</h3>
-      <p>Mighty Productions</p>
-      <p>Another story will soon join our growing collection.</p>
-    </article>
-
-    <article class="book">
-      <div class="cover"><h3>MORE<br>STORIES</h3></div>
-      <div class="status">COMING SOON</div>
-      <h3>Coming Soon</h3>
-      <p>Mighty Productions</p>
-      <p>More stories, characters and unforgettable journeys are coming.</p>
-    </article>
-
+  <div style="text-align:center;margin-top:35px">
+    <a class="btn" href="storybooks.html">View All Storybooks</a>
   </div>
 </section>
-
 
 <!-- ABOUT -->
 
 <section class="about" id="about">
-
   <div class="section-title">
     <small>OUR STORY</small>
     <h2>About Mighty Productions</h2>
@@ -481,14 +432,11 @@ footer a:hover{text-decoration:underline}
       Every page has the power to make someone feel something.
     </p>
   </div>
-
 </section>
 
-
-<!-- MEET OUR AUTHORS -->
+<!-- AUTHORS -->
 
 <section id="authors">
-
   <div class="section-title">
     <small>OUR WRITERS</small>
     <h2>Meet Our Authors</h2>
@@ -499,263 +447,265 @@ footer a:hover{text-decoration:underline}
   </p>
 
   <div class="authors">
-
     <div class="author">
       <div class="author-icon">✍</div>
       <h3>Nosretep</h3>
-      <p>
-        A young Kenyan writer passionate about emotional stories,
-        love, relationships and the experiences that shape us.
-      </p>
-      <p><strong>Writer & Author</strong></p>
+      <p>A writer passionate about emotional stories, love,
+         relationships and the experiences that shape us.</p>
+      <p><strong>Writer &amp; Author</strong></p>
     </div>
 
     <div class="author">
       <div class="author-icon">✍</div>
       <h3>Master Lantern</h3>
-      <p>
-        An author whose stories will become part of the growing
-        collection of Mighty Productions.
-      </p>
-      <p><strong>Writer & Author</strong></p>
+      <p>An author whose stories form part of the growing
+         collection of Mighty Productions.</p>
+      <p><strong>Writer &amp; Author</strong></p>
     </div>
 
     <div class="author">
       <div class="author-icon">✍</div>
       <h3>Clinchy Clin</h3>
-      <p>
-        A creative voice whose stories will contribute to the
-        world of Mighty Productions.
-      </p>
-      <p><strong>Writer & Author</strong></p>
+      <p>A creative voice contributing to the world
+         of Mighty Productions.</p>
+      <p><strong>Writer &amp; Author</strong></p>
     </div>
-
   </div>
 </section>
-
 
 <!-- CONTACT -->
 
 <section class="contact" id="contact">
-
   <div class="section-title">
     <small>GET IN TOUCH</small>
     <h2>Connect With Us</h2>
   </div>
-
-  <p>
-    Follow Mighty Productions and stay connected with our stories,
-    books and updates.
-  </p>
-
+  <p>Follow Mighty Productions and stay connected with our stories,
+     books and updates.</p>
   <p><strong>Mighty Productions</strong></p>
   <p><em>Where stories find a voice.</em></p>
-
 </section>
 
 </main>
 
-
-<!-- FOOTER -->
-
 <footer>
   <p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
   <p>Where stories find a voice.</p>
-  <p style="margin-top:15px;">
+  <p style="margin-top:15px">
     <a href="director.html">Officials' Portal</a>
   </p>
 </footer>
 
-
-<!-- BOOK DETAILS POPUP -->
-
-<div class="modal" id="bookModal">
-
-  <div class="modal-content">
-
-    <button class="close" onclick="closeBook()">×</button>
-
-    <h2>Defiant Hearts</h2>
-    <p><strong>By Nosretep</strong></p>
-    <p>Published by Mighty Productions</p>
-
-    <br>
-
-    <p>
-      Defiant Hearts follows the journey of two young people whose
-      love is tested by circumstances, expectations and difficult choices.
-    </p>
-
-    <p>
-      Their story explores love, courage, sacrifice, family and
-      determination without revealing everything that lies ahead.
-    </p>
-
-    <p>
-      <strong>The full reading experience will be available here soon.</strong>
-    </p>
-
-    <button class="btn" onclick="closeBook()">Back to Books</button>
-
-  </div>
-</div>
-
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-
 /* SUPABASE CONNECTION */
 
-const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_URL =
+  "https://alqysyohqwpdfdpgacmc.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const SUPABASE_KEY =
+  "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
+/* HOMEPAGE PUBLISHED BOOKS */
 
-/* BOOK DETAILS POPUP */
+const homeBooks = document.getElementById("homeBooks");
+const homeBooksMessage =
+  document.getElementById("homeBooksMessage");
 
-function openBook(){
-  document.getElementById("bookModal").style.display = "flex";
-}
+async function getCoverUrl(path){
+  if(!path) return "";
 
-function closeBook(){
-  document.getElementById("bookModal").style.display = "none";
-}
-
-window.addEventListener("click", function(event){
-  if(event.target === document.getElementById("bookModal")){
-    closeBook();
+  if(/^https?:\/\//i.test(path)){
+    return path;
   }
-});
 
+  const {data,error} = await db.storage
+    .from("book-covers")
+    .createSignedUrl(path,3600);
+
+  if(error || !data) {
+    console.warn("Cover loading error:",error);
+    return "";
+  }
+
+  return data.signedUrl;
+}
+
+async function loadHomepageBooks(){
+  homeBooksMessage.hidden = false;
+  homeBooksMessage.textContent = "Loading published books...";
+  homeBooks.replaceChildren();
+
+  try{
+    const {data:books,error} = await db
+      .from("books")
+      .select("id,title,author_name,synopsis,cover_path,status,created_at")
+      .eq("status","published")
+      .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    if(!books || books.length === 0){
+      homeBooksMessage.textContent =
+        "Our publications are being prepared. Visit again soon.";
+      return;
+    }
+
+    homeBooksMessage.hidden = true;
+
+    for(const book of books){
+      const card = document.createElement("article");
+      card.className = "book";
+
+      const coverUrl = await getCoverUrl(book.cover_path);
+
+      if(coverUrl){
+        const cover = document.createElement("img");
+        cover.className = "book-cover";
+        cover.src = coverUrl;
+        cover.alt = "Cover of " + book.title;
+        cover.loading = "lazy";
+        card.appendChild(cover);
+      }else{
+        const placeholder = document.createElement("div");
+        placeholder.className = "cover-placeholder";
+        placeholder.textContent = book.title || "MIGHTY PRODUCTIONS";
+        card.appendChild(placeholder);
+      }
+
+      const title = document.createElement("h3");
+      title.textContent = book.title || "Untitled Book";
+      card.appendChild(title);
+
+      const author = document.createElement("p");
+      author.className = "book-author";
+      author.textContent = "By " + (book.author_name || "Unknown Author");
+      card.appendChild(author);
+
+      const synopsis = document.createElement("p");
+      synopsis.textContent =
+        book.synopsis || "Discover this publication from Mighty Productions.";
+      card.appendChild(synopsis);
+
+      const read = document.createElement("a");
+      read.className = "read-button";
+      read.href = "read.html?id=" + encodeURIComponent(book.id);
+      read.textContent = "Read Book";
+      card.appendChild(read);
+
+      homeBooks.appendChild(card);
+    }
+
+  }catch(error){
+    console.error("Homepage books error:",error);
+    homeBooksMessage.textContent =
+      "We could not load published books. Please refresh the page.";
+  }
+}
 
 /* FEATURED AUTHORS CAROUSEL */
 
 let featuredAuthors = [];
 let currentFeaturedIndex = 0;
 
-
-/* LOAD FEATURED AUTHORS */
-
 async function loadFeaturedAuthors(){
-
   const loading = document.getElementById("featuredLoading");
   const empty = document.getElementById("featuredEmpty");
   const content = document.getElementById("featuredContent");
 
-  loading.style.display = "block";
-  empty.style.display = "none";
-  content.style.display = "none";
+  loading.hidden = false;
+  empty.hidden = true;
+  content.hidden = true;
 
   try{
-
-    const {data, error} = await db
+    const {data,error} = await db
       .from("featured_authors")
-      .select("author_id, full_photo_url, short_description, display_order")
-      .eq("is_active", true)
-      .order("display_order", {ascending:true});
+      .select("author_id,full_photo_url,short_description,display_order")
+      .eq("is_active",true)
+      .order("display_order",{ascending:true});
 
     if(error) throw error;
 
     if(!data || data.length === 0){
-
-      loading.style.display = "none";
-      empty.style.display = "block";
+      loading.hidden = true;
+      empty.hidden = false;
       return;
     }
 
     const authorIds = data.map(item => item.author_id);
 
-    const {data: authorsData, error: authorsError} = await db
+    const {data:authorsData,error:authorsError} = await db
       .from("authors")
-      .select("id, name")
-      .in("id", authorIds);
+      .select("id,name")
+      .in("id",authorIds);
 
-    if(authorsError){
-      console.warn("Could not load author names:", authorsError.message);
-    }
+    if(authorsError) throw authorsError;
 
     const authorNames = {};
 
     if(authorsData){
-      authorsData.forEach(author => {
+      authorsData.forEach(author=>{
         authorNames[String(author.id)] = author.name;
       });
     }
 
-    featuredAuthors = data.map(item => ({
+    featuredAuthors = data.map(item=>({
       ...item,
-      displayName: authorNames[String(item.author_id)] || "Featured Author"
+      displayName:
+        authorNames[String(item.author_id)] || "Featured Author"
     }));
 
     currentFeaturedIndex = 0;
 
-    loading.style.display = "none";
-    content.style.display = "block";
+    loading.hidden = true;
+    content.hidden = false;
 
     showFeaturedAuthor();
 
   }catch(error){
-
-    console.error("Featured authors loading error:", error);
-
+    console.error("Featured authors loading error:",error);
     loading.textContent =
       "Featured authors could not be loaded. Please refresh the page.";
   }
 }
 
-
-/* DISPLAY CURRENT AUTHOR */
-
 function showFeaturedAuthor(){
-
   if(!featuredAuthors.length) return;
 
   const author = featuredAuthors[currentFeaturedIndex];
 
   const photo = document.getElementById("featuredPhoto");
-  const name = document.getElementById("featuredName");
-  const description = document.getElementById("featuredDescription");
-  const counter = document.getElementById("featuredCounter");
 
   photo.src = author.full_photo_url;
   photo.alt = author.displayName + " - Featured Author";
 
-  name.textContent = author.displayName;
+  document.getElementById("featuredName").textContent =
+    author.displayName;
 
-  description.textContent =
-    author.short_description || "A featured creative voice of Mighty Productions.";
+  document.getElementById("featuredDescription").textContent =
+    author.short_description ||
+    "A featured creative voice of Mighty Productions.";
 
-  counter.textContent =
+  document.getElementById("featuredCounter").textContent =
     (currentFeaturedIndex + 1) + " / " + featuredAuthors.length;
 }
 
-
-/* NEXT AUTHOR */
-
 function nextFeaturedAuthor(){
-
   if(!featuredAuthors.length) return;
 
-  currentFeaturedIndex++;
-
-  if(currentFeaturedIndex >= featuredAuthors.length){
-    currentFeaturedIndex = 0;
-  }
+  currentFeaturedIndex =
+    (currentFeaturedIndex + 1) % featuredAuthors.length;
 
   showFeaturedAuthor();
 }
 
-
-/* PREVIOUS AUTHOR */
-
 function previousFeaturedAuthor(){
-
   if(!featuredAuthors.length) return;
 
   currentFeaturedIndex--;
@@ -767,21 +717,17 @@ function previousFeaturedAuthor(){
   showFeaturedAuthor();
 }
 
-
-/* CAROUSEL BUTTONS */
-
 document.getElementById("featuredNext")
-  .addEventListener("click", nextFeaturedAuthor);
+  .addEventListener("click",nextFeaturedAuthor);
 
 document.getElementById("featuredPrevious")
-  .addEventListener("click", previousFeaturedAuthor);
-
+  .addEventListener("click",previousFeaturedAuthor);
 
 /* START HOMEPAGE */
 
+loadHomepageBooks();
 loadFeaturedAuthors();
 
 </script>
-
 </body>
 </html>

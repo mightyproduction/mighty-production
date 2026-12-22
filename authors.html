@@ -82,9 +82,7 @@ color:#a47c35;
 letter-spacing:3px;
 }
 
-.heading h2{
-font-size:32px;
-}
+.heading h2{font-size:32px}
 
 .intro{
 text-align:center;
@@ -156,9 +154,7 @@ font:12px Arial;
 border-radius:3px;
 }
 
-.socials a:hover{
-background:#a47c35;
-}
+.socials a:hover{background:#a47c35}
 
 .website{
 display:inline-block;
@@ -193,6 +189,8 @@ text-decoration:none;
 display:inline-block;
 margin-top:12px;
 }
+
+footer a:hover{text-decoration:underline}
 
 @media(max-width:600px){
 header{
@@ -333,7 +331,8 @@ card.appendChild(role);
 
 const bio = document.createElement("p");
 bio.className = "bio";
-bio.textContent = author.bio || "A contributing creative voice at Mighty Productions.";
+bio.textContent = author.bio ||
+"A contributing creative voice at Mighty Productions.";
 card.appendChild(bio);
 
 const socials = document.createElement("div");
@@ -402,6 +401,8 @@ createAuthorCard(author)
 
 loadAuthors();
 </script>
+
+<script src="website-content.js"></script>
 
 </body>
 </html>

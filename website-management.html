@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,7 +11,7 @@ body{background:#f5f5ef;color:#26372f;font-family:Arial,Helvetica,sans-serif;lin
 header{background:#183d2d;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-family:Georgia,serif}
 header p{color:#e5d4a0;font-size:13px}
-main{width:min(1050px,94%);margin:25px auto 50px}
+main{width:min(1100px,94%);margin:25px auto 50px}
 .card{background:white;border:1px solid #e5e2d7;border-radius:9px;padding:22px;margin-bottom:22px;box-shadow:0 2px 8px #00000008}
 h2{font-family:Georgia,serif;color:#214b36;margin-bottom:12px}
 h3{color:#214b36;margin:20px 0 8px}
@@ -26,14 +25,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
 .note{font-size:13px;color:#68746b}
 .status{margin-top:12px;font-weight:bold;overflow-wrap:anywhere}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:20px}
+.page-card{border:1px solid #e2e5dc;background:#fff;border-radius:8px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;min-height:145px;box-shadow:0 2px 6px #00000008}
+.page-card h3{margin:0 0 7px;font-size:18px}
+.page-card p{font-size:13px;color:#68746b;margin-bottom:14px}
+.page-card button{width:100%;margin-top:auto}
+.page-card:hover{border-color:#c49a43;box-shadow:0 3px 10px #00000012}
 .section-editor{border:1px solid #e5e2d7;background:#faf9f4;border-radius:7px;padding:14px;margin-top:12px}
+#editor{display:none}
 #preview{display:none;position:fixed;inset:0;background:#0009;z-index:10;padding:15px;overflow:auto}
 .preview-box{background:white;max-width:800px;margin:25px auto;padding:25px;border-radius:9px;min-height:70vh}
 .preview-box h1,.preview-box h2{font-family:Georgia,serif;color:#214b36}
 .preview-box p{white-space:pre-wrap;margin:12px 0}
 .preview-box img{max-width:100%;max-height:260px;object-fit:contain;margin:12px 0}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:16px}header{align-items:flex-start}}
+.editor-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.editor-heading h2{margin:0}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.grid{grid-template-columns:1fr}.card{padding:16px}header{align-items:flex-start}.editor-heading{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -49,29 +57,50 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </header>
 
 <main>
-  <section class="card">
+  <section class="card" id="pageSelection">
     <h2>Manage Website Pages</h2>
-    <p class="note">Choose a page, edit its public presentation, preview your changes, and save them. These controls are reserved for the Director.</p>
+    <p class="note">Select the page you want to manage. Each page opens its own content editor.</p>
 
-    <label for="pageSelect">Select Website Page</label>
-    <select id="pageSelect">
-      <option value="home">Homepage</option>
-      <option value="about">About</option>
-      <option value="authors">Authors</option>
-      <option value="storybooks">Storybooks</option>
-      <option value="contact">Contact</option>
-      <option value="officials">Officials' Portal</option>
-      <option value="reader">Online Reader</option>
-    </select>
-    <div class="actions">
-      <button type="button" class="secondary" id="loadButton">Load Selected Page</button>
+    <div class="grid">
+      <div class="page-card">
+        <div><h3>Homepage</h3><p>Main landing page, announcements and introductions.</p></div>
+        <button type="button" onclick="openPage('home')">Edit Homepage</button>
+      </div>
+      <div class="page-card">
+        <div><h3>About</h3><p>Organisation information and presentation.</p></div>
+        <button type="button" onclick="openPage('about')">Edit About</button>
+      </div>
+      <div class="page-card">
+        <div><h3>Authors</h3><p>Author page headings and introductory content.</p></div>
+        <button type="button" onclick="openPage('authors')">Edit Authors</button>
+      </div>
+      <div class="page-card">
+        <div><h3>Storybooks</h3><p>Storybooks page headings and presentation.</p></div>
+        <button type="button" onclick="openPage('storybooks')">Edit Storybooks</button>
+      </div>
+      <div class="page-card">
+        <div><h3>Contact</h3><p>Contact page headings and public information.</p></div>
+        <button type="button" onclick="openPage('contact')">Edit Contact</button>
+      </div>
+      <div class="page-card">
+        <div><h3>Officials' Portal</h3><p>Portal page headings and introductory content.</p></div>
+        <button type="button" onclick="openPage('officials')">Edit Officials</button>
+      </div>
+      <div class="page-card">
+        <div><h3>Online Reader</h3><p>Reader page headings and presentation.</p></div>
+        <button type="button" onclick="openPage('reader')">Edit Online Reader</button>
+      </div>
     </div>
-    <p id="loadStatus" class="status" aria-live="polite"></p>
+    <p id="selectionStatus" class="status" aria-live="polite"></p>
   </section>
 
-  <section class="card">
-    <h2>Page Content</h2>
-    <p class="note">Edit the headings and introductory content shown on the selected page. Leave a field empty if you do not want to add content to it.</p>
+  <section class="card" id="editor">
+    <div class="editor-heading">
+      <h2 id="editorTitle">Page Content</h2>
+      <button type="button" class="secondary" onclick="backToPages()">Back to Pages</button>
+    </div>
+    <p class="note" id="editorDescription">Edit the public presentation of this page, preview your changes, and save them.</p>
+    <p id="loadStatus" class="status" aria-live="polite"></p>
 
     <label for="pageTitle">Main Heading</label>
     <input id="pageTitle" type="text" maxlength="180" placeholder="Main page heading">
@@ -133,10 +162,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <label for="section4Image">Section Image URL (optional)</label>
       <input id="section4Image" type="url" placeholder="https://example.com/image.jpg">
     </div>
-  </section>
 
-  <section class="card">
-    <h2>Page Display Settings</h2>
+    <h3>Page Display Settings</h3>
     <label for="footerText">Page Footer Text (optional)</label>
     <textarea id="footerText" rows="3" placeholder="Optional additional footer text for this page"></textarea>
 
@@ -149,7 +176,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button type="button" class="secondary" id="clearButton">Clear Editor</button>
     </div>
     <p id="saveStatus" class="status" aria-live="polite"></p>
-    <p class="note">Saving stores the edited content in Supabase. The public pages will need to be connected to these saved fields before visitors can see the changes.</p>
+    <p class="note">Saving stores the edited content in Supabase. Public pages display saved fields when their page scripts load and apply the website content.</p>
   </section>
 </main>
 
@@ -162,18 +189,27 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="previewContent"></div>
   </div>
 </div>
-
 <script>
 "use strict";
 
-const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
-const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let currentUser = null;
-let currentPage = "home";
+let currentUser=null;
+let currentPage="home";
 
-const fieldIds = [
+const pageNames={
+  home:"Homepage",
+  about:"About",
+  authors:"Authors",
+  storybooks:"Storybooks",
+  contact:"Contact",
+  officials:"Officials' Portal",
+  reader:"Online Reader"
+};
+
+const fieldIds=[
   "pageTitle","pageSubtitle","announcement","intro",
   "bannerImage","bannerAlt",
   "section1Title","section1Body","section1Image",
@@ -185,6 +221,7 @@ const fieldIds = [
 
 function setStatus(id,message,isError=false){
   const element=document.getElementById(id);
+  if(!element)return;
   element.textContent=message;
   element.style.color=isError?"#a83d35":"#176333";
 }
@@ -202,8 +239,30 @@ function clearEditor(){
   setStatus("saveStatus","");
 }
 
+function openPage(page){
+  if(!pageNames[page])return;
+
+  currentPage=page;
+  document.getElementById("pageSelection").style.display="none";
+  document.getElementById("editor").style.display="block";
+  document.getElementById("editorTitle").textContent="Edit "+pageNames[page];
+  document.getElementById("editorDescription").textContent=
+    "You are editing the "+pageNames[page]+". Make your changes, preview them, and save.";
+
+  document.getElementById("editor").scrollIntoView({behavior:"smooth"});
+  loadPage();
+}
+
+function backToPages(){
+  document.getElementById("editor").style.display="none";
+  document.getElementById("pageSelection").style.display="block";
+  setStatus("selectionStatus","Choose another website page to manage.");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
 function collectContent(){
   const sections=[];
+
   for(let i=1;i<=4;i++){
     const title=value("section"+i+"Title");
     const body=value("section"+i+"Body");
@@ -246,24 +305,27 @@ function displayContent(content){
 }
 
 async function loadPage(){
-  const page=document.getElementById("pageSelect").value;
-  currentPage=page;
-  setStatus("loadStatus","Loading "+page+" page...");
+  setStatus("loadStatus","Loading "+pageNames[currentPage]+"...");
+  clearEditor();
 
   try{
-    const {data,error}=await db
-      .from("website_content")
+    const {data,error}=await db.from("website_content")
       .select("page_key,content")
-      .eq("page_key",page)
+      .eq("page_key",currentPage)
       .maybeSingle();
 
-    if(error) throw error;
+    if(error)throw error;
 
-    clearEditor();
     displayContent(data?.content||{});
-    setStatus("loadStatus",data?"Loaded saved content for "+page+".":"No saved content yet. You can create it by editing and saving.");
+
+    setStatus(
+      "loadStatus",
+      data
+        ?"Loaded saved content for "+pageNames[currentPage]+"."
+        :"No saved content yet. You can create it by editing and saving."
+    );
   }catch(error){
-    console.error(error);
+    console.error("Page loading error:",error);
     setStatus("loadStatus","Could not load this page: "+error.message,true);
   }
 }
@@ -272,25 +334,26 @@ async function savePage(){
   const saveButton=document.getElementById("saveButton");
   saveButton.disabled=true;
   saveButton.textContent="Saving...";
-  setStatus("saveStatus","Saving page content...");
+  setStatus("saveStatus","Saving "+pageNames[currentPage]+"...");
 
   try{
     const content=collectContent();
 
-    const {error}=await db
-      .from("website_content")
-      .upsert({
-        page_key:currentPage,
-        content,
-        updated_by:currentUser.id,
-        updated_at:new Date().toISOString()
-      },{onConflict:"page_key"});
+    const {error}=await db.from("website_content").upsert({
+      page_key:currentPage,
+      content,
+      updated_by:currentUser.id,
+      updated_at:new Date().toISOString()
+    },{onConflict:"page_key"});
 
-    if(error) throw error;
+    if(error)throw error;
 
-    setStatus("saveStatus","Saved successfully. Your changes are stored for the "+currentPage+" page.");
+    setStatus(
+      "saveStatus",
+      pageNames[currentPage]+" content saved successfully."
+    );
   }catch(error){
-    console.error(error);
+    console.error("Page saving error:",error);
     setStatus("saveStatus","Could not save: "+error.message,true);
   }finally{
     saveButton.disabled=false;
@@ -298,18 +361,21 @@ async function savePage(){
   }
 }
 
+/* PAGE PREVIEW */
 function addPreviewText(parent,tag,text){
-  if(!text) return;
+  if(!text)return;
   const element=document.createElement(tag);
   element.textContent=text;
   parent.appendChild(element);
 }
 
 function addPreviewImage(parent,url,alt){
-  if(!url) return;
+  if(!url)return;
+
   try{
     const parsed=new URL(url);
-    if(!["http:","https:"].includes(parsed.protocol)) return;
+    if(!["http:","https:"].includes(parsed.protocol))return;
+
     const img=document.createElement("img");
     img.src=parsed.href;
     img.alt=alt||"Page image";
@@ -321,6 +387,7 @@ function addPreviewImage(parent,url,alt){
 function previewChanges(){
   const content=collectContent();
   const target=document.getElementById("previewContent");
+
   target.replaceChildren();
 
   addPreviewText(target,"h1",content.page_title);
@@ -336,6 +403,7 @@ function previewChanges(){
   });
 
   addPreviewText(target,"p",content.footer_text);
+
   if(!target.children.length){
     addPreviewText(target,"p","No content has been entered yet.");
   }
@@ -347,23 +415,30 @@ function closePreview(){
   document.getElementById("preview").style.display="none";
 }
 
+/* DASHBOARD NAVIGATION */
 function goDashboard(){
   window.location.href="director-dashboard.html";
 }
 
 async function logout(){
   const {error}=await db.auth.signOut();
+
   if(error){
     alert("Could not log out: "+error.message);
     return;
   }
+
   window.location.href="officials.html";
 }
 
+/* DIRECTOR-ONLY ACCESS */
 async function start(){
   try{
+    setStatus("selectionStatus","Verifying Director access...");
+
     const {data:{session},error:sessionError}=await db.auth.getSession();
-    if(sessionError) throw sessionError;
+
+    if(sessionError)throw sessionError;
 
     if(!session){
       window.location.href="director.html";
@@ -372,13 +447,12 @@ async function start(){
 
     currentUser=session.user;
 
-    const {data:profile,error:profileError}=await db
-      .from("profiles")
+    const {data:profile,error:profileError}=await db.from("profiles")
       .select("role")
       .eq("id",currentUser.id)
       .single();
 
-    if(profileError) throw profileError;
+    if(profileError)throw profileError;
 
     if(!profile||String(profile.role).trim().toLowerCase()!=="director"){
       alert("Access denied. Director privileges are required.");
@@ -387,18 +461,22 @@ async function start(){
       return;
     }
 
-    await loadPage();
+    setStatus("selectionStatus","Select the website page you want to manage.");
   }catch(error){
     console.error("Website editor startup error:",error);
-    setStatus("loadStatus","Could not open Website Management: "+error.message,true);
+    setStatus("selectionStatus","Could not open Website Management: "+error.message,true);
   }
 }
 
-document.getElementById("loadButton").addEventListener("click",loadPage);
-document.getElementById("pageSelect").addEventListener("change",loadPage);
-document.getElementById("saveButton").addEventListener("click",savePage);
-document.getElementById("previewButton").addEventListener("click",previewChanges);
-document.getElementById("clearButton").addEventListener("click",clearEditor);
+/* BUTTON CONNECTIONS */
+document.getElementById("saveButton")
+  .addEventListener("click",savePage);
+
+document.getElementById("previewButton")
+  .addEventListener("click",previewChanges);
+
+document.getElementById("clearButton")
+  .addEventListener("click",clearEditor);
 
 start();
 </script>

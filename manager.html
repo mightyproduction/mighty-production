@@ -3,140 +3,250 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Manager Login | Mighty Productions</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box}
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+}
+
 body{
-margin:0;min-height:100vh;display:flex;
-align-items:center;justify-content:center;
-padding:20px;background:#172b27;
-font-family:Arial,sans-serif
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+background:#172b27;
+font-family:Arial,sans-serif;
 }
+
 .login-box{
-width:100%;max-width:420px;background:white;
-padding:30px 24px;border-radius:12px;text-align:center
+width:100%;
+max-width:420px;
+background:white;
+padding:35px 25px;
+border-radius:12px;
+text-align:center;
+box-shadow:0 8px 30px #0003;
 }
-h1{color:#172b27}
-.gold{color:#b38b35}
-input,button{
-width:100%;padding:14px;margin:10px 0;
-border-radius:6px;font-size:16px;box-sizing:border-box
+
+h1{
+color:#172b27;
+margin-bottom:8px;
 }
-input{border:1px solid #ccc}
+
+.gold{
+color:#b38b35;
+}
+
+p{
+color:#666;
+margin-bottom:25px;
+line-height:1.5;
+}
+
+input{
+width:100%;
+padding:14px;
+margin:10px 0;
+border:1px solid #ccc;
+border-radius:6px;
+font-size:16px;
+}
+
+input:focus{
+outline:2px solid #b38b35;
+border-color:#b38b35;
+}
+
 button{
-background:#b38b35;color:white;border:0;
-font-weight:bold;cursor:pointer
+width:100%;
+padding:14px;
+margin-top:15px;
+background:#b38b35;
+color:white;
+border:0;
+border-radius:6px;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
 }
-button:disabled{opacity:.6}
+
+button:hover{
+background:#967128;
+}
+
+button:disabled{
+opacity:.6;
+cursor:not-allowed;
+}
+
 #message{
-margin-top:18px;padding:12px;
-background:#f3f3f3;border-radius:6px;
-text-align:left;white-space:pre-wrap;
-overflow-wrap:anywhere;font-size:14px
+margin-top:18px;
+font-size:14px;
+overflow-wrap:anywhere;
+line-height:1.5;
 }
-a{display:block;margin-top:20px;color:#b38b35}
+
+a{
+display:block;
+margin-top:18px;
+color:#b38b35;
+text-decoration:none;
+}
+
+a:hover{
+text-decoration:underline;
+}
 </style>
 </head>
+
 <body>
 
 <div class="login-box">
+
 <h1>Mighty <span class="gold">Productions</span></h1>
+
 <p>Manager's Management Portal</p>
 
 <form id="loginForm">
-<input type="email" id="email"
-placeholder="Manager's email address" required>
 
-<input type="password" id="password"
-placeholder="Password" required>
+<input
+type="email"
+id="email"
+placeholder="Manager's email address"
+autocomplete="username"
+required
+>
 
-<button type="submit" id="loginButton">Sign In</button>
+<input
+type="password"
+id="password"
+placeholder="Password"
+autocomplete="current-password"
+required
+>
+
+<button type="submit" id="loginButton">
+Sign In
+</button>
+
 </form>
 
-<div id="message">Ready. Enter your login details.</div>
+<div id="message" role="status" aria-live="polite"></div>
+
+<a href="officials.html">← Back to Officials' Portal</a>
+
 <a href="index.html">Return to Website</a>
+
 </div>
 
 <script>
-const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
-const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-const message=document.getElementById("message");
-const form=document.getElementById("loginForm");
-const button=document.getElementById("loginButton");
+const SUPABASE_URL =
+"https://alqysyohqwpdfdpgacmc.supabase.co";
 
-function report(text,color="#172b27"){
-message.style.color=color;
-message.textContent=text;
-}
+const SUPABASE_KEY =
+"sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-report("Checking Supabase library...");
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
 
-if(!window.supabase){
-report("ERROR: Supabase library did not load. Refresh this page.","red");
-}else{
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-report("Supabase library loaded. Ready to sign in.","green");
+const form = document.getElementById("loginForm");
 
-form.addEventListener("submit",async function(event){
+const message = document.getElementById("message");
+
+const button = document.getElementById("loginButton");
+
+form.addEventListener("submit", async function(event){
+
 event.preventDefault();
 
-button.disabled=true;
-report("STEP 1: Sign In button clicked.\nSTEP 2: Sending login request...");
+button.disabled = true;
+
+message.style.color = "#666";
+message.textContent = "Signing in...";
 
 try{
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
 
-const {data,error}=await db.auth.signInWithPassword({
-email:email,
-password:password
+const email =
+document.getElementById("email").value.trim();
+
+const password =
+document.getElementById("password").value;
+
+const {data,error} = await db.auth.signInWithPassword({
+email,
+password
 });
 
 if(error){
-report("LOGIN FAILED:\n"+error.message,"red");
-button.disabled=false;
-return;
+throw error;
 }
 
-report("STEP 3: Credentials accepted.\nChecking Manager profile...","green");
-
-const {data:profile,error:profileError}=await db
+const {data:profile,error:profileError} = await db
 .from("profiles")
 .select("full_name,role")
 .eq("id",data.user.id)
 .maybeSingle();
 
 if(profileError){
-report("PROFILE CHECK FAILED:\n"+profileError.message,"red");
-button.disabled=false;
-return;
+
+throw new Error(
+"Unable to verify your account: " +
+profileError.message
+);
+
 }
 
 if(!profile){
-report("LOGIN SUCCESSFUL, BUT NO PROFILE WAS FOUND.","red");
-button.disabled=false;
-return;
+
+throw new Error(
+"No management profile was found for this account."
+);
+
 }
 
-if((profile.role||"").trim().toLowerCase()!=="manager"){
-report("LOGIN SUCCESSFUL, BUT THIS ACCOUNT IS NOT A MANAGER.\nRole found: "+profile.role,"red");
-button.disabled=false;
-return;
+const role =
+(profile.role || "").trim().toLowerCase();
+
+if(role !== "manager"){
+
+throw new Error(
+"Access denied. This portal is reserved for Managers."
+);
+
 }
 
-report("STEP 4: Manager verified.\nSTEP 5: Opening dashboard...","green");
+message.style.color = "green";
 
-window.location.assign("manager-dashboard.html");
+message.textContent =
+"Manager access confirmed. Opening dashboard...";
+
+window.location.href = "manager-dashboard.html";
 
 }catch(error){
-report("UNEXPECTED ERROR:\n"+error.message,"red");
-button.disabled=false;
+
+message.style.color = "red";
+
+message.textContent =
+error.message || "An unexpected error occurred.";
+
+await db.auth.signOut();
+
+button.disabled = false;
+
 }
+
 });
-}
+
 </script>
 
 </body>

@@ -179,7 +179,6 @@ footer{
 footer strong{color:#e9ce91}
 footer a{color:#e9ce91;text-decoration:none}
 footer a:hover{text-decoration:underline}
-
 .featured-authors-section{
   background:#eee9dd;
   padding-top:70px;
@@ -294,7 +293,7 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <div class="portal">
-  <a href="director.html">OFFICIALS' PORTAL — DIRECTOR &amp; MANAGER</a>
+  <a href="officials.html">OFFICIALS' PORTAL — DIRECTOR &amp; MANAGER</a>
 </div>
 
 <main>
@@ -308,7 +307,6 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- FEATURED AUTHORS -->
-
 <section class="featured-authors-section" id="featured-authors">
   <div class="section-title">
     <small>OUR FEATURED WRITERS</small>
@@ -344,8 +342,10 @@ footer a:hover{text-decoration:underline}
                 id="featuredPrevious" aria-label="Previous featured author">
           &#8592;
         </button>
+
         <span class="featured-counter" id="featuredCounter"
               aria-live="polite">1 / 1</span>
+
         <button type="button" class="featured-arrow"
                 id="featuredNext" aria-label="Next featured author">
           &#8594;
@@ -355,8 +355,7 @@ footer a:hover{text-decoration:underline}
   </div>
 </section>
 
-<!-- DYNAMIC STORYBOOKS -->
-
+<!-- DYNAMIC PUBLISHED STORYBOOKS -->
 <section id="books">
   <div class="section-title">
     <small>OUR COLLECTION</small>
@@ -380,17 +379,18 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- ABOUT -->
-
 <section class="about" id="about">
   <div class="section-title">
     <small>OUR STORY</small>
     <h2>About Mighty Productions</h2>
   </div>
+
   <div class="about-content">
     <p>
       Mighty Productions is a creative platform dedicated to bringing
       meaningful, emotional and inspiring stories to readers.
     </p>
+
     <p>
       Every story has a voice. Every character has a journey.
       Every page has the power to make someone feel something.
@@ -399,7 +399,6 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- DYNAMIC AUTHORS -->
-
 <section id="authors">
   <div class="section-title">
     <small>OUR WRITERS</small>
@@ -422,16 +421,17 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- CONTACT -->
-
 <section class="contact" id="contact">
   <div class="section-title">
     <small>GET IN TOUCH</small>
     <h2>Connect With Us</h2>
   </div>
+
   <p>
     Follow Mighty Productions and stay connected with our stories,
     books and updates.
   </p>
+
   <p><strong>Mighty Productions</strong></p>
   <p><em>Where stories find a voice.</em></p>
 </section>
@@ -442,7 +442,7 @@ footer a:hover{text-decoration:underline}
   <p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
   <p>Where stories find a voice.</p>
   <p style="margin-top:15px;">
-    <a href="director.html">Officials' Portal</a>
+    <a href="officials.html">Officials' Portal</a>
   </p>
 </footer>
 
@@ -463,8 +463,11 @@ const db = window.supabase.createClient(
 
 function makeText(tag, className, value){
   const element = document.createElement(tag);
+
   if(className) element.className = className;
+
   element.textContent = value || "";
+
   return element;
 }
 
@@ -522,25 +525,31 @@ async function loadBooks(){
       card.appendChild(cover);
       card.appendChild(makeText("div","status","PUBLISHED"));
       card.appendChild(makeText("h3","",book.title));
-      card.appendChild(makeText("p","", "By " + (book.author_name || "Mighty Productions")));
+
+      card.appendChild(
+        makeText("p","", "By " + (book.author_name || "Mighty Productions"))
+      );
 
       if(book.synopsis){
         card.appendChild(makeText("p","",book.synopsis));
       }
 
-      card.appendChild(makeText("p","","Published by Mighty Productions"));
+      card.appendChild(
+        makeText("p","","Published by Mighty Productions")
+      );
 
       const link = document.createElement("a");
       link.className = "btn";
       link.href = "read.html?id=" + encodeURIComponent(book.id);
       link.textContent = "Read Book";
-      card.appendChild(link);
 
+      card.appendChild(link);
       container.appendChild(card);
     }
 
   }catch(error){
     console.error("Books loading error:",error);
+
     loading.textContent =
       "Published books could not be loaded. Please refresh the page.";
   }
@@ -592,15 +601,19 @@ async function loadAuthors(){
         }
 
         image.alt = author.name + " photograph";
+
         image.onerror = function(){
           image.remove();
         };
+
         card.appendChild(image);
       }else{
         card.appendChild(makeText("div","author-icon","✍"));
       }
 
-      card.appendChild(makeText("h3","",author.name || "Author"));
+      card.appendChild(
+        makeText("h3","",author.name || "Author")
+      );
 
       if(author.bio){
         card.appendChild(makeText("p","",author.bio));
@@ -613,6 +626,7 @@ async function loadAuthors(){
 
   }catch(error){
     console.error("Authors loading error:",error);
+
     loading.textContent =
       "Author profiles could not be loaded. Please refresh the page.";
   }
@@ -675,6 +689,7 @@ async function loadFeaturedAuthors(){
 
   }catch(error){
     console.error("Featured authors loading error:",error);
+
     loading.textContent =
       "Featured authors could not be loaded. Please refresh the page.";
   }
@@ -694,6 +709,7 @@ function showFeaturedAuthor(){
   photo.alt = author.displayName + " - Featured Author";
 
   name.textContent = author.displayName;
+
   description.textContent =
     author.short_description ||
     "A featured creative voice of Mighty Productions.";
@@ -737,8 +753,9 @@ document.getElementById("featuredPrevious")
 loadBooks();
 loadAuthors();
 loadFeaturedAuthors();
-
 </script>
+
+<script src="website-content.js"></script>
 
 </body>
 </html>

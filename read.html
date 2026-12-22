@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,181 +7,235 @@
 <title>Book Reader | Mighty Productions</title>
 
 <style>
-*{
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-}
+*{box-sizing:border-box;margin:0;padding:0}
 
 body{
-  background:#f8f1df;
-  color:#292820;
-  font-family:Georgia,"Times New Roman",serif;
+background:#f8f1df;
+color:#292820;
+font-family:Georgia,"Times New Roman",serif;
 }
 
-[hidden]{
-  display:none !important;
-}
+[hidden]{display:none!important}
 
 header{
-  background:#173c35;
-  color:white;
-  padding:16px 5%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12px;
-  border-bottom:4px solid #c8ad72;
+background:#173c35;
+color:white;
+padding:16px 5%;
+display:flex;
+align-items:center;
+justify-content:space-between;
+flex-wrap:wrap;
+gap:12px;
+border-bottom:4px solid #c8ad72;
 }
 
 .logo{
-  color:#e4c17b;
-  font-size:21px;
-  font-weight:bold;
+color:#e4c17b;
+font-size:21px;
+font-weight:bold;
+}
+
+header nav{
+display:flex;
+gap:18px;
+flex-wrap:wrap;
 }
 
 header a{
-  color:white;
-  text-decoration:none;
-  font:16px Arial,sans-serif;
+color:white;
+text-decoration:none;
+font:14px Arial,sans-serif;
 }
 
+header a:hover{color:#e4c17b}
+
 .book-info{
-  background:#243c33;
-  color:white;
-  text-align:center;
-  padding:24px 15px;
+background:#243c33;
+color:white;
+text-align:center;
+padding:24px 15px;
 }
 
 .book-info h1{
-  color:#f1d69d;
-  font-size:34px;
+color:#f1d69d;
+font-size:34px;
 }
 
 .book-info p{
-  margin-top:8px;
-  font-size:19px;
+margin-top:8px;
+font-size:18px;
 }
 
 .controls{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:10px;
-  padding:14px;
-  background:#e8dcc1;
-  border-bottom:2px solid #c8ad72;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-wrap:wrap;
+gap:10px;
+padding:14px;
+background:#e8dcc1;
+border-bottom:2px solid #c8ad72;
 }
 
-button{
-  background:#173c35;
-  color:white;
-  border:none;
-  border-radius:8px;
-  padding:12px 16px;
-  font-size:17px;
-  cursor:pointer;
+button,select{
+background:#173c35;
+color:white;
+border:none;
+border-radius:6px;
+padding:11px 15px;
+font-size:15px;
+cursor:pointer;
 }
 
-button:active{
-  background:#376557;
-}
+button:hover{background:#376557}
+button:disabled{opacity:.45;cursor:not-allowed}
 
 #sizeLabel{
-  font-size:17px;
-  font-weight:bold;
+font-size:15px;
+font-weight:bold;
+min-width:75px;
+text-align:center;
 }
 
 #status{
-  padding:25px;
-  text-align:center;
-  font-size:20px;
+padding:25px;
+text-align:center;
+font-size:18px;
+line-height:1.7;
 }
 
 #pages{
-  max-width:1000px;
-  margin:18px auto;
-  padding:0 8px;
+max-width:1000px;
+margin:18px auto;
+padding:0 8px;
 }
 
 .page{
-  background:white;
-  margin:0 auto 20px;
-  box-shadow:0 3px 12px #0002;
-  border-radius:5px;
-  overflow:hidden;
-  min-height:150px;
+background:white;
+margin:0 auto 20px;
+box-shadow:0 3px 12px #0002;
+border-radius:5px;
+overflow:hidden;
+min-height:150px;
 }
 
 .page-view{
-  width:100%;
-  overflow-x:auto;
+width:100%;
+overflow-x:auto;
 }
 
 canvas{
-  display:block;
-  max-width:none;
+display:block;
+max-width:none;
 }
 
 .page-number{
-  text-align:center;
-  padding:10px;
-  font:15px Arial,sans-serif;
-  color:#665638;
-  background:#fffaf0;
+text-align:center;
+padding:10px;
+font:14px Arial,sans-serif;
+color:#665638;
+background:#fffaf0;
 }
 
 #chapters{
-  max-width:850px;
-  margin:20px auto;
-  padding:22px;
-  background:#fffaf0;
-  border-radius:12px;
-  box-shadow:0 2px 10px #0001;
+max-width:850px;
+margin:20px auto;
+padding:25px;
+background:#fffaf0;
+border-radius:8px;
+box-shadow:0 2px 10px #0001;
 }
 
 .chapter{
-  margin-bottom:40px;
+margin-bottom:45px;
+padding-bottom:30px;
+border-bottom:1px solid #e4dccb;
+scroll-margin-top:20px;
+}
+
+.chapter:last-child{
+border-bottom:none;
 }
 
 .chapter h2{
-  text-align:center;
-  margin-bottom:22px;
-  color:#96702f;
-  font-size:28px;
+text-align:center;
+margin-bottom:25px;
+color:#96702f;
+font-size:27px;
 }
 
 .content{
-  white-space:pre-wrap;
-  line-height:1.8;
-  font-size:22px;
-  overflow-wrap:anywhere;
-  color:#292820;
+white-space:pre-wrap;
+line-height:1.9;
+font-family:Georgia,"Times New Roman",serif;
+font-size:21px;
+overflow-wrap:anywhere;
+color:#292820;
+}
+
+.chapter-navigation{
+max-width:850px;
+margin:20px auto;
+padding:15px;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-wrap:wrap;
+gap:12px;
+background:#e8dcc1;
+border-radius:7px;
+}
+
+.chapter-navigation select{
+max-width:100%;
+min-width:180px;
+}
+
+.chapter-navigation button{
+padding:11px 17px;
+}
+
+#chapterPosition{
+font:13px Arial,sans-serif;
+color:#4d432f;
 }
 
 footer{
-  background:#173c35;
-  color:#e4c17b;
-  text-align:center;
-  padding:20px;
-  font:14px Arial,sans-serif;
+background:#173c35;
+color:#e4c17b;
+text-align:center;
+padding:20px;
+font:14px Arial,sans-serif;
+margin-top:30px;
 }
 
+footer a{
+color:#e4c17b;
+text-decoration:none;
+}
+
+footer a:hover{text-decoration:underline}
+
 @media(max-width:600px){
-  .book-info h1{
-    font-size:29px;
-  }
+.book-info h1{font-size:28px}
 
-  #chapters{
-    margin:12px 8px;
-    padding:18px;
-  }
+#chapters{
+margin:12px 8px;
+padding:18px;
+}
 
-  button{
-    padding:10px 14px;
-  }
+.content{
+font-size:19px;
+line-height:1.85;
+}
+
+button{
+padding:10px 13px;
+}
+
+.chapter-navigation{
+margin:12px 8px;
+}
 }
 </style>
 </head>
@@ -188,29 +243,45 @@ footer{
 <body>
 
 <header>
-  <div class="logo">MIGHTY PRODUCTIONS</div>
-  <a href="storybooks.html">← Storybooks</a>
+<div class="logo">MIGHTY PRODUCTIONS</div>
+
+<nav>
+<a href="storybooks.html">← Storybooks</a>
+<a href="index.html">Home</a>
+<a href="officials.html">Officials' Portal</a>
+</nav>
 </header>
 
 <section class="book-info">
-  <h1 id="title">Loading book...</h1>
-  <p id="author"></p>
+<h1 id="title">Loading book...</h1>
+<p id="author"></p>
 </section>
 
 <div class="controls">
-  <button id="smaller">A−</button>
-  <span id="sizeLabel">Reading size</span>
-  <button id="larger">A+</button>
-  <button id="reset">Reset</button>
+<button id="smaller" type="button">A−</button>
+<span id="sizeLabel">21px</span>
+<button id="larger" type="button">A+</button>
+<button id="reset" type="button">Reset</button>
 </div>
 
 <div id="status">Opening your book...</div>
 
+<div id="chapterNavigation" class="chapter-navigation" hidden>
+<button id="previousChapter" type="button">Previous Chapter</button>
+<select id="chapterSelect" aria-label="Choose chapter"></select>
+<span id="chapterPosition"></span>
+<button id="nextChapter" type="button">Next Chapter</button>
+</div>
+
 <main id="pages"></main>
+
 <main id="chapters" hidden></main>
 
 <footer>
-  Mighty Productions — Where stories find a voice.
+<p>Mighty Productions — Where stories find a voice.</p>
+<p style="margin-top:8px">
+<a href="storybooks.html">Return to Storybooks</a>
+</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -223,235 +294,427 @@ import * as pdfjs from
 pdfjs.GlobalWorkerOptions.workerSrc =
 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 
+/* SUPABASE CONNECTION */
+
 const db = window.supabase.createClient(
-  "https://alqysyohqwpdfdpgacmc.supabase.co",
-  "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q"
+"https://alqysyohqwpdfdpgacmc.supabase.co",
+"sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q"
 );
 
-const id = new URLSearchParams(
-  location.search
-).get("id");
+/* PAGE ELEMENTS */
+
+const id = new URLSearchParams(location.search).get("id");
 
 const status = document.getElementById("status");
 const pages = document.getElementById("pages");
 const chapters = document.getElementById("chapters");
 
+const chapterNavigation =
+document.getElementById("chapterNavigation");
+
+const chapterSelect =
+document.getElementById("chapterSelect");
+
+const chapterPosition =
+document.getElementById("chapterPosition");
+
+const previousChapter =
+document.getElementById("previousChapter");
+
+const nextChapter =
+document.getElementById("nextChapter");
+
+/* READER SETTINGS */
+
 let pdf = null;
 let observer = null;
+
 let zoom = 1.5;
-let fontSize = 22;
+let fontSize = 21;
+
 let resizeTimer;
+let chapterElements = [];
+
+/* FONT SIZE AND PDF ZOOM */
 
 function updateSize(){
-  document.querySelectorAll(".content").forEach(el=>{
-    el.style.fontSize = fontSize + "px";
-  });
 
-  if(pdf){
-    document.querySelectorAll(".page-view canvas")
-      .forEach(canvas=>{
-        const view = canvas.parentElement;
-        canvas.style.width =
-          Math.floor(view.clientWidth * zoom) + "px";
-        canvas.style.height = "auto";
-      });
+document.querySelectorAll(".content").forEach(element=>{
+element.style.fontSize = fontSize + "px";
+});
 
-    document.getElementById("sizeLabel").textContent =
-      Math.round(zoom * 100) + "%";
-  }else{
-    document.getElementById("sizeLabel").textContent =
-      fontSize + "px";
-  }
+if(pdf){
+
+document.querySelectorAll(".page-view canvas").forEach(canvas=>{
+
+const view = canvas.parentElement;
+
+canvas.style.width =
+Math.floor(view.clientWidth * zoom) + "px";
+
+canvas.style.height = "auto";
+
+});
+
+document.getElementById("sizeLabel").textContent =
+Math.round(zoom * 100) + "%";
+
+}else{
+
+document.getElementById("sizeLabel").textContent =
+fontSize + "px";
+
+}
+
 }
 
 document.getElementById("larger").onclick = ()=>{
-  zoom = Math.min(3, zoom + 0.25);
-  fontSize = Math.min(42, fontSize + 2);
-  updateSize();
+
+zoom = Math.min(2.5,zoom + 0.15);
+fontSize = Math.min(38,fontSize + 2);
+
+updateSize();
+
 };
 
 document.getElementById("smaller").onclick = ()=>{
-  zoom = Math.max(1, zoom - 0.25);
-  fontSize = Math.max(16, fontSize - 2);
-  updateSize();
+
+zoom = Math.max(0.85,zoom - 0.15);
+fontSize = Math.max(15,fontSize - 2);
+
+updateSize();
+
 };
 
 document.getElementById("reset").onclick = ()=>{
-  zoom = 1.5;
-  fontSize = 22;
-  updateSize();
+
+zoom = 1.5;
+fontSize = 21;
+
+updateSize();
+
 };
 
-async function renderPage(element){
-  if(element.dataset.started) return;
+/* CHAPTER NAVIGATION */
 
-  element.dataset.started = "true";
+function updateChapterNavigation(){
 
-  try{
-    const number = Number(element.dataset.number);
-    const page = await pdf.getPage(number);
+const total = chapterElements.length;
 
-    const view = element.querySelector(".page-view");
-    const original = page.getViewport({scale:1});
-    const width = view.clientWidth || pages.clientWidth;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+if(!total) return;
 
-    const viewport = page.getViewport({
-      scale:(width * 3 / original.width) * ratio
-    });
+const selected = Number(chapterSelect.value);
+const index = Number.isInteger(selected) ? selected : 0;
 
-    const canvas = document.createElement("canvas");
+chapterPosition.textContent =
+"Chapter " + (index + 1) + " of " + total;
 
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
+previousChapter.disabled = index <= 0;
+nextChapter.disabled = index >= total - 1;
 
-    canvas.style.width =
-      Math.floor(width * zoom) + "px";
-
-    canvas.style.height = "auto";
-
-    await page.render({
-      canvasContext:canvas.getContext("2d"),
-      viewport
-    }).promise;
-
-    view.appendChild(canvas);
-    page.cleanup();
-
-  }catch(error){
-    console.error(error);
-    element.querySelector(".page-view").textContent =
-      "Unable to display this page.";
-  }
 }
 
-async function openPDF(path){
-  const {data,error} = await db.storage
-    .from("manuscripts")
-    .createSignedUrl(path,7200);
+function goToChapter(index){
 
-  if(error || !data?.signedUrl){
-    throw new Error("Cannot access manuscript.");
-  }
+if(index < 0 || index >= chapterElements.length) return;
 
-  pdf = await pdfjs.getDocument({
-    url:data.signedUrl,
-    isEvalSupported:false
-  }).promise;
+chapterSelect.value = String(index);
 
-  status.hidden = true;
+chapterElements[index].scrollIntoView({
+behavior:"smooth",
+block:"start"
+});
 
-  observer = new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        observer.unobserve(entry.target);
-        renderPage(entry.target);
-      }
-    });
-  },{
-    rootMargin:"600px"
-  });
+updateChapterNavigation();
 
-  for(let i=1;i<=pdf.numPages;i++){
-    const page = document.createElement("section");
-    page.className = "page";
-    page.dataset.number = i;
-
-    const view = document.createElement("div");
-    view.className = "page-view";
-
-    const label = document.createElement("div");
-    label.className = "page-number";
-    label.textContent = "Page " + i + " of " + pdf.numPages;
-
-    page.append(view,label);
-    pages.appendChild(page);
-
-    observer.observe(page);
-  }
-
-  updateSize();
 }
+
+previousChapter.addEventListener("click",()=>{
+
+goToChapter(Number(chapterSelect.value) - 1);
+
+});
+
+nextChapter.addEventListener("click",()=>{
+
+goToChapter(Number(chapterSelect.value) + 1);
+
+});
+
+chapterSelect.addEventListener("change",()=>{
+
+goToChapter(Number(chapterSelect.value));
+
+});
+
+/* DISPLAY CHAPTERS */
 
 async function openChapters(){
-  const {data,error} = await db
-    .from("book_chapters")
-    .select("chapter_number,title,content")
-    .eq("book_id",id)
-    .order("chapter_number",{ascending:true});
 
-  if(error || !data?.length){
-    throw new Error("No readable chapters available.");
-  }
+const {data,error} = await db
+.from("book_chapters")
+.select("chapter_number,title,content")
+.eq("book_id",id)
+.order("chapter_number",{ascending:true});
 
-  chapters.hidden = false;
+if(error){
 
-  data.forEach(chapter=>{
-    const section = document.createElement("section");
-    section.className = "chapter";
+console.error("Chapter loading error:",error);
+throw new Error("Unable to retrieve book chapters.");
 
-    const heading = document.createElement("h2");
-    heading.textContent =
-      "Chapter " + chapter.chapter_number +
-      ": " + chapter.title;
-
-    const content = document.createElement("div");
-    content.className = "content";
-    content.textContent = chapter.content;
-
-    section.append(heading,content);
-    chapters.appendChild(section);
-  });
-
-  status.hidden = true;
-  updateSize();
 }
+
+if(!data || data.length === 0){
+
+throw new Error("No readable chapters are available for this book.");
+
+}
+
+chapters.replaceChildren();
+chapterSelect.replaceChildren();
+
+chapterElements = [];
+
+data.forEach((chapter,index)=>{
+
+const section = document.createElement("section");
+section.className = "chapter";
+
+const heading = document.createElement("h2");
+
+heading.textContent =
+"Chapter " + chapter.chapter_number +
+(chapter.title ? ": " + chapter.title : "");
+
+const content = document.createElement("div");
+content.className = "content";
+content.textContent = chapter.content || "";
+
+section.append(heading,content);
+chapters.appendChild(section);
+
+chapterElements.push(section);
+
+const option = document.createElement("option");
+
+option.value = String(index);
+
+option.textContent =
+"Chapter " + chapter.chapter_number +
+(chapter.title ? ": " + chapter.title : "");
+
+chapterSelect.appendChild(option);
+
+});
+
+chapters.hidden = false;
+chapterNavigation.hidden = false;
+
+status.hidden = true;
+
+updateSize();
+updateChapterNavigation();
+
+}
+
+/* PDF PAGE RENDERING */
+
+async function renderPage(element){
+
+if(element.dataset.started) return;
+
+element.dataset.started = "true";
+
+try{
+
+const number = Number(element.dataset.number);
+
+const page = await pdf.getPage(number);
+
+const view = element.querySelector(".page-view");
+
+const original = page.getViewport({scale:1});
+
+const width = view.clientWidth || pages.clientWidth;
+
+const ratio = Math.min(window.devicePixelRatio || 1,2);
+
+const viewport = page.getViewport({
+scale:(width * 2.5 / original.width) * ratio
+});
+
+const canvas = document.createElement("canvas");
+
+canvas.width = Math.floor(viewport.width);
+canvas.height = Math.floor(viewport.height);
+
+canvas.style.width =
+Math.floor(width * zoom) + "px";
+
+canvas.style.height = "auto";
+
+await page.render({
+canvasContext:canvas.getContext("2d"),
+viewport
+}).promise;
+
+view.appendChild(canvas);
+
+page.cleanup();
+
+}catch(error){
+
+console.error("PDF page rendering error:",error);
+
+element.querySelector(".page-view").textContent =
+"Unable to display this page. Please refresh and try again.";
+
+}
+
+}
+
+/* OPEN PRIVATE PDF MANUSCRIPT */
+
+async function openPDF(path){
+
+const {data,error} = await db.storage
+.from("manuscripts")
+.createSignedUrl(path,7200);
+
+if(error || !data?.signedUrl){
+
+throw new Error("Cannot access the manuscript.");
+
+}
+
+pdf = await pdfjs.getDocument({
+url:data.signedUrl,
+isEvalSupported:false
+}).promise;
+
+status.hidden = true;
+
+observer = new IntersectionObserver(entries=>{
+
+entries.forEach(entry=>{
+
+if(entry.isIntersecting){
+
+observer.unobserve(entry.target);
+renderPage(entry.target);
+
+}
+
+});
+
+},{rootMargin:"600px"});
+
+for(let i=1;i<=pdf.numPages;i++){
+
+const page = document.createElement("section");
+
+page.className = "page";
+page.dataset.number = i;
+
+const view = document.createElement("div");
+view.className = "page-view";
+
+const label = document.createElement("div");
+label.className = "page-number";
+
+label.textContent =
+"Page " + i + " of " + pdf.numPages;
+
+page.append(view,label);
+pages.appendChild(page);
+
+observer.observe(page);
+
+}
+
+updateSize();
+
+}
+
+/* LOAD AND OPEN BOOK */
 
 async function start(){
-  try{
-    if(!id) throw new Error("No book selected.");
 
-    const {data:book,error} = await db
-      .from("books")
-      .select("id,title,author_name,manuscript_path")
-      .eq("id",id)
-      .eq("status","published")
-      .maybeSingle();
+try{
 
-    if(error || !book){
-      throw new Error("Book unavailable.");
-    }
+if(!id){
 
-    document.getElementById("title").textContent =
-      book.title;
+throw new Error("No book was selected.");
 
-    document.getElementById("author").textContent =
-      "By " + book.author_name;
-
-    document.title =
-      book.title + " | Mighty Productions";
-
-    if(book.manuscript_path){
-      await openPDF(book.manuscript_path);
-    }else{
-      await openChapters();
-    }
-
-  }catch(error){
-    console.error(error);
-    status.hidden = false;
-    status.textContent =
-      "This book could not be opened. Please try again later.";
-  }
 }
 
+const {data:book,error} = await db
+.from("books")
+.select("id,title,author_name,manuscript_path,status")
+.eq("id",id)
+.eq("status","published")
+.maybeSingle();
+
+if(error || !book){
+
+throw new Error("This book is unavailable or has not been published.");
+
+}
+
+document.getElementById("title").textContent =
+book.title || "Untitled Book";
+
+document.getElementById("author").textContent =
+"By " + (book.author_name || "Mighty Productions");
+
+document.title =
+(book.title || "Book Reader") + " | Mighty Productions";
+
+if(book.manuscript_path){
+
+await openPDF(book.manuscript_path);
+
+}else{
+
+await openChapters();
+
+}
+
+}catch(error){
+
+console.error("Reader error:",error);
+
+status.hidden = false;
+
+status.textContent =
+"This book could not be opened. Please try again later. " +
+(error.message || "");
+
+}
+
+}
+
+/* RESPONSIVE RESIZING */
+
 window.addEventListener("resize",()=>{
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(updateSize,200);
+
+clearTimeout(resizeTimer);
+
+resizeTimer = setTimeout(()=>{
+
+updateSize();
+
+},200);
+
 });
+
+/* START READER */
 
 start();
 
 </script>
+
+<script src="website-content.js"></script>
+
 </body>
 </html>

@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Storybooks | Mighty Productions</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#faf8f2;color:#26372f;font-family:Georgia,serif;line-height:1.7}
@@ -34,9 +36,11 @@ main{max-width:1100px;margin:auto;padding:55px 20px}
 footer{background:#101e1a;color:#ddd;text-align:center;padding:25px;font:13px Arial}
 footer strong{color:#e9ce91}
 footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px}
+footer a:hover{text-decoration:underline}
 @media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -50,6 +54,12 @@ footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px
 </nav>
 </header>
 
+<div style="text-align:center;background:#eee9dd;padding:10px;font:13px Arial">
+<a href="officials.html" style="color:#243c33;text-decoration:none;font-weight:bold">
+OFFICIALS' PORTAL — DIRECTOR &amp; MANAGER
+</a>
+</div>
+
 <section class="hero">
 <small>EXPLORE OUR COLLECTION</small>
 <h1>Our Storybooks</h1>
@@ -57,6 +67,7 @@ footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px
 </section>
 
 <main>
+
 <div class="heading">
 <small>THE COLLECTION</small>
 <h2>Discover Our Stories</h2>
@@ -74,19 +85,25 @@ Discover original stories from our authors and explore our growing library.
 <h2>Every Story Has a Voice.</h2>
 <p>Stay connected with Mighty Productions for upcoming publications.</p>
 </div>
+
 </main>
 
 <footer>
 <p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
 <p>Where stories find a voice.</p>
-<a href="director.html">Officials' Portal</a>
+<a href="officials.html">Officials' Portal</a>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const collection = document.getElementById("collection");
 const message = document.getElementById("message");
@@ -108,6 +125,7 @@ async function getCoverUrl(path){
     .createSignedUrl(path,3600);
 
   if(error || !data) return "";
+
   return data.signedUrl;
 }
 
@@ -122,7 +140,11 @@ async function loadBooks(){
 
   if(error){
     console.error("Book loading error:",error);
-    setMessage("We could not load the books at the moment. Please try again later.");
+
+    setMessage(
+      "We could not load the books at the moment. Please try again later."
+    );
+
     return;
   }
 
@@ -165,20 +187,25 @@ async function loadBooks(){
     card.appendChild(author);
 
     const synopsis = document.createElement("p");
-    synopsis.textContent = book.synopsis || "Discover this publication from Mighty Productions.";
+    synopsis.textContent =
+      book.synopsis || "Discover this publication from Mighty Productions.";
+
     card.appendChild(synopsis);
 
     const button = document.createElement("a");
     button.className = "read";
     button.href = "read.html?id=" + encodeURIComponent(book.id);
     button.textContent = "Read Book";
-    card.appendChild(button);
 
+    card.appendChild(button);
     collection.appendChild(card);
   }
 }
 
 loadBooks();
 </script>
+
+<script src="website-content.js"></script>
+
 </body>
 </html>

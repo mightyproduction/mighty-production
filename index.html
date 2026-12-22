@@ -129,7 +129,7 @@ section{padding:75px 7%}
 .cover img{
   width:100%;
   height:100%;
-  object-fit:cover
+  object-fit:contain
 }
 .cover h3{font-size:27px;line-height:1.3}
 .book h3{font-size:23px;color:#263c32}
@@ -179,6 +179,7 @@ footer{
 footer strong{color:#e9ce91}
 footer a{color:#e9ce91;text-decoration:none}
 footer a:hover{text-decoration:underline}
+
 .featured-authors-section{
   background:#eee9dd;
   padding-top:70px;
@@ -471,6 +472,56 @@ function makeText(tag, className, value){
   return element;
 }
 
+/* BOOK COVER IMAGE HANDLER */
+
+async function getBookCoverUrl(coverPath){
+  if(!coverPath || typeof coverPath !== "string"){
+    return "";
+  }
+
+  const path = coverPath.trim();
+
+  if(!path) return "";
+
+  // If the database already contains a complete URL,
+  // use it directly instead of treating it as a storage path.
+  if(/^https?:\/\//i.test(path)){
+    return path;
+  }
+
+  // Handle paths that may contain the bucket name.
+  const cleanPath = path
+    .replace(/^\/+/, "")
+    .replace(/^book-covers\//, "");
+
+  try{
+    const {data,error} = await db.storage
+      .from("book-covers")
+      .createSignedUrl(cleanPath,3600);
+
+    if(!error && data && data.signedUrl){
+      return data.signedUrl;
+    }
+  }catch(error){
+    console.warn("Signed cover URL failed:",error);
+  }
+
+  // Fallback to the public URL if the bucket allows public access.
+  try{
+    const {data} = db.storage
+      .from("book-covers")
+      .getPublicUrl(cleanPath);
+
+    if(data && data.publicUrl){
+      return data.publicUrl;
+    }
+  }catch(error){
+    console.warn("Public cover URL failed:",error);
+  }
+
+  return "";
+}
+
 /* DYNAMIC PUBLISHED BOOKS */
 
 async function loadBooks(){
@@ -483,7 +534,7 @@ async function loadBooks(){
   container.innerHTML = "";
 
   try{
-    const {data, error} = await db
+    const {data,error} = await db
       .from("books")
       .select("id,title,author_name,synopsis,cover_path,status,created_at")
       .eq("status","published")
@@ -505,33 +556,52 @@ async function loadBooks(){
       const cover = document.createElement("div");
       cover.className = "cover";
 
-      if(book.cover_path){
-        const {data:coverData} = await db.storage
-          .from("book-covers")
-          .createSignedUrl(book.cover_path,3600);
+      const coverUrl = await getBookCoverUrl(book.cover_path);
 
-        if(coverData && coverData.signedUrl){
-          const image = document.createElement("img");
-          image.src = coverData.signedUrl;
-          image.alt = book.title + " cover";
-          cover.appendChild(image);
-        }else{
-          cover.appendChild(makeText("h3","",book.title));
-        }
+      if(coverUrl){
+        const image = document.createElement("img");
+        image.src = coverUrl;
+        image.alt = (book.title || "Book") + " cover";
+
+        image.onerror = function(){
+          image.remove();
+
+          if(!cover.querySelector("h3")){
+            cover.appendChild(
+              makeText("h3","",book.title || "Book")
+            );
+          }
+        };
+
+        cover.appendChild(image);
       }else{
-        cover.appendChild(makeText("h3","",book.title));
+        cover.appendChild(
+          makeText("h3","",book.title || "Book")
+        );
       }
 
       card.appendChild(cover);
-      card.appendChild(makeText("div","status","PUBLISHED"));
-      card.appendChild(makeText("h3","",book.title));
 
       card.appendChild(
-        makeText("p","", "By " + (book.author_name || "Mighty Productions"))
+        makeText("div","status","PUBLISHED")
+      );
+
+      card.appendChild(
+        makeText("h3","",book.title || "Untitled Book")
+      );
+
+      card.appendChild(
+        makeText(
+          "p",
+          "",
+          "By " + (book.author_name || "Mighty Productions")
+        )
       );
 
       if(book.synopsis){
-        card.appendChild(makeText("p","",book.synopsis));
+        card.appendChild(
+          makeText("p","",book.synopsis)
+        );
       }
 
       card.appendChild(
@@ -567,7 +637,7 @@ async function loadAuthors(){
   container.innerHTML = "";
 
   try{
-    const {data, error} = await db
+    const {data,error} = await db
       .from("authors")
       .select("*")
       .order("name",{ascending:true});
@@ -600,7 +670,7 @@ async function loadAuthors(){
           image.src = photoData.publicUrl;
         }
 
-        image.alt = author.name + " photograph";
+        image.alt = (author.name || "Author") + " photograph";
 
         image.onerror = function(){
           image.remove();
@@ -608,7 +678,9 @@ async function loadAuthors(){
 
         card.appendChild(image);
       }else{
-        card.appendChild(makeText("div","author-icon","✍"));
+        card.appendChild(
+          makeText("div","author-icon","✍")
+        );
       }
 
       card.appendChild(
@@ -616,10 +688,14 @@ async function loadAuthors(){
       );
 
       if(author.bio){
-        card.appendChild(makeText("p","",author.bio));
+        card.appendChild(
+          makeText("p","",author.bio)
+        );
       }
 
-      card.appendChild(makeText("p","","Writer & Author"));
+      card.appendChild(
+        makeText("p","","Writer & Author")
+      );
 
       container.appendChild(card);
     });
@@ -678,10 +754,12 @@ async function loadFeaturedAuthors(){
 
     featuredAuthors = data.map(item => ({
       ...item,
-      displayName:authorNames[String(item.author_id)] || "Featured Author"
+      displayName:
+        authorNames[String(item.author_id)] || "Featured Author"
     }));
 
     currentFeaturedIndex = 0;
+
     loading.style.display = "none";
     content.style.display = "block";
 
@@ -753,6 +831,7 @@ document.getElementById("featuredPrevious")
 loadBooks();
 loadAuthors();
 loadFeaturedAuthors();
+
 </script>
 
 <script src="website-content.js"></script>

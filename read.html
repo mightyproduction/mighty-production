@@ -6,14 +6,24 @@
 <title>Book Reader | Mighty Productions</title>
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{
-  background:#eee9dd;
-  color:#26372f;
-  font-family:Georgia,serif;
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
 }
+
+body{
+  background:#f8f1df;
+  color:#292820;
+  font-family:Georgia,"Times New Roman",serif;
+}
+
+[hidden]{
+  display:none !important;
+}
+
 header{
-  background:#172b27;
+  background:#173c35;
   color:white;
   padding:16px 5%;
   display:flex;
@@ -21,79 +31,156 @@ header{
   justify-content:space-between;
   flex-wrap:wrap;
   gap:12px;
+  border-bottom:4px solid #c8ad72;
 }
+
 .logo{
   color:#e4c17b;
-  font-size:20px;
+  font-size:21px;
   font-weight:bold;
 }
+
 header a{
   color:white;
   text-decoration:none;
-  font:14px Arial;
+  font:16px Arial,sans-serif;
 }
+
 .book-info{
   background:#243c33;
   color:white;
   text-align:center;
-  padding:25px 15px;
+  padding:24px 15px;
 }
+
 .book-info h1{
   color:#f1d69d;
-  font-size:30px;
+  font-size:34px;
 }
-.book-info p{margin-top:5px}
+
+.book-info p{
+  margin-top:8px;
+  font-size:19px;
+}
+
+.controls{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:14px;
+  background:#e8dcc1;
+  border-bottom:2px solid #c8ad72;
+}
+
+button{
+  background:#173c35;
+  color:white;
+  border:none;
+  border-radius:8px;
+  padding:12px 16px;
+  font-size:17px;
+  cursor:pointer;
+}
+
+button:active{
+  background:#376557;
+}
+
+#sizeLabel{
+  font-size:17px;
+  font-weight:bold;
+}
+
 #status{
   padding:25px;
   text-align:center;
+  font-size:20px;
 }
+
 #pages{
-  max-width:900px;
-  margin:20px auto;
-  padding:0 10px;
+  max-width:1000px;
+  margin:18px auto;
+  padding:0 8px;
 }
+
 .page{
   background:white;
-  margin:0 auto 18px;
-  box-shadow:0 2px 8px #0002;
-  min-height:100px;
+  margin:0 auto 20px;
+  box-shadow:0 3px 12px #0002;
+  border-radius:5px;
+  overflow:hidden;
+  min-height:150px;
 }
+
+.page-view{
+  width:100%;
+  overflow-x:auto;
+}
+
 canvas{
   display:block;
-  width:100%;
-  height:auto;
+  max-width:none;
 }
+
 .page-number{
   text-align:center;
-  padding:8px;
-  font:12px Arial;
-  color:#777;
+  padding:10px;
+  font:15px Arial,sans-serif;
+  color:#665638;
+  background:#fffaf0;
 }
+
 #chapters{
   max-width:850px;
   margin:20px auto;
-  padding:25px;
-  background:white;
+  padding:22px;
+  background:#fffaf0;
+  border-radius:12px;
+  box-shadow:0 2px 10px #0001;
 }
+
 .chapter{
   margin-bottom:40px;
 }
+
 .chapter h2{
   text-align:center;
-  margin-bottom:20px;
+  margin-bottom:22px;
+  color:#96702f;
+  font-size:28px;
 }
+
 .content{
   white-space:pre-wrap;
-  line-height:1.9;
-  font-size:18px;
+  line-height:1.8;
+  font-size:22px;
   overflow-wrap:anywhere;
+  color:#292820;
 }
+
 footer{
-  background:#172b27;
+  background:#173c35;
   color:#e4c17b;
   text-align:center;
   padding:20px;
-  font:13px Arial;
+  font:14px Arial,sans-serif;
+}
+
+@media(max-width:600px){
+  .book-info h1{
+    font-size:29px;
+  }
+
+  #chapters{
+    margin:12px 8px;
+    padding:18px;
+  }
+
+  button{
+    padding:10px 14px;
+  }
 }
 </style>
 </head>
@@ -101,26 +188,35 @@ footer{
 <body>
 
 <header>
-<div class="logo">MIGHTY PRODUCTIONS</div>
-<a href="storybooks.html">← Storybooks</a>
+  <div class="logo">MIGHTY PRODUCTIONS</div>
+  <a href="storybooks.html">← Storybooks</a>
 </header>
 
 <section class="book-info">
-<h1 id="title">Loading book...</h1>
-<p id="author"></p>
+  <h1 id="title">Loading book...</h1>
+  <p id="author"></p>
 </section>
 
+<div class="controls">
+  <button id="smaller">A−</button>
+  <span id="sizeLabel">Reading size</span>
+  <button id="larger">A+</button>
+  <button id="reset">Reset</button>
+</div>
+
 <div id="status">Opening your book...</div>
+
 <main id="pages"></main>
 <main id="chapters" hidden></main>
 
 <footer>
-Mighty Productions — Where stories find a voice.
+  Mighty Productions — Where stories find a voice.
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script type="module">
+
 import * as pdfjs from
 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 
@@ -132,48 +228,100 @@ const db = window.supabase.createClient(
   "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q"
 );
 
-const id = new URLSearchParams(location.search).get("id");
+const id = new URLSearchParams(
+  location.search
+).get("id");
 
 const status = document.getElementById("status");
 const pages = document.getElementById("pages");
 const chapters = document.getElementById("chapters");
 
-let pdf;
-let observer;
+let pdf = null;
+let observer = null;
+let zoom = 1.5;
+let fontSize = 22;
+let resizeTimer;
+
+function updateSize(){
+  document.querySelectorAll(".content").forEach(el=>{
+    el.style.fontSize = fontSize + "px";
+  });
+
+  if(pdf){
+    document.querySelectorAll(".page-view canvas")
+      .forEach(canvas=>{
+        const view = canvas.parentElement;
+        canvas.style.width =
+          Math.floor(view.clientWidth * zoom) + "px";
+        canvas.style.height = "auto";
+      });
+
+    document.getElementById("sizeLabel").textContent =
+      Math.round(zoom * 100) + "%";
+  }else{
+    document.getElementById("sizeLabel").textContent =
+      fontSize + "px";
+  }
+}
+
+document.getElementById("larger").onclick = ()=>{
+  zoom = Math.min(3, zoom + 0.25);
+  fontSize = Math.min(42, fontSize + 2);
+  updateSize();
+};
+
+document.getElementById("smaller").onclick = ()=>{
+  zoom = Math.max(1, zoom - 0.25);
+  fontSize = Math.max(16, fontSize - 2);
+  updateSize();
+};
+
+document.getElementById("reset").onclick = ()=>{
+  zoom = 1.5;
+  fontSize = 22;
+  updateSize();
+};
 
 async function renderPage(element){
   if(element.dataset.started) return;
+
   element.dataset.started = "true";
 
   try{
     const number = Number(element.dataset.number);
     const page = await pdf.getPage(number);
 
+    const view = element.querySelector(".page-view");
     const original = page.getViewport({scale:1});
-
-    const width = element.clientWidth || pages.clientWidth;
+    const width = view.clientWidth || pages.clientWidth;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
 
     const viewport = page.getViewport({
-      scale:(width / original.width) * ratio
+      scale:(width * 3 / original.width) * ratio
     });
 
     const canvas = document.createElement("canvas");
+
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
 
-    element.prepend(canvas);
+    canvas.style.width =
+      Math.floor(width * zoom) + "px";
+
+    canvas.style.height = "auto";
 
     await page.render({
       canvasContext:canvas.getContext("2d"),
       viewport
     }).promise;
 
+    view.appendChild(canvas);
     page.cleanup();
 
   }catch(error){
     console.error(error);
-    element.textContent = "Unable to display this page.";
+    element.querySelector(".page-view").textContent =
+      "Unable to display this page.";
   }
 }
 
@@ -209,15 +357,20 @@ async function openPDF(path){
     page.className = "page";
     page.dataset.number = i;
 
+    const view = document.createElement("div");
+    view.className = "page-view";
+
     const label = document.createElement("div");
     label.className = "page-number";
     label.textContent = "Page " + i + " of " + pdf.numPages;
 
-    page.appendChild(label);
+    page.append(view,label);
     pages.appendChild(page);
 
     observer.observe(page);
   }
+
+  updateSize();
 }
 
 async function openChapters(){
@@ -227,9 +380,7 @@ async function openChapters(){
     .eq("book_id",id)
     .order("chapter_number",{ascending:true});
 
-  if(error) throw error;
-
-  if(!data?.length){
+  if(error || !data?.length){
     throw new Error("No readable chapters available.");
   }
 
@@ -253,6 +404,7 @@ async function openChapters(){
   });
 
   status.hidden = true;
+  updateSize();
 }
 
 async function start(){
@@ -270,11 +422,14 @@ async function start(){
       throw new Error("Book unavailable.");
     }
 
-    document.getElementById("title").textContent = book.title;
+    document.getElementById("title").textContent =
+      book.title;
+
     document.getElementById("author").textContent =
       "By " + book.author_name;
 
-    document.title = book.title + " | Mighty Productions";
+    document.title =
+      book.title + " | Mighty Productions";
 
     if(book.manuscript_path){
       await openPDF(book.manuscript_path);
@@ -290,8 +445,13 @@ async function start(){
   }
 }
 
-start();
-</script>
+window.addEventListener("resize",()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(updateSize,200);
+});
 
+start();
+
+</script>
 </body>
 </html>

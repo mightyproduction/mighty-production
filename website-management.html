@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Management | Mighty Productions</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f5f5ef;color:#26372f;font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+header{background:#183d2d;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-family:Georgia,serif}
+header p{color:#e5d4a0;font-size:13px}
+main{width:min(1050px,94%);margin:25px auto 50px}
+.card{background:white;border:1px solid #e5e2d7;border-radius:9px;padding:22px;margin-bottom:22px;box-shadow:0 2px 8px #00000008}
+h2{font-family:Georgia,serif;color:#214b36;margin-bottom:12px}
+h3{color:#214b36;margin:20px 0 8px}
+label{display:block;font-weight:bold;color:#304b3b;margin:13px 0 5px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #c9cec7;border-radius:5px;font:inherit;color:#26372f;background:white}
+textarea{resize:vertical;min-height:100px}
+button{border:0;border-radius:5px;padding:11px 16px;font-weight:bold;cursor:pointer;background:#c49a43;color:#172d22}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#e4e8e2;color:#26372f}
+.danger{background:#a83d35;color:white}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:13px;color:#68746b}
+.status{margin-top:12px;font-weight:bold;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.section-editor{border:1px solid #e5e2d7;background:#faf9f4;border-radius:7px;padding:14px;margin-top:12px}
+#preview{display:none;position:fixed;inset:0;background:#0009;z-index:10;padding:15px;overflow:auto}
+.preview-box{background:white;max-width:800px;margin:25px auto;padding:25px;border-radius:9px;min-height:70vh}
+.preview-box h1,.preview-box h2{font-family:Georgia,serif;color:#214b36}
+.preview-box p{white-space:pre-wrap;margin:12px 0}
+.preview-box img{max-width:100%;max-height:260px;object-fit:contain;margin:12px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:16px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mighty Productions</h1>
+    <p>Director — Website Management</p>
+  </div>
+  <div class="actions">
+    <button class="secondary" type="button" onclick="goDashboard()">Back to Dashboard</button>
+    <button class="danger" type="button" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Manage Website Pages</h2>
+    <p class="note">Choose a page, edit its public presentation, preview your changes, and save them. These controls are reserved for the Director.</p>
+
+    <label for="pageSelect">Select Website Page</label>
+    <select id="pageSelect">
+      <option value="home">Homepage</option>
+      <option value="about">About</option>
+      <option value="authors">Authors</option>
+      <option value="storybooks">Storybooks</option>
+      <option value="contact">Contact</option>
+      <option value="officials">Officials' Portal</option>
+      <option value="reader">Online Reader</option>
+    </select>
+    <div class="actions">
+      <button type="button" class="secondary" id="loadButton">Load Selected Page</button>
+    </div>
+    <p id="loadStatus" class="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Page Content</h2>
+    <p class="note">Edit the headings and introductory content shown on the selected page. Leave a field empty if you do not want to add content to it.</p>
+
+    <label for="pageTitle">Main Heading</label>
+    <input id="pageTitle" type="text" maxlength="180" placeholder="Main page heading">
+
+    <label for="pageSubtitle">Subtitle</label>
+    <input id="pageSubtitle" type="text" maxlength="250" placeholder="A short line beneath the main heading">
+
+    <label for="announcement">Announcement or Notice</label>
+    <textarea id="announcement" rows="3" placeholder="Optional public announcement"></textarea>
+
+    <label for="intro">Introduction / Description</label>
+    <textarea id="intro" rows="5" placeholder="Write the introductory content for this page"></textarea>
+
+    <label for="bannerImage">Banner Image URL</label>
+    <input id="bannerImage" type="url" placeholder="https://example.com/image.jpg">
+
+    <label for="bannerAlt">Banner Image Description</label>
+    <input id="bannerAlt" type="text" maxlength="180" placeholder="Describe the image">
+
+    <h3>Page Sections</h3>
+    <p class="note">Use these sections for additional headings and text. Unused sections can remain blank.</p>
+
+    <div class="section-editor">
+      <h3>Section 1</h3>
+      <label for="section1Title">Section Heading</label>
+      <input id="section1Title" type="text" maxlength="180">
+      <label for="section1Body">Section Content</label>
+      <textarea id="section1Body" rows="4"></textarea>
+      <label for="section1Image">Section Image URL (optional)</label>
+      <input id="section1Image" type="url" placeholder="https://example.com/image.jpg">
+    </div>
+
+    <div class="section-editor">
+      <h3>Section 2</h3>
+      <label for="section2Title">Section Heading</label>
+      <input id="section2Title" type="text" maxlength="180">
+      <label for="section2Body">Section Content</label>
+      <textarea id="section2Body" rows="4"></textarea>
+      <label for="section2Image">Section Image URL (optional)</label>
+      <input id="section2Image" type="url" placeholder="https://example.com/image.jpg">
+    </div>
+
+    <div class="section-editor">
+      <h3>Section 3</h3>
+      <label for="section3Title">Section Heading</label>
+      <input id="section3Title" type="text" maxlength="180">
+      <label for="section3Body">Section Content</label>
+      <textarea id="section3Body" rows="4"></textarea>
+      <label for="section3Image">Section Image URL (optional)</label>
+      <input id="section3Image" type="url" placeholder="https://example.com/image.jpg">
+    </div>
+
+    <div class="section-editor">
+      <h3>Section 4</h3>
+      <label for="section4Title">Section Heading</label>
+      <input id="section4Title" type="text" maxlength="180">
+      <label for="section4Body">Section Content</label>
+      <textarea id="section4Body" rows="4"></textarea>
+      <label for="section4Image">Section Image URL (optional)</label>
+      <input id="section4Image" type="url" placeholder="https://example.com/image.jpg">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Page Display Settings</h2>
+    <label for="footerText">Page Footer Text (optional)</label>
+    <textarea id="footerText" rows="3" placeholder="Optional additional footer text for this page"></textarea>
+
+    <label for="navigationLabel">Navigation Label Override (optional)</label>
+    <input id="navigationLabel" type="text" maxlength="60" placeholder="Leave blank to keep the existing navigation label">
+
+    <div class="actions">
+      <button type="button" id="previewButton">Preview Changes</button>
+      <button type="button" id="saveButton">Save Page Content</button>
+      <button type="button" class="secondary" id="clearButton">Clear Editor</button>
+    </div>
+    <p id="saveStatus" class="status" aria-live="polite"></p>
+    <p class="note">Saving stores the edited content in Supabase. The public pages will need to be connected to these saved fields before visitors can see the changes.</p>
+  </section>
+</main>
+
+<div id="preview">
+  <div class="preview-box">
+    <div class="actions" style="justify-content:space-between">
+      <h2>Page Preview</h2>
+      <button type="button" class="danger" onclick="closePreview()">Close Preview</button>
+    </div>
+    <div id="previewContent"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentPage = "home";
+
+const fieldIds = [
+  "pageTitle","pageSubtitle","announcement","intro",
+  "bannerImage","bannerAlt",
+  "section1Title","section1Body","section1Image",
+  "section2Title","section2Body","section2Image",
+  "section3Title","section3Body","section3Image",
+  "section4Title","section4Body","section4Image",
+  "footerText","navigationLabel"
+];
+
+function setStatus(id,message,isError=false){
+  const element=document.getElementById(id);
+  element.textContent=message;
+  element.style.color=isError?"#a83d35":"#176333";
+}
+
+function value(id){
+  return document.getElementById(id).value.trim();
+}
+
+function put(id,text){
+  document.getElementById(id).value=text||"";
+}
+
+function clearEditor(){
+  fieldIds.forEach(id=>put(id,""));
+  setStatus("saveStatus","");
+}
+
+function collectContent(){
+  const sections=[];
+  for(let i=1;i<=4;i++){
+    const title=value("section"+i+"Title");
+    const body=value("section"+i+"Body");
+    const image=value("section"+i+"Image");
+
+    if(title||body||image){
+      sections.push({title,body,image});
+    }
+  }
+
+  return {
+    page_title:value("pageTitle"),
+    page_subtitle:value("pageSubtitle"),
+    announcement:value("announcement"),
+    intro:value("intro"),
+    banner_image:value("bannerImage"),
+    banner_alt:value("bannerAlt"),
+    sections,
+    footer_text:value("footerText"),
+    navigation_label:value("navigationLabel")
+  };
+}
+
+function displayContent(content){
+  put("pageTitle",content.page_title);
+  put("pageSubtitle",content.page_subtitle);
+  put("announcement",content.announcement);
+  put("intro",content.intro);
+  put("bannerImage",content.banner_image);
+  put("bannerAlt",content.banner_alt);
+  put("footerText",content.footer_text);
+  put("navigationLabel",content.navigation_label);
+
+  for(let i=1;i<=4;i++){
+    const section=(content.sections||[])[i-1]||{};
+    put("section"+i+"Title",section.title);
+    put("section"+i+"Body",section.body);
+    put("section"+i+"Image",section.image);
+  }
+}
+
+async function loadPage(){
+  const page=document.getElementById("pageSelect").value;
+  currentPage=page;
+  setStatus("loadStatus","Loading "+page+" page...");
+
+  try{
+    const {data,error}=await db
+      .from("website_content")
+      .select("page_key,content")
+      .eq("page_key",page)
+      .maybeSingle();
+
+    if(error) throw error;
+
+    clearEditor();
+    displayContent(data?.content||{});
+    setStatus("loadStatus",data?"Loaded saved content for "+page+".":"No saved content yet. You can create it by editing and saving.");
+  }catch(error){
+    console.error(error);
+    setStatus("loadStatus","Could not load this page: "+error.message,true);
+  }
+}
+
+async function savePage(){
+  const saveButton=document.getElementById("saveButton");
+  saveButton.disabled=true;
+  saveButton.textContent="Saving...";
+  setStatus("saveStatus","Saving page content...");
+
+  try{
+    const content=collectContent();
+
+    const {error}=await db
+      .from("website_content")
+      .upsert({
+        page_key:currentPage,
+        content,
+        updated_by:currentUser.id,
+        updated_at:new Date().toISOString()
+      },{onConflict:"page_key"});
+
+    if(error) throw error;
+
+    setStatus("saveStatus","Saved successfully. Your changes are stored for the "+currentPage+" page.");
+  }catch(error){
+    console.error(error);
+    setStatus("saveStatus","Could not save: "+error.message,true);
+  }finally{
+    saveButton.disabled=false;
+    saveButton.textContent="Save Page Content";
+  }
+}
+
+function addPreviewText(parent,tag,text){
+  if(!text) return;
+  const element=document.createElement(tag);
+  element.textContent=text;
+  parent.appendChild(element);
+}
+
+function addPreviewImage(parent,url,alt){
+  if(!url) return;
+  try{
+    const parsed=new URL(url);
+    if(!["http:","https:"].includes(parsed.protocol)) return;
+    const img=document.createElement("img");
+    img.src=parsed.href;
+    img.alt=alt||"Page image";
+    img.onerror=()=>img.remove();
+    parent.appendChild(img);
+  }catch(error){}
+}
+
+function previewChanges(){
+  const content=collectContent();
+  const target=document.getElementById("previewContent");
+  target.replaceChildren();
+
+  addPreviewText(target,"h1",content.page_title);
+  addPreviewText(target,"h2",content.page_subtitle);
+  addPreviewText(target,"p",content.announcement);
+  addPreviewImage(target,content.banner_image,content.banner_alt);
+  addPreviewText(target,"p",content.intro);
+
+  content.sections.forEach(section=>{
+    addPreviewText(target,"h2",section.title);
+    addPreviewText(target,"p",section.body);
+    addPreviewImage(target,section.image,section.title||"Section image");
+  });
+
+  addPreviewText(target,"p",content.footer_text);
+  if(!target.children.length){
+    addPreviewText(target,"p","No content has been entered yet.");
+  }
+
+  document.getElementById("preview").style.display="block";
+}
+
+function closePreview(){
+  document.getElementById("preview").style.display="none";
+}
+
+function goDashboard(){
+  window.location.href="director-dashboard.html";
+}
+
+async function logout(){
+  const {error}=await db.auth.signOut();
+  if(error){
+    alert("Could not log out: "+error.message);
+    return;
+  }
+  window.location.href="officials.html";
+}
+
+async function start(){
+  try{
+    const {data:{session},error:sessionError}=await db.auth.getSession();
+    if(sessionError) throw sessionError;
+
+    if(!session){
+      window.location.href="director.html";
+      return;
+    }
+
+    currentUser=session.user;
+
+    const {data:profile,error:profileError}=await db
+      .from("profiles")
+      .select("role")
+      .eq("id",currentUser.id)
+      .single();
+
+    if(profileError) throw profileError;
+
+    if(!profile||String(profile.role).trim().toLowerCase()!=="director"){
+      alert("Access denied. Director privileges are required.");
+      await db.auth.signOut();
+      window.location.href="officials.html";
+      return;
+    }
+
+    await loadPage();
+  }catch(error){
+    console.error("Website editor startup error:",error);
+    setStatus("loadStatus","Could not open Website Management: "+error.message,true);
+  }
+}
+
+document.getElementById("loadButton").addEventListener("click",loadPage);
+document.getElementById("pageSelect").addEventListener("change",loadPage);
+document.getElementById("saveButton").addEventListener("click",savePage);
+document.getElementById("previewButton").addEventListener("click",previewChanges);
+document.getElementById("clearButton").addEventListener("click",clearEditor);
+
+start();
+</script>
+</body>
+</html>

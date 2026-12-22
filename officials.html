@@ -3,67 +3,234 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Officials Portal | Mighty Productions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Officials' Portal | Mighty Productions</title>
+
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;margin:0;padding:0}
+
 body{
- margin:0;min-height:100vh;
- background:#172b27;color:white;
- font-family:Arial,sans-serif;
- display:flex;align-items:center;justify-content:center;
- padding:20px;
+background:#faf8f2;
+color:#26372f;
+font-family:Georgia,serif;
+line-height:1.7;
+min-height:100vh;
+display:flex;
+flex-direction:column;
 }
-.container{
- width:100%;max-width:650px;text-align:center;
+
+header{
+background:#172b27;
+color:white;
+padding:20px 7%;
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:15px;
 }
-h1{color:#d7b46e;font-size:30px}
-.subtitle{color:#ddd;margin-bottom:35px}
-.options{
- display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
- gap:20px;
+
+.logo{
+color:#e4c17b;
+font-size:21px;
+font-weight:bold;
+letter-spacing:2px;
 }
-.card{
- background:white;color:#26372f;
- padding:30px 20px;border-radius:12px;
+
+nav{display:flex;gap:18px;flex-wrap:wrap}
+
+nav a{
+color:white;
+text-decoration:none;
+font:13px Arial;
 }
-.card h2{color:#263f36}
-.card p{line-height:1.6;color:#666}
-a.button{
- display:block;background:#b38b35;color:white;
- text-decoration:none;padding:13px;
- border-radius:7px;font-weight:bold;
- margin-top:20px;
+
+nav a:hover{color:#e4c17b}
+
+.hero{
+background:#243c33;
+color:white;
+text-align:center;
+padding:65px 20px;
 }
-a.button:hover{background:#8d6b2d}
-.back{display:inline-block;margin-top:30px;color:#d7b46e}
+
+.hero small{
+color:#e4c17b;
+letter-spacing:4px;
+}
+
+.hero h1{
+font-size:clamp(34px,7vw,50px);
+color:#f1d69d;
+margin:12px;
+}
+
+main{
+width:100%;
+max-width:950px;
+margin:auto;
+padding:55px 20px;
+}
+
+.intro{
+text-align:center;
+max-width:650px;
+margin:0 auto 40px;
+}
+
+.offices{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:25px;
+}
+
+.office{
+background:white;
+border:1px solid #e8e1d3;
+padding:35px 25px;
+text-align:center;
+box-shadow:0 5px 18px #00000009;
+}
+
+.office-icon{
+font-size:45px;
+margin-bottom:12px;
+}
+
+.office h2{
+color:#263c32;
+font-size:27px;
+margin-bottom:12px;
+}
+
+.office p{
+font:14px/1.8 Arial,sans-serif;
+margin-bottom:20px;
+}
+
+.login-link{
+display:inline-block;
+background:#243c33;
+color:white;
+padding:12px 25px;
+text-decoration:none;
+font:bold 14px Arial;
+border-radius:3px;
+}
+
+.login-link:hover{
+background:#a47c35;
+}
+
+.notice{
+background:#eee9dd;
+padding:22px;
+text-align:center;
+margin-top:35px;
+font:13px/1.8 Arial,sans-serif;
+}
+
+footer{
+background:#101e1a;
+color:#ddd;
+text-align:center;
+padding:25px;
+font:13px Arial;
+}
+
+footer strong{color:#e9ce91}
+
+footer a{
+color:#e9ce91;
+text-decoration:none;
+}
+
+footer a:hover{text-decoration:underline}
+
+@media(max-width:600px){
+header{justify-content:center;text-align:center}
+nav{justify-content:center}
+.office{padding:28px 18px}
+}
 </style>
 </head>
+
 <body>
-<div class="container">
-<h1>MIGHTY PRODUCTIONS</h1>
-<p class="subtitle">Where stories find a voice.</p>
 
-<h2>Officials' Portal</h2>
-<p class="subtitle">Select your management office to continue.</p>
+<header>
+<div class="logo">MIGHTY PRODUCTIONS</div>
 
-<div class="options">
+<nav>
+<a href="index.html">Home</a>
+<a href="storybooks.html">Storybooks</a>
+<a href="authors.html">Authors</a>
+<a href="about.html">About</a>
+<a href="contact.html">Contact</a>
+</nav>
+</header>
 
-<div class="card">
+<section class="hero">
+<small>AUTHORISED ACCESS</small>
+<h1>Officials' Portal</h1>
+<p>Management and Administration</p>
+</section>
+
+<main>
+
+<p class="intro">
+Welcome to the Mighty Productions Officials' Portal.
+Select your designated office below to access the appropriate management dashboard.
+</p>
+
+<div class="offices">
+
+<section class="office">
+<div class="office-icon">♛</div>
 <h2>Director's Office</h2>
-<p>Organisational administration, staff management and final oversight.</p>
-<a class="button" href="director.html">Director Login</a>
-</div>
+<p>
+Access the Director's administration dashboard.
+The Director has overall authority and oversight of the publishing platform,
+including website-wide content management.
+</p>
+<a class="login-link" href="director.html">
+Director Login
+</a>
+</section>
 
-<div class="card">
+<section class="office">
+<div class="office-icon">♟</div>
 <h2>Manager's Office</h2>
-<p>Book submissions, editorial review and publishing management.</p>
-<a class="button" href="manager.html">Manager Login</a>
-</div>
+<p>
+Access the Manager's administration dashboard.
+The Manager can manage books, chapters and publishing activities
+within the authorised management permissions.
+</p>
+<a class="login-link" href="manager.html">
+Manager Login
+</a>
+</section>
 
 </div>
 
-<a class="back" href="index.html">Return to Main Website</a>
+<div class="notice">
+<strong>Security Notice</strong>
+<p>
+Access is restricted to authorised Mighty Productions officials.
+Your account permissions determine which management functions are available.
+</p>
 </div>
+
+</main>
+
+<footer>
+<p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
+<p>Where stories find a voice.</p>
+<p style="margin-top:12px">
+<a href="index.html">Return to Homepage</a>
+</p>
+</footer>
+
+<script src="website-content.js"></script>
+
 </body>
 </html>

@@ -8,7 +8,15 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-const PAGE_MAP = {
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const filename =
+window.location.pathname.split("/").pop() || "index.html";
+
+const pageMap = {
 "index.html": "home",
 "about.html": "about",
 "authors.html": "authors",
@@ -18,77 +26,158 @@ const PAGE_MAP = {
 "read.html": "reader"
 };
 
-const pathname = window.location.pathname;
-const filename = pathname.substring(pathname.lastIndexOf("/") + 1)
-|| "index.html";
+const pageKey = pageMap[filename];
 
-const pageKey = PAGE_MAP[filename] || "home";
+if (!pageKey) return;
 
-function setText(selectors, value) {
-if (value === undefined || value === null || value === "") return;
+const selectors = {
+home: {
+title: ".hero h1",
+subtitle: ".hero .tagline",
+intro: "#about .about-content",
+sections: "#about"
+},
+about: {
+title: ".hero h1",
+subtitle: ".hero p",
+intro: "main .content p",
+sections: "main"
+},
+authors: {
+title: ".hero h1",
+subtitle: ".hero p",
+intro: "main .intro",
+sections: "main"
+},
+storybooks: {
+title: ".hero h1",
+subtitle: ".hero p",
+intro: "main .intro",
+sections: "main"
+},
+contact: {
+title: ".hero h1",
+subtitle: ".hero p",
+intro: "main .intro",
+sections: "main"
+},
+officials: {
+title: "main h1",
+subtitle: "main p",
+intro: "main",
+sections: "main"
+},
+reader: {
+title: ".book-info h1",
+subtitle: ".book-info p",
+intro: null,
+sections: null
+}
+};
 
-for (const selector of selectors) {
-const elements = document.querySelectorAll(selector);
+function setText(selector, value) {
+if (!selector || value === undefined || value === null) return;
 
-if (elements.length) {
-elements.forEach(element => {
+const element = document.querySelector(selector);
+
+if (element) {
 element.textContent = value;
-});
-return;
-}
 }
 }
 
-function setImage(selectors, url, alt) {
+function setImage(url, alt) {
 if (!url) return;
 
-for (const selector of selectors) {
-const elements = document.querySelectorAll(selector);
+const existing = document.getElementById("managed-banner");
 
-if (elements.length) {
-elements.forEach(element => {
-if (element.tagName === "IMG") {
-element.src = url;
-if (alt) element.alt = alt;
-} else {
-element.style.backgroundImage = `url("${url}")`;
-element.style.backgroundSize = "cover";
-element.style.backgroundPosition = "center";
+if (existing) {
+existing.remove();
 }
-});
+
+const image = document.createElement("img");
+
+image.id = "managed-banner";
+image.src = url;
+image.alt = alt || "Mighty Productions banner";
+
+image.style.cssText =
+"display:block;width:100%;max-height:420px;" +
+"object-fit:cover;margin:0 auto;";
+
+const hero = document.querySelector(".hero");
+
+if (hero) {
+hero.insertAdjacentElement("afterbegin", image);
+}
+}
+
+function setAnnouncement(message) {
+let announcement =
+document.getElementById("managed-announcement");
+
+if (!message) {
+if (announcement) announcement.remove();
 return;
 }
-}
-}
 
-function createAnnouncement(message) {
-if (!message) return;
+if (!announcement) {
+announcement = document.createElement("div");
+announcement.id = "managed-announcement";
 
-let element = document.getElementById("managed-announcement");
-
-if (!element) {
-element = document.createElement("div");
-element.id = "managed-announcement";
-
-element.style.cssText =
-"padding:12px 18px;text-align:center;" +
-"background:#173c35;color:#f1d69d;" +
+announcement.style.cssText =
+"background:#e4c17b;color:#172b27;" +
+"text-align:center;padding:12px 15px;" +
 "font-family:Arial,sans-serif;font-weight:bold;";
 
 const header = document.querySelector("header");
 
 if (header) {
-header.insertAdjacentElement("afterend", element);
+header.insertAdjacentElement("afterend", announcement);
 } else {
-document.body.prepend(element);
+document.body.prepend(announcement);
 }
 }
 
-element.textContent = message;
+announcement.textContent = message;
 }
 
-function createManagedSections(sections) {
+function setFooterText(value) {
+if (!value) return;
+
+let element = document.getElementById("managed-footer-text");
+
+if (!element) {
+element = document.createElement("p");
+element.id = "managed-footer-text";
+
+const footer = document.querySelector("footer");
+
+if (footer) {
+footer.appendChild(element);
+}
+}
+
+element.textContent = value;
+}
+
+function setNavigationLabel(value) {
+if (!value) return;
+
+const link = document.querySelector(
+".portal a, footer a[href='officials.html']"
+);
+
+if (link) {
+link.textContent = value;
+}
+}
+
+function renderSections(sections) {
 if (!Array.isArray(sections)) return;
+
+const config = selectors[pageKey];
+
+if (!config || !config.sections) return;
 
 let container = document.getElementById("managed-sections");
 
@@ -96,13 +185,11 @@ if (!container) {
 container = document.createElement("div");
 container.id = "managed-sections";
 
-const main = document.querySelector("main");
+const parent = document.querySelector(config.sections);
 
-if (main) {
-main.appendChild(container);
-} else {
-document.body.appendChild(container);
-}
+if (!parent) return;
+
+parent.appendChild(container);
 }
 
 container.replaceChildren();
@@ -113,38 +200,41 @@ if (!section) return;
 const article = document.createElement("article");
 
 article.style.cssText =
-"max-width:1000px;margin:25px auto;padding:25px;" +
-"background:#fffaf0;border-radius:8px;" +
-"line-height:1.8;color:#292820;";
+"background:#fff;padding:25px;margin:20px auto;" +
+"max-width:1000px;border:1px solid #e8e1d3;" +
+"line-height:1.8;";
 
 if (section.title) {
 const heading = document.createElement("h2");
+
 heading.textContent = section.title;
 
 heading.style.cssText =
-"color:#96702f;margin-bottom:14px;";
+"color:#263c32;margin-bottom:12px;";
 
 article.appendChild(heading);
 }
 
 if (section.image) {
 const image = document.createElement("img");
+
 image.src = section.image;
-image.alt = section.title || "Website section image";
+image.alt = section.title || "Section image";
 
 image.style.cssText =
 "display:block;width:100%;max-height:400px;" +
-"object-fit:cover;border-radius:6px;margin:12px 0;";
+"object-fit:cover;margin:15px 0;";
 
 article.appendChild(image);
 }
 
 if (section.body) {
-const body = document.createElement("p");
-body.textContent = section.body;
+const paragraph = document.createElement("p");
 
-body.style.whiteSpace = "pre-wrap";
-article.appendChild(body);
+paragraph.textContent = section.body;
+paragraph.style.whiteSpace = "pre-wrap";
+
+article.appendChild(paragraph);
 }
 
 container.appendChild(article);
@@ -154,93 +244,51 @@ container.appendChild(article);
 function applyContent(content) {
 if (!content || typeof content !== "object") return;
 
+const config = selectors[pageKey];
+
+if (!config) return;
+
 if (content.page_title) {
 document.title =
 content.page_title + " | Mighty Productions";
 
-setText([
-"[data-managed='page-title']",
-"#page-title",
-".page-title",
-".hero h1",
-"main > h1"
-], content.page_title);
+setText(config.title, content.page_title);
 }
 
-setText([
-"[data-managed='page-subtitle']",
-"#page-subtitle",
-".page-subtitle",
-".hero p"
-], content.page_subtitle);
-
-if (content.announcement) {
-createAnnouncement(content.announcement);
+if (content.page_subtitle) {
+setText(config.subtitle, content.page_subtitle);
 }
 
-setText([
-"[data-managed='intro']",
-"#page-intro",
-".page-intro",
-".intro-text"
-], content.intro);
-
-setImage([
-"[data-managed='banner-image']",
-"#banner-image",
-".managed-banner",
-".page-banner img"
-], content.banner_image, content.banner_alt);
-
-if (content.banner_alt) {
-const banner = document.querySelector(
-"[data-managed='banner-image'], #banner-image, .managed-banner img, .page-banner img"
-);
-
-if (banner && banner.tagName === "IMG") {
-banner.alt = content.banner_alt;
+if (content.intro) {
+setText(config.intro, content.intro);
 }
+
+if (content.banner_image) {
+setImage(content.banner_image, content.banner_alt);
 }
+
+setAnnouncement(content.announcement);
 
 if (Array.isArray(content.sections)) {
-createManagedSections(content.sections);
+renderSections(content.sections);
 }
 
-setText([
-"[data-managed='footer-text']",
-"#footer-text",
-".footer-text"
-], content.footer_text);
+setFooterText(content.footer_text);
 
-setText([
-"[data-managed='navigation-label']",
-"#navigation-label",
-".navigation-label"
-], content.navigation_label);
-
+setNavigationLabel(content.navigation_label);
 }
 
-async function loadWebsiteContent() {
+async function loadContent() {
 try {
 
-if (!window.supabase || !window.supabase.createClient) {
-console.error("Supabase library is unavailable.");
-return;
-}
-
-const client = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
-
-const { data, error } = await client
+const {data,error} = await db
 .from("website_content")
 .select("content")
-.eq("page_key", pageKey)
+.eq("page_key",pageKey)
 .maybeSingle();
 
 if (error) {
-console.error("Website content loading failed:", error);
+console.error("Website content error:",error);
 return;
 }
 
@@ -248,18 +296,15 @@ if (data && data.content) {
 applyContent(data.content);
 }
 
-} catch (error) {
-console.error("Website content error:", error);
+} catch(error) {
+console.error("Unable to load website content:",error);
 }
 }
 
 if (document.readyState === "loading") {
-document.addEventListener(
-"DOMContentLoaded",
-loadWebsiteContent
-);
+document.addEventListener("DOMContentLoaded",loadContent);
 } else {
-loadWebsiteContent();
+loadContent();
 }
 
 })();

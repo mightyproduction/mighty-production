@@ -153,7 +153,7 @@ Send us a message using the form below.
 <p>© 2026 <strong>Mighty Productions</strong>. All rights reserved.</p>
 <p>Where stories find a voice.</p>
 <p style="margin-top:15px">
-<a href="director.html">Officials' Portal</a>
+<a href="officials.html">Officials' Portal</a>
 </p>
 </footer>
 
@@ -224,7 +224,6 @@ console.error("Contact settings error:",error.message);
 
 function addSocialLink(name,url){
 if(!url) return;
-
 try{
 const validUrl=new URL(url);
 
@@ -298,6 +297,8 @@ button.textContent="Send Message";
 
 loadContactSettings();
 </script>
+
+<script src="website-content.js"></script>
 
 </body>
 </html>

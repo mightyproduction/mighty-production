@@ -288,7 +288,7 @@ function openPage(page){
   currentPage=page;
   document.getElementById("homeBookSettings").style.display=page==="home"?"block":"none";
   document.getElementById("homepageOptionalFeatures").style.display=page==="home"?"block":"none";
-  if(page==="home") loadAuthorChoices();
+  
   document.getElementById("pageSelection").style.display="none";
   document.getElementById("editor").style.display="block";
   document.getElementById("editorTitle").textContent="Edit "+pageNames[page];

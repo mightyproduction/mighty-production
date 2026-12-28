@@ -228,6 +228,7 @@ async function start(){
     await loadBooks();
 
   }catch(error){
+    document.getElementById("welcome").textContent = "Manager dashboard unavailable";
     showMessage("DASHBOARD ERROR: "+error.message);
   }
 }

@@ -122,7 +122,9 @@ async function getCoverUrl(path){
     return path;
   }
 
-  const cleanPath = String(path).trim().replace(/^\\/+/, "").replace(/^book-covers\\//, "");
+  let cleanPath = String(path).trim();
+  while(cleanPath.startsWith("/")) cleanPath = cleanPath.slice(1);
+  if(cleanPath.startsWith("book-covers/")) cleanPath = cleanPath.slice("book-covers/".length);
   if(!cleanPath) return "";
   const {data,error} = await db.storage
     .from("book-covers")

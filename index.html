@@ -774,7 +774,7 @@ async function loadFeaturedAuthors(){
   section.style.display="none";
   const homeSettings=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
   const features=homeSettings.data?.content?.homepage_features||{};
-  if(features.featured_authors_enabled!==true)return;
+  if(features.featured_authors_enabled===false)return;
 
   const loading = document.getElementById("featuredLoading");
   const empty = document.getElementById("featuredEmpty");

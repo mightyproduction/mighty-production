@@ -576,21 +576,22 @@ async function buildReadablePDF(){
   const tc = await page.getTextContent();
   const pageBounds=page.view||[0,0,0,0];
   const pageHeight=pageBounds[3]-pageBounds[1];
+  let printedPageNumber="";
   const items = tc.items.filter(i=>{
    if(typeof i.str!=="string") return false;
    const value=i.str.trim();
    if(/^\d{1,4}$/.test(value) && pageHeight>0){
     const y=i.transform?.[5];
-    // Suppress printed PDF footer page numbers; the reader supplies its own sequence.
-    if(Number.isFinite(y) && y <= pageBounds[1] + pageHeight*0.12) return false;
+    // Preserve the manuscript's own printed page number as a single centered footer.
+    if(Number.isFinite(y) && y <= pageBounds[1] + pageHeight*0.12){
+     printedPageNumber=value;
+     return false;
+    }
    }
    return true;
   });
   const section = document.createElement("section");
   section.className = "chapter";
-  const heading = document.createElement("h2");
-  heading.textContent = "Page " + n;
-  section.appendChild(heading);
   const content = document.createElement("div");
   content.className = "content";
   let lines=[], line="", lastY=null, lastHeight=0;
@@ -618,7 +619,14 @@ async function buildReadablePDF(){
   for(const p of paragraphs){
    const el=document.createElement("p");el.textContent=p;content.appendChild(el);
   }
-  section.appendChild(content);sections.push(section);
+  section.appendChild(content);
+  if(printedPageNumber){
+   const footer=document.createElement("div");
+   footer.className="page-number";
+   footer.textContent=printedPageNumber;
+   section.appendChild(footer);
+  }
+  sections.push(section);
  }
  if(!textPages) return false;
  chapters.replaceChildren(...sections);
@@ -730,13 +738,7 @@ page.dataset.number = i;
 const view = document.createElement("div");
 view.className = "page-view";
 
-const label = document.createElement("div");
-label.className = "page-number";
-
-label.textContent =
-"Page " + i + " of " + pdf.numPages;
-
-page.append(view,label);
+page.append(view);
 pages.appendChild(page);
 
 observer.observe(page);

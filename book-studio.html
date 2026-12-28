@@ -330,7 +330,10 @@ async function saveBook(){
   if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");
   let finalBlob=null,sourceType="uploaded_pdf";
   if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="page_level_pdf_edit";}
-  else if(selectedBook&&textDirty&&sourceFile&&ext(sourceFile.name)==="pdf"){throw new Error("For an existing PDF, use Preserve-Layout PDF Editing to correct a word or delete a page. The plain-text editor rebuilds the whole book and can disrupt its layout.");}
+  else if(selectedBook&&sourceFile&&ext(sourceFile.name)==="pdf"){
+   if(textDirty)throw new Error("For an existing PDF, use Preserve-Layout PDF Editing to correct a word or delete a page. The plain-text editor rebuilds the whole book and can disrupt its layout.");
+   finalBlob=null;
+  }
   else if(textDirty||text){
    finalBlob=buildPdf();
    sourceType=file&&ext(file.name)==="docx"?"imported_docx":file&&ext(file.name)==="pdf"?"edited_pdf":"pasted_text";

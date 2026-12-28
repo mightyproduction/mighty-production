@@ -687,17 +687,19 @@ async function buildReadablePDF(){
   // Keep the running title, but render it as a dedicated bold header
   // rather than merging it into the manuscript's first story line.
   const headerIndex=lines.findIndex(line=>runningHeaderPattern.test(line.text.replace(/\\s+/g," ").trim()));
-  const headerText=headerIndex>=0?lines[headerIndex].text.replace(/\\s+/g," ").trim():"3 A.M. | NOSRETEP";
+  const headerText=headerIndex>=0?lines[headerIndex].text.replace(/\\s+/g," ").trim():"";
   const visibleLines=lines.filter((line,index)=>index!==headerIndex);
 
   const section=document.createElement("section");
   section.className="reader-page";
   section.setAttribute("aria-label","Page "+n);
 
-  const header=document.createElement("div");
-  header.className="reader-running-header";
-  header.textContent=headerText;
-  section.appendChild(header);
+  if(headerText){
+   const header=document.createElement("div");
+   header.className="reader-running-header";
+   header.textContent=headerText;
+   section.appendChild(header);
+  }
 
   const pageContent=document.createElement("div");
   pageContent.className="reader-page-content";

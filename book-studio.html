@@ -533,7 +533,8 @@ async function saveBook(){
   if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="edited_pdf";}
   else if(selectedBook&&sourceFile&&ext(sourceFile.name)==="pdf"){
    if(textDirty){
-    throw new Error("Your changes are in the plain-text editor. Saving them would rebuild the whole PDF and could change its original layout. To preserve the book's appearance, cancel this save and use Preserve-Layout PDF Editing to replace the exact word or phrase on its page. Your original PDF has not been changed.");
+    if(!confirm("Your manuscript edits (including bold formatting) will create a newly laid-out PDF. The current PDF will remain available in Version History. Continue?"))return;
+    finalBlob=buildPdf();sourceType="edited_pdf";
    }else{
     finalBlob=null;
    }

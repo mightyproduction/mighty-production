@@ -55,6 +55,7 @@
 <div class="hint small">A PDF with selectable text can be imported into the editor. A scanned/image-only PDF can be processed with OCR. DOCX and TXT files can also be imported.</div>
 <div class="actions">
 <button type="button" class="light" id="importFile">Import file into editor</button>
+<button type="button" class="light" id="loadCurrent">Load this book current PDF</button>
 <button type="button" class="light hidden" id="runOcr">Run OCR on scanned PDF</button>
 <button type="button" class="light" id="keepOriginal">Use uploaded PDF unchanged</button>
 </div>
@@ -174,6 +175,10 @@ async function importSource(){
  }catch(e){say("Import failed: "+e.message,true);}
 }
 $("importFile").addEventListener("click",importSource);
+$("loadCurrent").addEventListener("click",async()=>{
+ if(!selectedBook||!selectedBook.manuscript_path){say("Select a book that already has a manuscript.",true);return;}
+ try{say("Loading the current manuscript…");const {data,error}=await db.storage.from("manuscripts").createSignedUrl(selectedBook.manuscript_path,3600);if(error)throw error;const response=await fetch(data.signedUrl);if(!response.ok)throw new Error("The current PDF could not be downloaded.");const blob=await response.blob();const file=new File([blob],(selectedBook.title||"manuscript")+".pdf",{type:"application/pdf"});const transfer=new DataTransfer();transfer.items.add(file);$("sourceFile").files=transfer.files;sourceFile=file;sourcePdfBlob=file;sourcePdfMode=true;textDirty=false;$("runOcr").classList.remove("hidden");await importSource();}catch(e){say("Could not load the current PDF: "+e.message,true);}
+});
 $("keepOriginal").addEventListener("click",()=>{
  const f=$("sourceFile").files[0];if(!f||ext(f.name)!=="pdf"){say("Choose a PDF file first.",true);return;}
  sourceFile=f;sourcePdfBlob=f;sourcePdfMode=true;textDirty=false;$("manuscriptText").value="";
@@ -246,48 +251,69 @@ async function recordVersion(bookId,path,sourceType,note,versionNo){
 }
 async function saveBook(){
  const button=$("saveBook");button.disabled=true;
- const uploaded=[];
  try{
   const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),synopsis=$("bookSynopsis").value.trim();
   if(!title||!author||!synopsis)throw new Error("Book title, author and synopsis are required.");
   const file=$("sourceFile").files[0]||null,text=$("manuscriptText").value.trim();
   if(!selectedBook&&!file&&!text)throw new Error("Upload a manuscript or paste the manuscript text.");
   if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");
-  let finalBlob=null,sourceType="uploaded_pdf",mime="application/pdf";
-  if(textDirty||text){finalBlob=buildPdf();sourceType=file&&ext(file.name)==="docx"?"imported_docx":file&&ext(file.name)==="pdf"?"edited_pdf":"pasted_text";}
-  else if(file&&ext(file.name)==="pdf"){finalBlob=file;sourceType="uploaded_pdf";}
-  else if(file&&ext(file.name)==="docx"){if(!text)throw new Error("Import the DOCX into the editor before saving it as a PDF.");finalBlob=buildPdf();sourceType="imported_docx";}
-  else if(file&&ext(file.name)==="txt"){if(!text)throw new Error("Import the TXT file into the editor before saving it as a PDF.");finalBlob=buildPdf();sourceType="pasted_text";}
-  else throw new Error("No manuscript content is ready to save.");
+  let finalBlob=null,sourceType="uploaded_pdf";
+  if(textDirty||text){
+   finalBlob=buildPdf();
+   sourceType=file&&ext(file.name)==="docx"?"imported_docx":file&&ext(file.name)==="pdf"?"edited_pdf":"pasted_text";
+  }else if(file&&ext(file.name)==="pdf"){
+   finalBlob=file;sourceType="uploaded_pdf";
+  }else if(file){
+   throw new Error("Import the DOCX or TXT file into the editor before saving it as a PDF.");
+  }
+  if(!selectedBook&&!finalBlob)throw new Error("A new book needs a PDF or editable manuscript text.");
   const folder=currentUser.id+"/"+(selectedBook?selectedBook.id:crypto.randomUUID());
   let coverPath=selectedBook?selectedBook.cover_path:null;
   const cover=$("bookCover").files[0];
-  if(cover){if(!cover.type.startsWith("image/"))throw new Error("Cover must be an image.");const p=folder+"/cover_"+crypto.randomUUID()+"_"+safeName(cover.name);coverPath=await uploadFile("book-covers",cover,p);uploaded.push({bucket:"book-covers",path:coverPath});}
-  const manuscriptPath=await uploadFile("manuscripts",new File([finalBlob],safeName(title)+".pdf",{type:mime}),folder+"/"+crypto.randomUUID()+"_"+safeName(title)+".pdf");
-  uploaded.push({bucket:"manuscripts",path:manuscriptPath});
+  if(cover){
+   if(!cover.type.startsWith("image/"))throw new Error("Cover must be an image.");
+   const p=folder+"/cover_"+crypto.randomUUID()+"_"+safeName(cover.name);
+   const {data,error}=await db.storage.from("book-covers").upload(p,cover,{contentType:cover.type});
+   if(error)throw error;coverPath=data.path;
+  }
+  let manuscriptPath=selectedBook?selectedBook.manuscript_path:null;
+  if(finalBlob){
+   say("Uploading the new PDF…");
+   const pdfFile=new File([finalBlob],safeName(title)+".pdf",{type:"application/pdf"});
+   const p=folder+"/"+crypto.randomUUID()+"_"+safeName(title)+".pdf";
+   const {data,error}=await db.storage.from("manuscripts").upload(p,pdfFile,{contentType:"application/pdf"});
+   if(error)throw error;manuscriptPath=data.path;
+  }
   let bookId=selectedBook&&selectedBook.id;
   if(!bookId){
    const {data,error}=await db.from("books").insert({title,author_name:author,synopsis,cover_path:coverPath,manuscript_path:manuscriptPath,status:"pending",submitted_by:currentUser.id}).select("id").single();
    if(error)throw error;bookId=data.id;
    await recordVersion(bookId,manuscriptPath,sourceType,$("changeNote").value.trim()||"Initial manuscript",1);
   }else{
-   const {data:versions,error:versionError}=await db.from("book_versions").select("version_number").eq("book_id",bookId).order("version_number",{ascending:false}).limit(1);
-   if(versionError)throw versionError;
-   let next=(versions&&versions.length?versions[0].version_number:0)+1;
-   if(!versions||!versions.length){
-    const {error:oldError}=await db.from("book_versions").insert({book_id:bookId,version_number:next,manuscript_path:selectedBook.manuscript_path,edited_by:currentUser.id,source_type:"uploaded_pdf",change_note:"Original version before Book Studio editing"});
-    if(oldError)throw oldError;next++;
+   if(finalBlob){
+    const {data:versions,error:versionError}=await db.from("book_versions").select("version_number").eq("book_id",bookId).order("version_number",{ascending:false}).limit(1);
+    if(versionError)throw versionError;
+    let next=(versions&&versions.length?versions[0].version_number:0)+1;
+    if(!versions||!versions.length){
+     if(selectedBook.manuscript_path){
+      const {error:oldError}=await db.from("book_versions").insert({book_id:bookId,version_number:next,manuscript_path:selectedBook.manuscript_path,edited_by:currentUser.id,source_type:"uploaded_pdf",change_note:"Original PDF before Book Studio editing"});
+      if(oldError)throw oldError;next++;
+     }
+    }
+    const {error:versionError2}=await db.from("book_versions").insert({book_id:bookId,version_number:next,manuscript_path:manuscriptPath,edited_by:currentUser.id,source_type:sourceType,change_note:$("changeNote").value.trim()||"Manuscript updated"});
+    if(versionError2)throw versionError2;
    }
-   const {error}=await db.from("books").update({title,author_name:author,synopsis,cover_path:coverPath,manuscript_path:manuscriptPath,updated_at:new Date().toISOString()}).eq("id",bookId);
+   const update={title,author_name:author,synopsis,cover_path:coverPath,updated_at:new Date().toISOString()};
+   if(finalBlob)update.manuscript_path=manuscriptPath;
+   const {error}=await db.from("books").update(update).eq("id",bookId);
    if(error)throw error;
-   await recordVersion(bookId,manuscriptPath,sourceType,$("changeNote").value.trim()||"Manuscript updated",next);
   }
-  say("Book and PDF saved successfully. "+(selectedBook?"The previous PDF remains available in Version History.":"The new book has been submitted as Pending."));
+  say("Book saved successfully. "+(selectedBook?(finalBlob?"The previous PDF remains available in Version History.":"Book details updated; the existing PDF was retained."):"The new book has been submitted as Pending."));
   $("saveProgress").textContent="Saved successfully. Reloading the library…";
   await loadBooks();const saved=books.find(b=>b.id===bookId);if(saved)await selectBook(saved);
  }catch(e){
   console.error(e);say("Could not save the book: "+e.message,true);
-  $("saveProgress").textContent="If the upload completed before an error, an unused file may remain in storage. Your existing book record was not intentionally deleted.";
+  $("saveProgress").textContent="Your existing book record has not been intentionally deleted. If the upload completed before an error, an unused file may remain in storage.";
  }finally{button.disabled=false;}
 }
 $("saveBook").addEventListener("click",saveBook);

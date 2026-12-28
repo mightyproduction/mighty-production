@@ -332,7 +332,8 @@ $("deletePdfPage").addEventListener("click",async()=>{
   const n=Number($("editPageNumber").value);if(!Number.isInteger(n)||n<1)throw new Error("Enter a valid page number.");
   const blob=await getEditablePdf();const doc=await PDFLib.PDFDocument.load(await blob.arrayBuffer());
   if(n>doc.getPageCount())throw new Error("This PDF has only "+doc.getPageCount()+" pages.");
-  if(!confirm("Delete page "+n+"? All other pages will remain in their original order and appearance."))return;
+  if(doc.getPageCount()<=1)throw new Error("The final remaining page cannot be deleted. A PDF must contain at least one page.");
+  if(!confirm("Delete page "+n+"? All other pages will remain in their original order and appearance. Any printed page numbers on the remaining pages will not automatically be renumbered."))return;
   doc.removePage(n-1);pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
   previewBlob(pageEditBlob);$("pageEditStatus").textContent="Page "+n+" deleted. The former page "+(n+1)+" now occupies its place. Preview before saving.";
   say("Page deleted in the working copy. Save Book and PDF to create a new version.");
@@ -395,8 +396,7 @@ async function saveBook(){
   if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="page_level_pdf_edit";}
   else if(selectedBook&&sourceFile&&ext(sourceFile.name)==="pdf"){
    if(textDirty){
-    finalBlob=buildPdf();
-    sourceType="edited_pdf";
+    throw new Error("Your changes are in the plain-text editor. Saving them would rebuild the whole PDF and could change its original layout. To preserve the book's appearance, cancel this save and use Preserve-Layout PDF Editing to replace the exact word or phrase on its page. Your original PDF has not been changed.");
    }else{
     finalBlob=null;
    }

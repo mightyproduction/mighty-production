@@ -271,11 +271,10 @@ async function loadBooks(){
       const item=createItem();
       const title=document.createElement("h3");
       title.textContent=book.title||"Untitled Book";
-      const coverUrl=await getDashboardBookCoverUrl(book.cover_path);
+      const coverUrl=book.cover_path;
       if(coverUrl){
         const cover=document.createElement("img");
         cover.className="book-cover-preview";
-        cover.src=coverUrl;
         cover.alt=(book.title||"Book")+" cover";
         cover.loading="lazy";
         cover.onerror=function(){
@@ -285,6 +284,7 @@ async function loadBooks(){
           cover.replaceWith(placeholder);
         };
         item.append(title,cover);
+        getDashboardBookCoverUrl(coverUrl).then(url=>{if(url)cover.src=url;else cover.onerror();}).catch(()=>cover.onerror());
       }else{
         const placeholder=document.createElement("div");
         placeholder.className="book-cover-placeholder";

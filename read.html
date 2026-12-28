@@ -797,6 +797,9 @@ await openChapters();
 
 console.error("Reader error:",error);
 
+document.getElementById("title").textContent = "Book unavailable";
+document.getElementById("author").textContent = "";
+
 status.hidden = false;
 
 status.textContent =

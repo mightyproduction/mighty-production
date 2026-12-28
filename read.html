@@ -579,7 +579,7 @@ async function buildReadablePDF(){
   const items = tc.items.filter(i=>{
    if(typeof i.str!=="string") return false;
    const value=i.str.trim();
-   if(/^\\d{1,4}$/.test(value) && pageHeight>0){
+   if(/^\d{1,4}$/.test(value) && pageHeight>0){
     const y=i.transform?.[5];
     // Suppress printed PDF footer page numbers; the reader supplies its own sequence.
     if(Number.isFinite(y) && y <= pageBounds[1] + pageHeight*0.12) return false;

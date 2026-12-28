@@ -394,8 +394,12 @@ async function saveBook(){
   let finalBlob=null,sourceType="uploaded_pdf";
   if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="page_level_pdf_edit";}
   else if(selectedBook&&sourceFile&&ext(sourceFile.name)==="pdf"){
-   if(textDirty)throw new Error("For an existing PDF, use Preserve-Layout PDF Editing to correct a word or delete a page. The plain-text editor rebuilds the whole book and can disrupt its layout.");
-   finalBlob=null;
+   if(textDirty){
+    finalBlob=buildPdf();
+    sourceType="edited_pdf";
+   }else{
+    finalBlob=null;
+   }
   }
   else if(textDirty||text){
    finalBlob=buildPdf();

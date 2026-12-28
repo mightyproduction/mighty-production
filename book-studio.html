@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Studio | Mighty Productions</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#26372f;font-family:Arial,sans-serif}header{background:#172b27;color:#fff;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header strong{color:#e4c17b;letter-spacing:1px}header .head-actions{display:flex;gap:8px;flex-wrap:wrap}button,.button{border:0;border-radius:6px;padding:11px 15px;font-weight:700;cursor:pointer;background:#172b27;color:white;text-decoration:none;display:inline-block}button.gold,.button.gold{background:#b38b35;color:#fff}button.light{background:#e9ece7;color:#26372f}button.red{background:#a83232}button:disabled{opacity:.55;cursor:not-allowed}main{max-width:1180px;margin:25px auto;padding:0 16px}.intro{margin-bottom:18px}.intro h1{margin:0 0 8px;color:#172b27}.intro p,.muted,.hint{color:#69766f;line-height:1.5}.notice{padding:12px 14px;background:#fff;border-left:4px solid #b38b35;border-radius:5px;margin:15px 0;overflow-wrap:anywhere}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}.panel{background:#fff;border-radius:10px;padding:18px;box-shadow:0 2px 10px #0000000b;margin-bottom:18px}.panel h2{font-size:19px;margin:0 0 13px;color:#172b27}.book-row{padding:12px;border:1px solid #e1e5df;border-radius:7px;margin:9px 0;cursor:pointer}.book-row.active{border-color:#b38b35;background:#fbf8ef}.book-row strong{display:block}.book-row small{display:block;color:#6b756e;margin-top:5px}.field{margin:13px 0}.field label{display:block;font-weight:700;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid #cbd2cb;border-radius:6px;font:inherit;background:white}.field textarea{min-height:100px;resize:vertical}.field textarea#manuscriptText{min-height:440px;line-height:1.65;font-family:Georgia,serif;font-size:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.file-zone{padding:14px;background:#f6f7f4;border:1px dashed #aab4aa;border-radius:7px}.progress{height:8px;background:#e5e9e4;border-radius:8px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;width:0;background:#b38b35;transition:width .2s}.preview{width:100%;height:580px;border:1px solid #d8ded7;border-radius:7px;background:#f7f7f7}.history-item{border-top:1px solid #e3e6e1;padding:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:12px;background:#f2ead8;color:#73541a;border-radius:20px;padding:4px 8px}.hidden{display:none!important}.status{font-weight:bold;color:#8a6826}.small{font-size:13px}.toolbar{display:flex;gap:7px;flex-wrap:wrap}.toolbar button{padding:8px 10px;font-size:13px}.footnote{font-size:13px;color:#778078;line-height:1.5;margin-top:8px}@media(max-width:850px){.layout{grid-template-columns:1fr}.two{grid-template-columns:1fr}.preview{height:430px}main{padding:0 12px}.field textarea#manuscriptText{min-height:360px}header{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+<strong>MIGHTY PRODUCTIONS · BOOK STUDIO</strong>
+<div class="head-actions">
+<a class="button light" id="dashboardLink" href="director-dashboard.html">Back to Dashboard</a>
+<button class="gold" id="signOut">Sign Out</button>
+</div>
+</header>
+<main>
+<div class="intro">
+<h1>Book Studio</h1>
+<p>Create books, upload manuscripts, edit the actual manuscript text and produce a replacement PDF. Available to verified Directors and Managers.</p>
+</div>
+<div id="message" class="notice">Checking your management account…</div>
+<div class="layout">
+<aside>
+<section class="panel">
+<h2>Book Library</h2>
+<div class="field"><input id="bookSearch" type="search" placeholder="Search books by title or author"></div>
+<div id="bookList" class="muted">Loading books…</div>
+<div class="actions"><button class="gold" id="newBook">＋ Create New Book</button></div>
+</section>
+<section class="panel">
+<h2>Version History</h2>
+<div id="versionHistory" class="muted small">Select a book to view its saved PDF versions.</div>
+</section>
+</aside>
+<section>
+<section class="panel">
+<h2 id="editorHeading">Book Details and Manuscript</h2>
+<div class="two">
+<div class="field"><label for="bookTitle">Book title *</label><input id="bookTitle" maxlength="240" placeholder="Enter the book title"></div>
+<div class="field"><label for="bookAuthor">Author name *</label><input id="bookAuthor" maxlength="180" placeholder="Enter the author"></div>
+</div>
+<div class="field"><label for="bookSynopsis">Synopsis *</label><textarea id="bookSynopsis" placeholder="Write a short description of the book"></textarea></div>
+<div class="field"><label for="bookCover">Cover image (optional)</label><input id="bookCover" type="file" accept="image/*"><div class="hint small" id="coverHint">Choose a cover image, or keep the existing one when editing.</div></div>
+<div class="field file-zone">
+<label for="sourceFile">Upload an existing PDF, DOCX or TXT manuscript</label>
+<input id="sourceFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+<div class="hint small">A PDF with selectable text can be imported into the editor. A scanned/image-only PDF can be processed with OCR. DOCX and TXT files can also be imported.</div>
+<div class="actions">
+<button type="button" class="light" id="importFile">Import file into editor</button>
+<button type="button" class="light hidden" id="runOcr">Run OCR on scanned PDF</button>
+<button type="button" class="light" id="keepOriginal">Use uploaded PDF unchanged</button>
+</div>
+<div class="progress hidden" id="progress"><span id="progressBar"></span></div>
+</div>
+<div class="field">
+<label for="manuscriptText">Manuscript text editor</label>
+<div class="toolbar">
+<button type="button" class="light" id="findReplace">Find / Replace</button>
+<button type="button" class="light" id="insertPageBreak">Insert page break marker</button>
+<button type="button" class="light" id="clearText">Clear text</button>
+</div>
+<textarea id="manuscriptText" spellcheck="true" placeholder="Paste or type the complete manuscript here. You can also import a PDF or DOCX above. Edit words, sentences and paragraphs directly in this box."></textarea>
+<p class="footnote">This is a manuscript editor. When you export edited text, Book Studio lays it out as a clean, readable book PDF with a title page and page numbers. The source PDF remains unchanged in version history.</p>
+</div>
+<div class="field"><label for="changeNote">Revision note (optional)</label><input id="changeNote" maxlength="250" placeholder="For example: Corrected chapter wording and spelling"></div>
+<div class="actions">
+<button class="gold" id="previewPdf">Preview PDF</button>
+<button class="gold" id="saveBook">Save Book and PDF</button>
+<button class="light" id="resetEditor">Reset Form</button>
+</div>
+<div id="saveProgress" class="footnote" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>PDF Preview</h2>
+<p class="muted small">Preview the newly generated PDF before saving it to the book record.</p>
+<iframe id="pdfPreview" class="preview" title="PDF preview"></iframe>
+</section>
+</section>
+</div>
+</main>
+<script>
+const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let currentUser=null,currentRole="",books=[],selectedBook=null,sourceFile=null,sourcePdfBlob=null,sourcePdfMode=false,textDirty=false,previewUrl=null;
+const $=id=>document.getElementById(id);
+function say(text,bad=false){$("message").textContent=text;$("message").style.borderLeftColor=bad?"#a83232":"#b38b35";}
+function safeName(name){return String(name||"manuscript.pdf").replace(/[^a-zA-Z0-9._-]/g,"_");}
+function ext(name){const m=String(name||"").match(/\.([^.]+)$/);return m?m[1].toLowerCase():"";}
+function setProgress(p,label){$("progress").classList.remove("hidden");$("progressBar").style.width=Math.max(0,Math.min(100,p))+"%";$("saveProgress").textContent=label||"";}
+function clearProgress(){$("progress").classList.add("hidden");$("progressBar").style.width="0%";}
+function resetEditor(){
+ selectedBook=null;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
+ ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote"].forEach(id=>$(id).value="");
+ $("bookCover").value="";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
+ $("editorHeading").textContent="Book Details and Manuscript";$("versionHistory").textContent="Select a book to view its saved PDF versions.";
+ $("runOcr").classList.add("hidden");$("pdfPreview").removeAttribute("src");$("saveProgress").textContent="";
+ renderBooks();say("Ready to create a new book.");
+}
+function renderBooks(){
+ const q=$("bookSearch").value.trim().toLowerCase(),box=$("bookList");box.replaceChildren();
+ const filtered=books.filter(b=>(b.title+" "+b.author_name).toLowerCase().includes(q));
+ if(!filtered.length){box.textContent="No matching books.";return;}
+ filtered.forEach(b=>{
+  const row=document.createElement("div");row.className="book-row"+(selectedBook&&selectedBook.id===b.id?" active":"");
+  const title=document.createElement("strong");title.textContent=b.title||"Untitled";
+  const meta=document.createElement("small");meta.textContent=(b.author_name||"Unknown author")+" · "+(b.status||"unknown");
+  row.append(title,meta);row.addEventListener("click",()=>selectBook(b));box.appendChild(row);
+ });
+}
+async function loadBooks(){
+ const {data,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at").order("created_at",{ascending:false});
+ if(error)throw error;books=data||[];renderBooks();
+}
+async function selectBook(book){
+ selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
+ $("bookTitle").value=book.title||"";$("bookAuthor").value=book.author_name||"";$("bookSynopsis").value=book.synopsis||"";
+ $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("sourceFile").value="";
+ $("coverHint").textContent=book.cover_path?"Existing cover will be retained unless you select a replacement.":"No cover is currently saved.";
+ $("editorHeading").textContent="Editing: "+(book.title||"Untitled Book");$("saveProgress").textContent="";
+ $("pdfPreview").removeAttribute("src");$("runOcr").classList.add("hidden");
+ renderBooks();await loadVersions(book.id);
+ say("Book selected. Import its current PDF to edit its words, or upload a replacement manuscript.");
+}
+async function loadVersions(bookId){
+ const box=$("versionHistory");box.textContent="Loading versions…";
+ const {data,error}=await db.from("book_versions").select("id,version_number,manuscript_path,source_type,change_note,created_at").eq("book_id",bookId).order("version_number",{ascending:false});
+ if(error){box.textContent="Version history could not be loaded: "+error.message;return;}
+ box.replaceChildren();
+ if(!data||!data.length){box.textContent="No saved revision history yet. The current PDF will be preserved as the first version when you save an edit.";return;}
+ data.forEach(v=>{
+  const row=document.createElement("div");row.className="history-item";
+  const left=document.createElement("div");const label=document.createElement("strong");label.textContent="Version "+v.version_number;
+  const sub=document.createElement("div");sub.className="small muted";sub.textContent=new Date(v.created_at).toLocaleString()+" · "+(v.change_note||v.source_type);
+  left.append(label,sub);const btn=document.createElement("button");btn.className="light";btn.textContent="Open PDF";btn.addEventListener("click",()=>openVersion(v.manuscript_path));row.append(left,btn);box.appendChild(row);
+ });
+}
+async function openVersion(path){
+ const {data,error}=await db.storage.from("manuscripts").createSignedUrl(path,3600);
+ if(error){say("Could not open this version: "+error.message,true);return;}
+ window.open(data.signedUrl,"_blank","noopener");
+}
+$("newBook").addEventListener("click",resetEditor);
+$("bookSearch").addEventListener("input",renderBooks);
+$("manuscriptText").addEventListener("input",()=>{textDirty=true;sourcePdfMode=false;});
+$("sourceFile").addEventListener("change",()=>{sourceFile=$("sourceFile").files[0]||null;sourcePdfBlob=sourceFile&&ext(sourceFile.name)==="pdf"?sourceFile:null;sourcePdfMode=!!sourcePdfBlob;textDirty=false;$("runOcr").classList.toggle("hidden",!sourcePdfBlob);});
+async function importSource(){
+ const file=$("sourceFile").files[0];if(!file){say("Choose a PDF, DOCX or TXT file first.",true);return;}
+ sourceFile=file;const type=ext(file.name);say("Reading "+file.name+"…");
+ try{
+  if(type==="txt"){$("manuscriptText").value=await file.text();textDirty=true;sourcePdfMode=false;}
+  else if(type==="docx"){
+   if(!window.mammoth)throw new Error("DOCX reader did not load. Refresh and try again.");
+   const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+   $("manuscriptText").value=result.value||"";textDirty=true;sourcePdfMode=false;
+  }else if(type==="pdf"){
+   sourcePdfBlob=file;sourcePdfMode=true;
+   const data=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data}).promise;let pages=[];
+   for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const tc=await page.getTextContent();const words=tc.items.map(x=>x.str).join(" ");pages.push(words);}
+   const extracted=pages.join("\n\n");
+   $("manuscriptText").value=extracted;textDirty=!!extracted.trim();
+   if(!extracted.trim())say("This PDF appears to be scanned or image-only. Run OCR to recognise its text, or paste the text manually.",true);
+  }else throw new Error("Supported formats are PDF, DOCX and TXT.");
+  say("File imported. You can now edit the manuscript text. Preview the new layout before saving.");
+ }catch(e){say("Import failed: "+e.message,true);}
+}
+$("importFile").addEventListener("click",importSource);
+$("keepOriginal").addEventListener("click",()=>{
+ const f=$("sourceFile").files[0];if(!f||ext(f.name)!=="pdf"){say("Choose a PDF file first.",true);return;}
+ sourceFile=f;sourcePdfBlob=f;sourcePdfMode=true;textDirty=false;$("manuscriptText").value="";
+ say("The uploaded PDF will be stored unchanged. Its text will not be modified unless you import it into the editor and edit it.");
+});
+$("runOcr").addEventListener("click",async()=>{
+ const f=$("sourceFile").files[0];if(!f||ext(f.name)!=="pdf"){say("Choose a PDF first.",true);return;}
+ if(!window.Tesseract){say("OCR engine did not load. Refresh and try again.",true);return;}
+ try{
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let pages=[];
+  $("runOcr").disabled=true;setProgress(0,"Preparing OCR…");
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n);const viewport=page.getViewport({scale:1.8});const canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;
+   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+   const result=await Tesseract.recognize(canvas,"eng");pages.push((result.data.text||"").trim());
+   setProgress(n/pdf.numPages*100,"Recognising page "+n+" of "+pdf.numPages+"…");
+  }
+  $("manuscriptText").value=pages.join("\n\n");textDirty=true;sourcePdfMode=false;clearProgress();say("OCR complete. Review the recognised text carefully before saving; OCR can make mistakes.");
+ }catch(e){clearProgress();say("OCR failed: "+e.message,true);}finally{$("runOcr").disabled=false;}
+});
+$("findReplace").addEventListener("click",()=>{
+ const find=prompt("Find this text:");if(find===null||!find)return;
+ const replacement=prompt("Replace it with:");if(replacement===null)return;
+ const before=$("manuscriptText").value;const after=before.split(find).join(replacement);$("manuscriptText").value=after;textDirty=after!==before;
+ say("Replaced "+((before.length-after.length)/Math.max(1,find.length-replacement.length)||"matching")+" occurrence(s), where found.");
+});
+$("insertPageBreak").addEventListener("click",()=>{const t=$("manuscriptText"),a=t.selectionStart,b=t.selectionEnd;t.setRangeText("\n\n[PAGE BREAK]\n\n",a,b,"end");t.focus();textDirty=true;});
+$("clearText").addEventListener("click",()=>{if(confirm("Clear all manuscript text in the editor?")){$("manuscriptText").value="";textDirty=true;sourcePdfMode=false;}});
+function buildPdf(){
+ const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),text=$("manuscriptText").value.trim();
+ if(!title||!author)throw new Error("Enter the book title and author first.");
+ if(!text)throw new Error("Paste or import manuscript text before generating an edited PDF.");
+ const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4"});
+ const pageW=210,pageH=297,left=24,right=24,top=25,bottom=22,width=pageW-left-right;
+ pdf.setFont("times","bold");pdf.setFontSize(25);const titleLines=pdf.splitTextToSize(title,width);let y=105;
+ titleLines.forEach(line=>{pdf.text(line,pageW/2,y,{align:"center"});y+=12;});
+ pdf.setFont("times","normal");pdf.setFontSize(15);pdf.text(author,pageW/2,y+12,{align:"center"});
+ pdf.setFontSize(10);pdf.text("Mighty Productions",pageW/2,260,{align:"center"});
+ pdf.addPage();pdf.setFont("times","normal");pdf.setFontSize(11);const lineHeight=6.2;let cursor=top;let pageNo=2;
+ const paragraphs=text.replace(/\r/g,"").split(/\n/);
+ for(const raw of paragraphs){
+  const p=raw.trim();
+  if(p==="[PAGE BREAK]"){pdf.addPage();pageNo++;cursor=top;continue;}
+  if(!p){cursor+=lineHeight*.65;if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}continue;}
+  const lines=pdf.splitTextToSize(p,width);
+  for(const line of lines){if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}pdf.text(line,left,cursor);cursor+=lineHeight;}
+  cursor+=lineHeight*.55;
+ }
+ const pages=pdf.getNumberOfPages();
+ for(let i=2;i<=pages;i++){pdf.setPage(i);pdf.setFont("times","normal");pdf.setFontSize(9);pdf.text(String(i-1),pageW/2,pageH-10,{align:"center"});}
+ return pdf.output("blob");
+}
+function previewBlob(blob){
+ if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$("pdfPreview").src=previewUrl;
+}
+$("previewPdf").addEventListener("click",()=>{
+ try{
+  const text=$("manuscriptText").value.trim();
+  if(!text&&sourcePdfBlob&&!textDirty){previewBlob(sourcePdfBlob);say("Showing the uploaded original PDF.");return;}
+  previewBlob(buildPdf());say("PDF preview generated. Check the pages before saving.");
+ }catch(e){say(e.message,true);}
+});
+async function uploadFile(bucket,file,path){
+ const {data,error}=await db.storage.from(bucket).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+ if(error)throw error;return data.path;
+}
+async function recordVersion(bookId,path,sourceType,note,versionNo){
+ const {error}=await db.from("book_versions").insert({book_id:bookId,version_number:versionNo,manuscript_path:path,edited_by:currentUser.id,source_type:sourceType,change_note:note||""});
+ if(error)throw error;
+}
+async function saveBook(){
+ const button=$("saveBook");button.disabled=true;
+ const uploaded=[];
+ try{
+  const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),synopsis=$("bookSynopsis").value.trim();
+  if(!title||!author||!synopsis)throw new Error("Book title, author and synopsis are required.");
+  const file=$("sourceFile").files[0]||null,text=$("manuscriptText").value.trim();
+  if(!selectedBook&&!file&&!text)throw new Error("Upload a manuscript or paste the manuscript text.");
+  if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");
+  let finalBlob=null,sourceType="uploaded_pdf",mime="application/pdf";
+  if(textDirty||text){finalBlob=buildPdf();sourceType=file&&ext(file.name)==="docx"?"imported_docx":file&&ext(file.name)==="pdf"?"edited_pdf":"pasted_text";}
+  else if(file&&ext(file.name)==="pdf"){finalBlob=file;sourceType="uploaded_pdf";}
+  else if(file&&ext(file.name)==="docx"){if(!text)throw new Error("Import the DOCX into the editor before saving it as a PDF.");finalBlob=buildPdf();sourceType="imported_docx";}
+  else if(file&&ext(file.name)==="txt"){if(!text)throw new Error("Import the TXT file into the editor before saving it as a PDF.");finalBlob=buildPdf();sourceType="pasted_text";}
+  else throw new Error("No manuscript content is ready to save.");
+  const folder=currentUser.id+"/"+(selectedBook?selectedBook.id:crypto.randomUUID());
+  let coverPath=selectedBook?selectedBook.cover_path:null;
+  const cover=$("bookCover").files[0];
+  if(cover){if(!cover.type.startsWith("image/"))throw new Error("Cover must be an image.");const p=folder+"/cover_"+crypto.randomUUID()+"_"+safeName(cover.name);coverPath=await uploadFile("book-covers",cover,p);uploaded.push({bucket:"book-covers",path:coverPath});}
+  const manuscriptPath=await uploadFile("manuscripts",new File([finalBlob],safeName(title)+".pdf",{type:mime}),folder+"/"+crypto.randomUUID()+"_"+safeName(title)+".pdf");
+  uploaded.push({bucket:"manuscripts",path:manuscriptPath});
+  let bookId=selectedBook&&selectedBook.id;
+  if(!bookId){
+   const {data,error}=await db.from("books").insert({title,author_name:author,synopsis,cover_path:coverPath,manuscript_path:manuscriptPath,status:"pending",submitted_by:currentUser.id}).select("id").single();
+   if(error)throw error;bookId=data.id;
+   await recordVersion(bookId,manuscriptPath,sourceType,$("changeNote").value.trim()||"Initial manuscript",1);
+  }else{
+   const {data:versions,error:versionError}=await db.from("book_versions").select("version_number").eq("book_id",bookId).order("version_number",{ascending:false}).limit(1);
+   if(versionError)throw versionError;
+   let next=(versions&&versions.length?versions[0].version_number:0)+1;
+   if(!versions||!versions.length){
+    const {error:oldError}=await db.from("book_versions").insert({book_id:bookId,version_number:next,manuscript_path:selectedBook.manuscript_path,edited_by:currentUser.id,source_type:"uploaded_pdf",change_note:"Original version before Book Studio editing"});
+    if(oldError)throw oldError;next++;
+   }
+   const {error}=await db.from("books").update({title,author_name:author,synopsis,cover_path:coverPath,manuscript_path:manuscriptPath,updated_at:new Date().toISOString()}).eq("id",bookId);
+   if(error)throw error;
+   await recordVersion(bookId,manuscriptPath,sourceType,$("changeNote").value.trim()||"Manuscript updated",next);
+  }
+  say("Book and PDF saved successfully. "+(selectedBook?"The previous PDF remains available in Version History.":"The new book has been submitted as Pending."));
+  $("saveProgress").textContent="Saved successfully. Reloading the library…";
+  await loadBooks();const saved=books.find(b=>b.id===bookId);if(saved)await selectBook(saved);
+ }catch(e){
+  console.error(e);say("Could not save the book: "+e.message,true);
+  $("saveProgress").textContent="If the upload completed before an error, an unused file may remain in storage. Your existing book record was not intentionally deleted.";
+ }finally{button.disabled=false;}
+}
+$("saveBook").addEventListener("click",saveBook);
+$("resetEditor").addEventListener("click",()=>{if(confirm("Clear the current editor fields? Unsaved changes will be lost."))resetEditor();});
+$("signOut").addEventListener("click",async()=>{await db.auth.signOut();location.replace("officials.html");});
+async function start(){
+ try{
+  const {data,error}=await db.auth.getSession();if(error)throw error;
+  if(!data.session){location.replace("officials.html");return;}
+  currentUser=data.session.user;
+  const {data:profile,error:pe}=await db.from("profiles").select("full_name,role").eq("id",currentUser.id).maybeSingle();if(pe)throw pe;
+  currentRole=String(profile&&profile.role||"").trim().toLowerCase();
+  if(!["director","manager"].includes(currentRole)){await db.auth.signOut();location.replace("officials.html");return;}
+  $("dashboardLink").href=currentRole==="director"?"director-dashboard.html":"manager-dashboard.html";
+  say("Welcome "+(profile.full_name||currentRole)+". Book Studio access verified.");
+  await loadBooks();
+ }catch(e){say("Book Studio could not start: "+e.message,true);}
+}
+start();
+</script>
+</body>
+</html>

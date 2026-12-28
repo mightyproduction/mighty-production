@@ -83,6 +83,7 @@ header h1{font-size:21px}
 
 <nav class="management-shortcuts" aria-label="Director dashboard quick navigation">
   <strong>Management Shortcuts</strong>
+  <a href="#activity">Recent Activity</a>
   <a href="#books">Books &amp; Submissions</a>
   <a href="#authors">Author Profiles</a>
   <a href="#featured-authors">Featured Authors</a>
@@ -91,6 +92,13 @@ header h1{font-size:21px}
   <a href="website-management.html">Website Content Editor</a>
   <a href="book-studio.html">Book Studio &amp; Versions</a>
 </nav>
+
+<section id="activity" class="card dashboard-section">
+  <h2>Recent Management Activity</h2>
+  <p class="small-note">A combined timeline of manuscript revisions, website content updates, incoming submissions and visitor messages.</p>
+  <div class="actions"><button type="button" class="secondary-button" id="refreshActivity">Refresh Activity</button></div>
+  <div id="activityList" aria-live="polite">Loading recent activity...</div>
+</section>
 
 <section id="books" class="card dashboard-section">
   <h2>Book Management</h2>
@@ -234,7 +242,7 @@ async function start(){
       return;
     }
     await Promise.allSettled([loadBooks(),loadAuthors(),loadContactSettings(),loadContactMessages(),
-      (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})()]);
+      (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})(),loadActivity()]);
   }catch(error){
     console.error("Dashboard startup error:",error);
     ["booksList","authorsList","featuredAuthorsList","contactMessages"].forEach(id=>{
@@ -246,6 +254,53 @@ async function start(){
     alert("Dashboard could not load: "+(error.message||"Unknown error"));
   }
 }
+
+/* RECENT MANAGEMENT ACTIVITY */
+function activityItem(type,title,detail,date){
+ return {type,title,detail,date:new Date(date||0)};
+}
+async function loadActivity(){
+ const box=document.getElementById("activityList");
+ if(!box)return;
+ box.textContent="Loading recent activity...";
+ try{
+  const results=await Promise.all([
+   db.from("book_versions").select("book_id,version_number,change_note,source_type,created_at").order("created_at",{ascending:false}).limit(12),
+   db.from("website_content").select("page_key,updated_at").order("updated_at",{ascending:false}).limit(8),
+   db.from("book_submissions").select("book_title,author_name,status,submitted_at,reviewed_at").order("submitted_at",{ascending:false}).limit(8),
+   db.from("contact_messages").select("sender_name,subject,status,created_at").order("created_at",{ascending:false}).limit(8)
+  ]);
+  results.forEach(r=>{if(r.error)throw r.error;});
+  const bookRows=results[0].data||[], pageRows=results[1].data||[], submissionRows=results[2].data||[], messageRows=results[3].data||[];
+  const bookIds=[...new Set(bookRows.map(x=>x.book_id))];
+  let bookNames={};
+  if(bookIds.length){
+   const {data,error}=await db.from("books").select("id,title").in("id",bookIds);
+   if(error)throw error;
+   (data||[]).forEach(x=>bookNames[x.id]=x.title||"Untitled book");
+  }
+  const events=[
+   ...bookRows.map(x=>activityItem("Manuscript revision",bookNames[x.book_id]||"Book manuscript","Version "+x.version_number+" · "+(x.change_note||x.source_type),x.created_at)),
+   ...pageRows.map(x=>activityItem("Website content",((x.page_key||"page")+"").replace(/_/g," "),"Website page content saved",x.updated_at)),
+   ...submissionRows.map(x=>activityItem("Author submission",x.book_title||"Untitled submission","By "+(x.author_name||"Unknown author")+" · "+(x.status||"pending"),x.reviewed_at||x.submitted_at)),
+   ...messageRows.map(x=>activityItem("Visitor message",x.subject||"Website message","From "+(x.sender_name||"Website visitor")+" · "+(x.status||"new"),x.created_at))
+  ].filter(x=>Number.isFinite(x.date.getTime())).sort((a,b)=>b.date-a.date).slice(0,20);
+  box.replaceChildren();
+  if(!events.length){box.textContent="No recorded management activity yet.";return;}
+  events.forEach(event=>{
+   const item=document.createElement("article");item.className="item";
+   const heading=document.createElement("h3");heading.textContent=event.title;
+   const meta=document.createElement("p");meta.className="small-note";
+   meta.textContent=event.type+" · "+event.date.toLocaleString();
+   const detail=document.createElement("p");detail.textContent=event.detail;
+   item.append(heading,meta,detail);box.appendChild(item);
+  });
+ }catch(error){
+  console.error("Activity timeline error:",error);
+  box.textContent="Recent activity could not be loaded: "+error.message;
+ }
+}
+document.getElementById("refreshActivity")?.addEventListener("click",loadActivity);
 
 /* BOOK MANAGEMENT */
 async function getDashboardBookCoverUrl(coverPath){

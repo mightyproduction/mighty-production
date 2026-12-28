@@ -201,7 +201,7 @@ async function loadBooks(){
  if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();
 }
 async function selectBook(book){
- selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;pageEditBlob=null;pageEditDirty=false;
+ selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;pageEditBlob=null;pageEditDirty=false;manualPageItems=null;manualPageNumber=null;manualPageViewport=null;$("manualPdfPageText").value="";$("editPageNumber").value="1";
  $("bookTitle").value=book.title||"";$("bookAuthor").value=book.author_name||"";$("bookSynopsis").value=book.synopsis||"";
  $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("sourceFile").value="";
  $("coverHint").textContent=book.cover_path?"Existing cover will be retained unless you select a replacement.":"No cover is currently saved.";

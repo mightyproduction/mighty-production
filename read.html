@@ -652,7 +652,7 @@ readingMode.onclick = ()=>setPDFMode(!originalMode);
 async function buildReadablePDF(){
  const sections=[];
  let textPages=0;
- const runningHeaderPattern=/^3\\s*A\\.?\\s*M\\.?\\s*[|¦]\\s*NOSRETEP$/i;
+ const runningHeaderPattern=/^3\s*A\.?\s*M\.?\s*[|¦]\s*NOSRETEP$/i;
 
  for(let n=1;n<=pdf.numPages;n++){
   const page=await pdf.getPage(n);
@@ -666,7 +666,7 @@ async function buildReadablePDF(){
    const x=Number(item.transform?.[4]||0);
    const y=Number(item.transform?.[5]||0);
    const height=Math.abs(Number(item.height||item.transform?.[3]||12))||12;
-   if(/^\\d{1,4}$/.test(item.str.trim())&&pageHeight>0&&y<=bounds[1]+pageHeight*0.12) continue;
+   if(/^\d{1,4}$/.test(item.str.trim())&&pageHeight>0&&y<=bounds[1]+pageHeight*0.12) continue;
    let line=groupedLines.find(entry=>Math.abs(entry.y-y)<=Math.max(2.5,height*0.22));
    if(!line){line={y,items:[],height};groupedLines.push(line);}
    line.items.push({x,str:item.str});
@@ -678,16 +678,16 @@ async function buildReadablePDF(){
    line.items.sort((a,b)=>a.x-b.x);
    let value="";
    for(const part of line.items){
-    if(value&&!/\\s$/.test(value)&&!/^\\s/.test(part.str)) value+=" ";
+    if(value&&!/\s$/.test(value)&&!/^\s/.test(part.str)) value+=" ";
     value+=part.str;
    }
-   return {text:value.replace(/\\s+/g," ").trim(),y:line.y,height:line.height};
+   return {text:value.replace(/\s+/g," ").trim(),y:line.y,height:line.height};
   }).filter(line=>line.text);
 
   // Keep the running title, but render it as a dedicated bold header
   // rather than merging it into the manuscript's first story line.
-  const headerIndex=lines.findIndex(line=>runningHeaderPattern.test(line.text.replace(/\\s+/g," ").trim()));
-  const headerText=headerIndex>=0?lines[headerIndex].text.replace(/\\s+/g," ").trim():"";
+  const headerIndex=lines.findIndex(line=>runningHeaderPattern.test(line.text.replace(/\s+/g," ").trim()));
+  const headerText=headerIndex>=0?lines[headerIndex].text.replace(/\s+/g," ").trim():"";
   const visibleLines=lines.filter((line,index)=>index!==headerIndex);
 
   const section=document.createElement("section");
@@ -705,7 +705,7 @@ async function buildReadablePDF(){
   pageContent.className="reader-page-content";
   let paragraphLines=[],previousY=null,previousHeight=12;
   const flushParagraph=()=>{
-   const value=paragraphLines.join(" ").replace(/\\s+/g," ").trim();
+   const value=paragraphLines.join(" ").replace(/\s+/g," ").trim();
    if(value){const p=document.createElement("p");p.textContent=value;pageContent.appendChild(p);}
    paragraphLines=[];
   };

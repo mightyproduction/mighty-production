@@ -65,11 +65,13 @@
 <div class="field">
 <label for="manuscriptText">Manuscript text editor</label>
 <div class="toolbar">
+<button type="button" class="light" id="boldText"><strong>B</strong> Bold selected text</button>
 <button type="button" class="light" id="findReplace">Find / Replace</button>
 <button type="button" class="light" id="insertPageBreak">Insert page break marker</button>
 <button type="button" class="light" id="clearText">Clear text</button>
 </div>
 <textarea id="manuscriptText" spellcheck="true" placeholder="Paste or type the complete manuscript here. You can also import a PDF or DOCX above. Edit words, sentences and paragraphs directly in this box."></textarea>
+<p class="footnote">To bold text: highlight the word or sentence in this box, then tap “Bold selected text”. The bold formatting is saved in the PDF you preview and publish. Tap the button again on selected bold text to remove the bold markers.</p>
 <p class="footnote">This is a manuscript editor. When you export edited text, Book Studio lays it out as a clean, readable book PDF with a title page and page numbers. The source PDF remains unchanged in version history.</p>
 </div>
 <div class="field"><label for="changeNote">Revision note (optional)</label><input id="changeNote" maxlength="250" placeholder="For example: Corrected chapter wording and spelling"></div>
@@ -336,6 +338,7 @@ $("findReplace").addEventListener("click",()=>{
  say("Replaced "+((before.length-after.length)/Math.max(1,find.length-replacement.length)||"matching")+" occurrence(s), where found.");
 });
 $("insertPageBreak").addEventListener("click",()=>{const t=$("manuscriptText"),a=t.selectionStart,b=t.selectionEnd;t.setRangeText("\n\n[PAGE BREAK]\n\n",a,b,"end");t.focus();textDirty=true;});
+$("boldText").addEventListener("click",()=>{const t=$("manuscriptText"),start=t.selectionStart,end=t.selectionEnd;if(start===end){say("First highlight the word or sentence you want to bold.",true);t.focus();return;}const selected=t.value.slice(start,end);const alreadyBold=/^\*\*[\s\S]+\*\*$/.test(selected);const replacement=alreadyBold?selected.slice(2,-2):"**"+selected+"**";t.setRangeText(replacement,start,end,"select");t.focus();textDirty=true;sourcePdfMode=false;say(alreadyBold?"Bold formatting removed from the selected text.":"Selected text will appear bold in the PDF.");});
 $("clearText").addEventListener("click",()=>{if(confirm("Clear all manuscript text in the editor?")){$("manuscriptText").value="";textDirty=true;sourcePdfMode=false;}});
 function buildPdf(){
  const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),text=$("manuscriptText").value.trim();
@@ -353,9 +356,13 @@ function buildPdf(){
   const p=raw.trim();
   if(p==="[PAGE BREAK]"){pdf.addPage();pageNo++;cursor=top;continue;}
   if(!p){cursor+=lineHeight*.65;if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}continue;}
-  const lines=pdf.splitTextToSize(p,width);
-  for(const line of lines){if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}pdf.text(line,left,cursor);cursor+=lineHeight;}
-  cursor+=lineHeight*.55;
+  const tokens=[];const boldPattern=/\*\*([\s\S]+?)\*\*/g;let last=0,match;
+  while((match=boldPattern.exec(p))!==null){if(match.index>last)tokens.push({text:p.slice(last,match.index),bold:false});tokens.push({text:match[1],bold:true});last=match.index+match[0].length;}
+  if(last<p.length)tokens.push({text:p.slice(last),bold:false});if(!tokens.length)tokens.push({text:p,bold:false});
+  let currentLine="",currentBold=false;
+  const writeLine=()=>{if(!currentLine)return;if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}pdf.setFont("times",currentBold?"bold":"normal");pdf.text(currentLine,left,cursor);cursor+=lineHeight;currentLine="";};
+  for(const token of tokens){for(const word of token.text.split(/(\\s+)/).filter(Boolean)){if(!word.trim()){currentLine+=word;continue;}pdf.setFont("times",token.bold?"bold":"normal");if(currentLine&&pdf.getTextWidth(currentLine+word)>width){writeLine();currentBold=token.bold;}if(!currentLine)currentBold=token.bold;currentLine+=word;}}
+  writeLine();cursor+=lineHeight*.55;
  }
  const pages=pdf.getNumberOfPages();
  for(let i=2;i<=pages;i++){pdf.setPage(i);pdf.setFont("times","normal");pdf.setFontSize(9);pdf.text(String(i-1),pageW/2,pageH-10,{align:"center"});}

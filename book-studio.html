@@ -361,7 +361,7 @@ function buildPdf(){
   if(last<p.length)tokens.push({text:p.slice(last),bold:false});if(!tokens.length)tokens.push({text:p,bold:false});
   let lineRuns=[],lineWidth=0;
   const writeLine=()=>{if(!lineRuns.length)return;if(cursor>pageH-bottom){pdf.addPage();pageNo++;cursor=top;}let x=left;for(const run of lineRuns){pdf.setFont("times",run.bold?"bold":"normal");pdf.text(run.text,x,cursor);x+=pdf.getTextWidth(run.text);}cursor+=lineHeight;lineRuns=[];lineWidth=0;};
-  for(const token of tokens){for(const word of token.text.split(/(\\s+)/).filter(Boolean)){pdf.setFont("times",token.bold?"bold":"normal");const wordWidth=pdf.getTextWidth(word);if(lineWidth>0&&lineWidth+wordWidth>width&&word.trim()){writeLine();}if(lineRuns.length&&lineRuns[lineRuns.length-1].bold===token.bold){lineRuns[lineRuns.length-1].text+=word;}else{lineRuns.push({text:word,bold:token.bold});}lineWidth+=wordWidth;}}
+  for(const token of tokens){for(const word of token.text.split(/(\s+)/).filter(Boolean)){pdf.setFont("times",token.bold?"bold":"normal");const wordWidth=pdf.getTextWidth(word);if(lineWidth>0&&lineWidth+wordWidth>width&&word.trim()){writeLine();}if(lineRuns.length&&lineRuns[lineRuns.length-1].bold===token.bold){lineRuns[lineRuns.length-1].text+=word;}else{lineRuns.push({text:word,bold:token.bold});}lineWidth+=wordWidth;}}
   writeLine();cursor+=lineHeight*.55;
  }
  const pages=pdf.getNumberOfPages();

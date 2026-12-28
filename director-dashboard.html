@@ -225,6 +225,12 @@ async function start(){
       (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})()]);
   }catch(error){
     console.error("Dashboard startup error:",error);
+    ["booksList","authorsList","featuredAuthorsList","contactMessages"].forEach(id=>{
+      const node=document.getElementById(id);
+      if(node && /^Loading\\b/.test(node.textContent)) node.textContent="This section could not be loaded.";
+    });
+    const authorSelect=document.getElementById("featuredAuthorSelect");
+    if(authorSelect && authorSelect.options.length && /Loading/.test(authorSelect.options[0].textContent)) authorSelect.options[0].textContent="Author list unavailable";
     alert("Dashboard could not load: "+(error.message||"Unknown error"));
   }
 }

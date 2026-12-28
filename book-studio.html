@@ -200,18 +200,32 @@ async function selectBook(book){
  say("Book selected. Import its current PDF to edit its words, or upload a replacement manuscript.");
 }
 async function loadVersions(bookId){
- const box=$("versionHistory");box.textContent="Loading versions…";
+ const box=$("versionHistory");
+ box.textContent="Loading versions…";
  try{
-  const {data,error}=await db.from("book_versions").select("id,version_number,manuscript_path,source_type,change_note,created_at").eq("book_id",bookId).order("version_number",{ascending:false});
+  const {data,error}=await db.from("book_versions")
+   .select("id,version_number,manuscript_path,source_type,change_note,created_at")
+   .eq("book_id",bookId).order("version_number",{ascending:false});
   if(error)throw error;
- box.replaceChildren();
- if(!data||!data.length){box.textContent="No saved revision history yet. The current PDF will be preserved as the first version when you save an edit.";return;}
- data.forEach(v=>{
-  const row=document.createElement("div");row.className="history-item";
-  const left=document.createElement("div");const label=document.createElement("strong");label.textContent="Version "+v.version_number;
-  const sub=document.createElement("div");sub.className="small muted";sub.textContent=new Date(v.created_at).toLocaleString()+" · "+(v.change_note||v.source_type);
-  left.append(label,sub);const btn=document.createElement("button");btn.className="light";btn.textContent="Open PDF";btn.addEventListener("click",()=>openVersion(v.manuscript_path));row.append(left,btn);box.appendChild(row);
- });
+  box.replaceChildren();
+  if(!data||!data.length){
+   box.textContent="No saved revision history yet. The current PDF will be preserved as the first version when you save an edit.";
+   return;
+  }
+  data.forEach(v=>{
+   const row=document.createElement("div");row.className="history-item";
+   const left=document.createElement("div");
+   const label=document.createElement("strong");label.textContent="Version "+v.version_number;
+   const sub=document.createElement("div");sub.className="small muted";
+   sub.textContent=new Date(v.created_at).toLocaleString()+" · "+(v.change_note||v.source_type);
+   left.append(label,sub);
+   const btn=document.createElement("button");btn.className="light";btn.textContent="Open PDF";
+   btn.addEventListener("click",()=>openVersion(v.manuscript_path));
+   row.append(left,btn);box.appendChild(row);
+  });
+ }catch(error){
+  box.textContent="Version history could not be loaded: "+error.message;
+ }
 }
 async function openVersion(path){
  const {data,error}=await db.storage.from("manuscripts").createSignedUrl(path,3600);

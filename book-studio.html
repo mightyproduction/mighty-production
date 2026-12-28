@@ -230,12 +230,49 @@ async function loadVersions(bookId){
    const sub=document.createElement("div");sub.className="small muted";
    sub.textContent=new Date(v.created_at).toLocaleString()+" · "+(v.change_note||v.source_type);
    left.append(label,sub);
+   const actions=document.createElement("div");actions.className="actions";
    const btn=document.createElement("button");btn.className="light";btn.textContent="Open PDF";
    btn.addEventListener("click",()=>openVersion(v.manuscript_path));
-   row.append(left,btn);box.appendChild(row);
+   const restore=document.createElement("button");restore.className="gold";restore.textContent="Restore this version";
+   restore.addEventListener("click",()=>restoreVersion(v));
+   actions.append(btn,restore);row.append(left,actions);box.appendChild(row);
   });
  }catch(error){
   box.textContent="Version history could not be loaded: "+error.message;
+ }
+}
+async function restoreVersion(version){
+ if(!selectedBook)return;
+ if(!confirm("Restore Version "+version.version_number+" as the current manuscript? The current PDF will first be preserved in Version History."))return;
+ try{
+  const button=[...document.querySelectorAll("#versionHistory button")].find(x=>x.textContent==="Restore this version");
+  if(button)button.disabled=true;
+  const {data:latest,error:latestError}=await db.from("book_versions")
+   .select("version_number").eq("book_id",selectedBook.id)
+   .order("version_number",{ascending:false}).limit(1);
+  if(latestError)throw latestError;
+  let next=(latest&&latest.length?latest[0].version_number:0)+1;
+  if(selectedBook.manuscript_path && selectedBook.manuscript_path!==version.manuscript_path){
+   const {error:snapshotError}=await db.from("book_versions").insert({
+    book_id:selectedBook.id,version_number:next,manuscript_path:selectedBook.manuscript_path,
+    edited_by:currentUser.id,source_type:"uploaded_pdf",change_note:"Current manuscript preserved before restoring Version "+version.version_number
+   });
+   if(snapshotError)throw snapshotError;
+   next++;
+  }
+  const {error:updateError}=await db.from("books").update({
+   manuscript_path:version.manuscript_path,updated_at:new Date().toISOString()
+  }).eq("id",selectedBook.id);
+  if(updateError)throw updateError;
+  selectedBook.manuscript_path=version.manuscript_path;
+  const idx=books.findIndex(x=>x.id===selectedBook.id);
+  if(idx>=0)books[idx].manuscript_path=version.manuscript_path;
+  await loadVersions(selectedBook.id);
+  say("Version "+version.version_number+" has been restored. The previous current PDF was preserved in Version History.");
+ }catch(error){
+  console.error("Version restore error:",error);
+  say("Could not restore this version: "+error.message,true);
+  await loadVersions(selectedBook.id);
  }
 }
 async function openVersion(path){

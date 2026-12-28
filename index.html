@@ -137,31 +137,14 @@ section{padding:75px 7%}
   align-items:center;
   justify-content:center;
   color:#e9ce91;
-  padding:20px;
+  padding:0;
   margin-bottom:20px;
   overflow:hidden;
   position:relative;
   isolation:isolate
 }
-.cover::before{
-  content:"";
-  position:absolute;
-  inset:-18px;
-  z-index:-1;
-  background-image:var(--cover-image),linear-gradient(145deg,#243d34,#101d19);
-  background-position:center;
-  background-size:cover;
-  filter:blur(18px) brightness(.58);
-  transform:scale(1.08)
-}
-.cover img{
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  object-position:center;
-  position:relative;
-  z-index:1
-}
+.cover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#314c40,#101d19 75%);filter:blur(8px)}
+.cover img{width:100%;height:100%;object-fit:contain;object-position:center;position:relative;z-index:1}
 .cover h3{font-size:27px;line-height:1.3}
 .book h3{font-size:23px;color:#263c32}
 .book p,.author p{
@@ -225,34 +208,9 @@ footer a:hover{text-decoration:underline}
   border-radius:5px;
   box-shadow:0 8px 25px #00000018
 }
-.featured-photo-wrap{
-  width:100%;
-  height:420px;
-  background:#263c32;
-  position:relative;
-  overflow:hidden;
-  isolation:isolate
-}
-.featured-photo-wrap::before{
-  content:"";
-  position:absolute;
-  inset:-20px;
-  z-index:-1;
-  background-image:var(--featured-image),linear-gradient(135deg,#263c32,#101d19);
-  background-position:center;
-  background-size:cover;
-  filter:blur(22px) brightness(.62);
-  transform:scale(1.08)
-}
-.featured-photo{
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  object-position:center;
-  position:relative;
-  z-index:1
-}
+.featured-photo-wrap{width:100%;height:420px;background:linear-gradient(135deg,#314c40,#101d19);position:relative;overflow:hidden;isolation:isolate}
+.featured-photo-wrap::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#314c40,#101d19 75%);filter:blur(10px)}
+.featured-photo{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
 .featured-caption{padding:25px 25px 20px;text-align:center}
 .featured-caption h3{
   color:#f1d69d;
@@ -623,8 +581,6 @@ async function loadBooks(){
 
       if(coverUrl){
         const image = document.createElement("img");
-        cover.style.setProperty("--cover-image", 'url("' + coverUrl.replace(/["\\]/g,"\\        image.src = coverUrl;
-        image.alt = (book.title || "Book") + " cover";") + '")');
         image.src = coverUrl;
         image.alt = (book.title || "Book") + " cover";
 
@@ -865,8 +821,6 @@ function showFeaturedAuthor(){
     photo.style.display="none";
   };
   photo.onload=function(){photo.style.display="block";};
-  const photoWrap=document.querySelector(".featured-photo-wrap");
-  photoWrap.style.setProperty("--featured-image",author.full_photo_url ? 'url("' + author.full_photo_url.replace(/["\\]/g,"\\  photo.src = author.full_photo_url || "";") + '")' : "none");
   photo.src = author.full_photo_url || "";
   photo.alt = author.displayName + " - Featured Author";
   if(!author.full_photo_url) photo.style.display="none";

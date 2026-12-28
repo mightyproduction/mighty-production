@@ -296,7 +296,8 @@ function openPage(page){
     "You are editing the "+pageNames[page]+". Make your changes, preview them, and save.";
 
   document.getElementById("editor").scrollIntoView({behavior:"smooth"});
-  loadPage();
+  if(page==="home") loadAuthorChoices().then(loadPage);
+  else loadPage();
 }
 
 function backToPages(){

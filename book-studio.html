@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -79,6 +80,24 @@
 </div>
 <div id="saveProgress" class="footnote" aria-live="polite"></div>
 </section>
+<section class="panel" id="pageEditorPanel">
+<h2>Preserve-Layout PDF Editing</h2>
+<p class="muted small">Load the current PDF, then make page-level changes. These tools keep the other pages as they are instead of rebuilding the whole manuscript.</p>
+<div class="field">
+<label for="editPageNumber">Page number</label>
+<input id="editPageNumber" type="number" min="1" value="1">
+</div>
+<div class="two">
+<div class="field"><label for="findPdfText">Exact word or phrase on that page</label><input id="findPdfText" placeholder="Text exactly as it appears"></div>
+<div class="field"><label for="replacePdfText">Replace with</label><input id="replacePdfText" placeholder="Corrected text"></div>
+</div>
+<div class="actions">
+<button type="button" class="light" id="replacePdfWord">Replace on this page</button>
+<button type="button" class="red" id="deletePdfPage">Delete this page</button>
+</div>
+<p class="footnote">Text replacement covers the original text and writes the correction in the same area. It does not reflow the whole page; if the replacement is too long, its font is reduced to fit. Review the preview carefully, especially on pages with patterned backgrounds or text split across separate PDF text objects.</p>
+<div id="pageEditStatus" class="footnote" aria-live="polite">Load a book's current PDF to enable page-level editing.</div>
+</section>
 <section class="panel">
 <h2>PDF Preview</h2>
 <p class="muted small">Preview the newly generated PDF before saving it to the book record.</p>
@@ -92,7 +111,7 @@ const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-let currentUser=null,currentRole="",books=[],selectedBook=null,sourceFile=null,sourcePdfBlob=null,sourcePdfMode=false,textDirty=false,previewUrl=null;
+let currentUser=null,currentRole="",books=[],selectedBook=null,sourceFile=null,sourcePdfBlob=null,sourcePdfMode=false,textDirty=false,previewUrl=null,pageEditBlob=null,pageEditDirty=false;
 const $=id=>document.getElementById(id);
 function say(text,bad=false){$("message").textContent=text;$("message").style.borderLeftColor=bad?"#a83232":"#b38b35";}
 function safeName(name){return String(name||"manuscript.pdf").replace(/[^a-zA-Z0-9._-]/g,"_");}
@@ -100,7 +119,7 @@ function ext(name){const m=String(name||"").match(/\.([^.]+)$/);return m?m[1].to
 function setProgress(p,label){$("progress").classList.remove("hidden");$("progressBar").style.width=Math.max(0,Math.min(100,p))+"%";$("saveProgress").textContent=label||"";}
 function clearProgress(){$("progress").classList.add("hidden");$("progressBar").style.width="0%";}
 function resetEditor(){
- selectedBook=null;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
+ selectedBook=null;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;pageEditBlob=null;pageEditDirty=false;
  ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote"].forEach(id=>$(id).value="");
  $("bookCover").value="";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
  $("editorHeading").textContent="Book Details and Manuscript";$("versionHistory").textContent="Select a book to view its saved PDF versions.";
@@ -123,7 +142,7 @@ async function loadBooks(){
  if(error)throw error;books=data||[];renderBooks();
 }
 async function selectBook(book){
- selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
+ selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;pageEditBlob=null;pageEditDirty=false;
  $("bookTitle").value=book.title||"";$("bookAuthor").value=book.author_name||"";$("bookSynopsis").value=book.synopsis||"";
  $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("sourceFile").value="";
  $("coverHint").textContent=book.cover_path?"Existing cover will be retained unless you select a replacement.":"No cover is currently saved.";
@@ -177,7 +196,7 @@ async function importSource(){
 $("importFile").addEventListener("click",importSource);
 $("loadCurrent").addEventListener("click",async()=>{
  if(!selectedBook||!selectedBook.manuscript_path){say("Select a book that already has a manuscript.",true);return;}
- try{say("Loading the current manuscript…");const {data,error}=await db.storage.from("manuscripts").createSignedUrl(selectedBook.manuscript_path,3600);if(error)throw error;const response=await fetch(data.signedUrl);if(!response.ok)throw new Error("The current PDF could not be downloaded.");const blob=await response.blob();const file=new File([blob],(selectedBook.title||"manuscript")+".pdf",{type:"application/pdf"});const transfer=new DataTransfer();transfer.items.add(file);$("sourceFile").files=transfer.files;sourceFile=file;sourcePdfBlob=file;sourcePdfMode=true;textDirty=false;$("runOcr").classList.remove("hidden");await importSource();}catch(e){say("Could not load the current PDF: "+e.message,true);}
+ try{say("Loading the current manuscript…");const {data,error}=await db.storage.from("manuscripts").createSignedUrl(selectedBook.manuscript_path,3600);if(error)throw error;const response=await fetch(data.signedUrl);if(!response.ok)throw new Error("The current PDF could not be downloaded.");const blob=await response.blob();const file=new File([blob],(selectedBook.title||"manuscript")+".pdf",{type:"application/pdf"});const transfer=new DataTransfer();transfer.items.add(file);$("sourceFile").files=transfer.files;sourceFile=file;sourcePdfBlob=file;pageEditBlob=file;pageEditDirty=false;sourcePdfMode=true;textDirty=false;$("runOcr").classList.remove("hidden");$("pageEditStatus").textContent="Original PDF loaded. Page-level edits will preserve all other pages.";await importSource();}catch(e){say("Could not load the current PDF: "+e.message,true);}
 });
 $("keepOriginal").addEventListener("click",()=>{
  const f=$("sourceFile").files[0];if(!f||ext(f.name)!=="pdf"){say("Choose a PDF file first.",true);return;}
@@ -234,8 +253,60 @@ function buildPdf(){
 function previewBlob(blob){
  if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$("pdfPreview").src=previewUrl;
 }
+async function getEditablePdf(){
+ if(pageEditBlob)return pageEditBlob;
+ if(!selectedBook||!selectedBook.manuscript_path)throw new Error("Select a book with an existing PDF first.");
+ const {data,error}=await db.storage.from("manuscripts").createSignedUrl(selectedBook.manuscript_path,3600);
+ if(error)throw error;
+ const response=await fetch(data.signedUrl);if(!response.ok)throw new Error("Could not download the current PDF.");
+ pageEditBlob=new Blob([await response.arrayBuffer()],{type:"application/pdf"});
+ pageEditDirty=false;
+ $("pageEditStatus").textContent="Current PDF loaded. Your edits will be applied page by page.";
+ return pageEditBlob;
+}
+$("deletePdfPage").addEventListener("click",async()=>{
+ try{
+  const n=Number($("editPageNumber").value);if(!Number.isInteger(n)||n<1)throw new Error("Enter a valid page number.");
+  const blob=await getEditablePdf();const doc=await PDFLib.PDFDocument.load(await blob.arrayBuffer());
+  if(n>doc.getPageCount())throw new Error("This PDF has only "+doc.getPageCount()+" pages.");
+  if(!confirm("Delete page "+n+"? All other pages will remain in their original order and appearance."))return;
+  doc.removePage(n-1);pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
+  previewBlob(pageEditBlob);$("pageEditStatus").textContent="Page "+n+" deleted. The former page "+(n+1)+" now occupies its place. Preview before saving.";
+  say("Page deleted in the working copy. Save Book and PDF to create a new version.");
+ }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
+});
+$("replacePdfWord").addEventListener("click",async()=>{
+ try{
+  const n=Number($("editPageNumber").value),find=$("findPdfText").value,replace=$("replacePdfText").value;
+  if(!Number.isInteger(n)||n<1||!find||!replace)throw new Error("Enter a page number, the exact existing text, and its replacement.");
+  const blob=await getEditablePdf();const bytes=await blob.arrayBuffer();
+  const pdfjs=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  if(n>pdfjs.numPages)throw new Error("This PDF has only "+pdfjs.numPages+" pages.");
+  const pg=await pdfjs.getPage(n),content=await pg.getTextContent();
+  const item=content.items.find(x=>typeof x.str==="string"&&x.str.includes(find));
+  if(!item)throw new Error("That exact text was not found as one text item on page "+n+". Try selecting a shorter word or phrase exactly as printed.");
+  const start=item.str.indexOf(find),ratio=item.str.length?start/item.str.length:0;
+  const vp=pg.getViewport({scale:1});
+  const leftPx=item.transform[4]+item.width*ratio;
+  const rightPx=leftPx+(item.width*find.length/item.str.length);
+  const basePx=item.transform[5];
+  const p1=vp.convertToPdfPoint(leftPx,basePx),p2=vp.convertToPdfPoint(rightPx,basePx);
+  const fontSize=Math.max(5,Math.abs(item.transform[0])||11);
+  const doc=await PDFLib.PDFDocument.load(bytes);
+  const page=doc.getPage(n-1),font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const x=Math.min(p1[0],p2[0]),w=Math.max(4,Math.abs(p2[0]-p1[0]));
+  const y=Math.min(p1[1],p2[1])-fontSize*.28;
+  page.drawRectangle({x:x-1,y:y-1,width:w+2,height:fontSize*1.35,color:PDFLib.rgb(1,1,1)});
+  let size=fontSize;while(font.widthOfTextAtSize(replace,size)>w&&size>4)size-=.25;
+  page.drawText(replace,{x,y:y+fontSize*.12,size,font,color:PDFLib.rgb(0,0,0)});
+  pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
+  previewBlob(pageEditBlob);$("pageEditStatus").textContent="Text replacement applied to page "+n+". Check the preview for alignment before saving.";
+  say("Correction applied to the selected page only. Other pages have not been re-laid out.");
+ }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
+});
 $("previewPdf").addEventListener("click",()=>{
  try{
+  if(pageEditDirty&&pageEditBlob){previewBlob(pageEditBlob);say("Previewing your page-level PDF edits. The other pages remain unchanged.");return;}
   const text=$("manuscriptText").value.trim();
   if(!text&&sourcePdfBlob&&!textDirty){previewBlob(sourcePdfBlob);say("Showing the uploaded original PDF.");return;}
   previewBlob(buildPdf());say("PDF preview generated. Check the pages before saving.");
@@ -258,7 +329,9 @@ async function saveBook(){
   if(!selectedBook&&!file&&!text)throw new Error("Upload a manuscript or paste the manuscript text.");
   if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");
   let finalBlob=null,sourceType="uploaded_pdf";
-  if(textDirty||text){
+  if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="page_level_pdf_edit";}
+  else if(selectedBook&&textDirty&&sourceFile&&ext(sourceFile.name)==="pdf"){throw new Error("For an existing PDF, use Preserve-Layout PDF Editing to correct a word or delete a page. The plain-text editor rebuilds the whole book and can disrupt its layout.");}
+  else if(textDirty||text){
    finalBlob=buildPdf();
    sourceType=file&&ext(file.name)==="docx"?"imported_docx":file&&ext(file.name)==="pdf"?"edited_pdf":"pasted_text";
   }else if(file&&ext(file.name)==="pdf"){

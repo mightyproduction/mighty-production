@@ -502,6 +502,9 @@ throw new Error("No readable chapters are available for this book.");
 
 }
 
+chapterDownloadText = currentBookTitle + "\n\n" + data.map(chapter => "Chapter " + chapter.chapter_number + (chapter.title ? ": " + chapter.title : "") + "\n\n" + (chapter.content || "")).join("\n\n");
+document.getElementById("downloadBook").hidden = false;
+
 chapters.replaceChildren();
 chapterSelect.replaceChildren();
 

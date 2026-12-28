@@ -187,7 +187,7 @@ async function importSource(){
    const data=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data}).promise;let pages=[];
    for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const tc=await page.getTextContent();const words=tc.items.map(x=>x.str).join(" ");pages.push(words);}
    const extracted=pages.join("\n\n");
-   $("manuscriptText").value=extracted;textDirty=!!extracted.trim();
+   $("manuscriptText").value=extracted;textDirty=false;
    if(!extracted.trim())say("This PDF appears to be scanned or image-only. Run OCR to recognise its text, or paste the text manually.",true);
   }else throw new Error("Supported formats are PDF, DOCX and TXT.");
   say("File imported. You can now edit the manuscript text. Preview the new layout before saving.");

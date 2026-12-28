@@ -163,11 +163,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <input id="section4Image" type="url" placeholder="https://example.com/image.jpg">
     </div>
 
-    <h3>Homepage Book Display</h3>
-    <p class="note">These controls affect the public homepage book cards. They do not delete or change any saved book synopsis.</p>
-    <label><input id="showSynopsis" type="checkbox" style="width:auto;margin-right:8px">Show full book synopsis on homepage</label>
-    <label><input id="showReadMore" type="checkbox" style="width:auto;margin-right:8px">Show the Read More button on each book</label>
-    <label><input id="horizontalBooks" type="checkbox" style="width:auto;margin-right:8px">Display books in a horizontal scrolling row</label>
+    <div id="homeBookSettings" class="section-editor">
+      <h3>Homepage Book Display</h3>
+      <p class="note">These controls affect the public homepage book cards. They do not delete or change any saved book synopsis.</p>
+      <label><input id="showSynopsis" type="checkbox" style="width:auto;margin-right:8px">Show full book synopsis on homepage</label>
+      <label><input id="showReadMore" type="checkbox" style="width:auto;margin-right:8px">Show the Read More button on each book</label>
+      <label><input id="horizontalBooks" type="checkbox" style="width:auto;margin-right:8px">Display books in a horizontal scrolling row</label>
+    </div>
 
     <h3>Page Display Settings</h3>
     <label for="footerText">Page Footer Text (optional)</label>
@@ -252,6 +254,7 @@ function openPage(page){
   if(!pageNames[page])return;
 
   currentPage=page;
+  document.getElementById("homeBookSettings").style.display=page==="home"?"block":"none";
   document.getElementById("pageSelection").style.display="none";
   document.getElementById("editor").style.display="block";
   document.getElementById("editorTitle").textContent="Edit "+pageNames[page];

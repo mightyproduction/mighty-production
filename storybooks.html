@@ -22,7 +22,7 @@ main{max-width:1100px;margin:auto;padding:55px 20px}
 .heading small{color:#a47c35;letter-spacing:3px}
 .heading h2{font-size:32px}
 .intro{text-align:center;max-width:700px;margin:0 auto 40px}
-.collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:25px}
+.library-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:0 auto 22px;max-width:900px}.library-tools input,.library-tools select{width:100%;padding:12px;border:1px solid #c9cec7;border-radius:5px;font:14px Arial;background:#fff;color:#26372f}.collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:25px}
 .card{background:white;border:1px solid #e8e1d3;padding:20px;text-align:center;display:flex;flex-direction:column}
 .cover-frame{width:100%;height:280px;position:relative;isolation:isolate;overflow:hidden;background:#eee9dd;margin-bottom:15px;display:flex;align-items:center;justify-content:center}
 .cover-frame::before{content:"";position:absolute;inset:-18px;z-index:-1;background-image:var(--cover-image),linear-gradient(145deg,#243c33,#101d19);background-position:center;background-size:cover;filter:blur(20px) brightness(.62);transform:scale(1.08)}
@@ -39,7 +39,7 @@ footer{background:#101e1a;color:#ddd;text-align:center;padding:25px;font:13px Ar
 footer strong{color:#e9ce91}
 footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px}
 footer a:hover{text-decoration:underline}
-@media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
+@media(max-width:700px){.library-tools{grid-template-columns:1fr}}\n@media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
 </style>
 </head>
 
@@ -135,87 +135,60 @@ async function getCoverUrl(path){
   return data.signedUrl;
 }
 
+let allPublishedBooks=[];
+function renderBooks(){
+  const query=document.getElementById("bookSearch").value.trim().toLowerCase();
+  const author=document.getElementById("authorFilter").value;
+  const sort=document.getElementById("bookSort").value;
+  let visible=allPublishedBooks.filter(book=>{
+    const matchesText=(book.title||"").toLowerCase().includes(query)||(book.author_name||"").toLowerCase().includes(query);
+    return matchesText&&(!author||(book.author_name||"")===author);
+  });
+  visible.sort((a,b)=>{
+    if(sort==="title")return (a.title||"").localeCompare(b.title||"");
+    if(sort==="author")return (a.author_name||"").localeCompare(b.author_name||"")||(a.title||"").localeCompare(b.title||"");
+    return new Date(b.created_at||0)-new Date(a.created_at||0);
+  });
+  collection.replaceChildren();
+  if(!visible.length){
+    setMessage(allPublishedBooks.length?"No books match your search. Try another title or author.":"Our publications are being prepared. Visit again soon.");
+    return;
+  }
+  message.style.display="none";
+  visible.forEach(book=>{
+    const card=document.createElement("article");card.className="card";
+    if(book.cover_url){
+      const cover=document.createElement("img");cover.className="cover";cover.src=book.cover_url;cover.alt="Cover of "+(book.title||"book");cover.loading="lazy";
+      const frame=document.createElement("div");frame.className="cover-frame";frame.appendChild(cover);card.appendChild(frame);
+    }else{
+      const placeholder=document.createElement("div");placeholder.className="cover-placeholder";placeholder.textContent="MIGHTY PRODUCTIONS";card.appendChild(placeholder);
+    }
+    const title=document.createElement("h3");title.textContent=book.title||"Untitled Book";card.appendChild(title);
+    const authorLine=document.createElement("div");authorLine.className="author";authorLine.textContent="By "+(book.author_name||"Unknown Author");card.appendChild(authorLine);
+    if(book.synopsis){const synopsis=document.createElement("p");synopsis.textContent=book.synopsis;card.appendChild(synopsis);}
+    const button=document.createElement("a");button.className="read";button.href="read.html?id="+encodeURIComponent(book.id);button.textContent="Read Book";card.appendChild(button);
+    collection.appendChild(card);
+  });
+}
 async function loadBooks(){
   setMessage("Loading published books...");
-
   try{
-  const {data:books,error} = await db
-    .from("books")
-    .select("id,title,author_name,synopsis,cover_path,status,created_at")
-    .eq("status","published")
-    .order("created_at",{ascending:false});
-
-  if(error){
-    console.error("Book loading error:",error);
-
-    setMessage(
-      "We could not load the books at the moment. Please try again later."
-    );
-
-    return;
-  }
-
-  collection.replaceChildren();
-
-  if(!books || books.length === 0){
-    setMessage("Our publications are being prepared. Visit again soon.");
-    return;
-  }
-
-  message.style.display = "none";
-
-  for(const book of books){
-    const card = document.createElement("article");
-    card.className = "card";
-
-    const coverUrl = await getCoverUrl(book.cover_path);
-
-    if(coverUrl){
-      const cover = document.createElement("img");
-      cover.className = "cover";
-      cover.src = coverUrl;
-      cover.alt = "Cover of " + book.title;
-      cover.loading = "lazy";
-      const coverFrame = document.createElement("div");
-      coverFrame.className = "cover-frame";
-      coverFrame.appendChild(cover);
-      card.appendChild(coverFrame);
-    }else{
-      const placeholder = document.createElement("div");
-      placeholder.className = "cover-placeholder";
-      placeholder.textContent = "MIGHTY PRODUCTIONS";
-      card.appendChild(placeholder);
-    }
-
-    const title = document.createElement("h3");
-    title.textContent = book.title || "Untitled Book";
-    card.appendChild(title);
-
-    const author = document.createElement("div");
-    author.className = "author";
-    author.textContent = "By " + (book.author_name || "Unknown Author");
-    card.appendChild(author);
-
-    const synopsis = document.createElement("p");
-    synopsis.textContent =
-      book.synopsis || "Discover this publication from Mighty Productions.";
-
-    card.appendChild(synopsis);
-
-    const button = document.createElement("a");
-    button.className = "read";
-    button.href = "read.html?id=" + encodeURIComponent(book.id);
-    button.textContent = "Read Book";
-
-    card.appendChild(button);
-    collection.appendChild(card);
-  }
+    const {data:books,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,status,created_at")
+      .eq("status","published").order("created_at",{ascending:false});
+    if(error)throw error;
+    allPublishedBooks=await Promise.all((books||[]).map(async book=>({...book,cover_url:await getCoverUrl(book.cover_path)})));
+    const authorSelect=document.getElementById("authorFilter");
+    [...new Set(allPublishedBooks.map(book=>book.author_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
+      .forEach(name=>authorSelect.add(new Option(name,name)));
+    renderBooks();
   }catch(error){
     console.error("Book loading error:",error);
     setMessage("We could not load the books at the moment. Please try again later.");
   }
 }
-
+document.getElementById("bookSearch").addEventListener("input",renderBooks);
+document.getElementById("authorFilter").addEventListener("change",renderBooks);
+document.getElementById("bookSort").addEventListener("change",renderBooks);
 loadBooks();
 </script>
 

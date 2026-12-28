@@ -283,6 +283,7 @@ body.night .chapter{border-color:#45514c}
 <button id="reset" type="button">Reset</button>
 <button id="theme" type="button" aria-pressed="false">Dark mode</button>
 <button id="readingMode" type="button" hidden>Show original PDF</button>
+<button id="downloadBook" type="button" hidden>Download Book</button>
 </div>
 
 <div id="status">Opening your book...</div>
@@ -348,6 +349,9 @@ document.getElementById("nextChapter");
 /* READER SETTINGS */
 
 let pdf = null;
+let downloadManuscriptPath = "";
+let chapterDownloadText = "";
+let currentBookTitle = "Mighty Productions Book";
 let observer = null;
 
 let zoom = 1.5;
@@ -706,7 +710,7 @@ throw new Error("Cannot access the manuscript.");
 
 }
 
-pdf = await pdfjs.getDocument({
+document.getElementById("downloadBook").hidden = false;\n\npdf = await pdfjs.getDocument({
 url:data.signedUrl,
 isEvalSupported:false
 }).promise;
@@ -811,6 +815,50 @@ status.textContent =
 }
 
 }
+
+/* DOWNLOAD THE PUBLISHED BOOK */
+document.getElementById("downloadBook").addEventListener("click",async()=>{
+  const button=document.getElementById("downloadBook");
+  const safeName=(currentBookTitle||"Mighty Productions Book")
+    .replace(/[^a-z0-9 _-]/gi,"").trim().replace(/\s+/g,"_")||"Mighty_Productions_Book";
+  button.disabled=true;
+  const originalLabel=button.textContent;
+  button.textContent="Preparing download...";
+  try{
+    if(downloadManuscriptPath){
+      const {data,error}=await db.storage.from("manuscripts")
+        .createSignedUrl(downloadManuscriptPath,3600,{download:safeName+".pdf"});
+      if(error||!data?.signedUrl)throw error||new Error("The PDF download link could not be created.");
+      const link=document.createElement("a");
+      link.href=data.signedUrl;
+      link.download=safeName+".pdf";
+      link.rel="noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }else if(chapterDownloadText){
+      const blob=new Blob([chapterDownloadText],{type:"text/plain;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;
+      link.download=safeName+".txt";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }else{
+      throw new Error("There is no downloadable manuscript available.");
+    }
+    button.textContent="Download started";
+    setTimeout(()=>{button.textContent=originalLabel;},1800);
+  }catch(error){
+    console.error("Book download error:",error);
+    alert("The book could not be downloaded: "+(error.message||"Please try again."));
+    button.textContent=originalLabel;
+  }finally{
+    button.disabled=false;
+  }
+});
 
 /* RESPONSIVE RESIZING */
 

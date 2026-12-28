@@ -401,23 +401,6 @@ message.textContent =
 }
 
 }
-authorsContainer.innerHTML = "";
-
-if(!data || data.length === 0){
-message.textContent =
-"Our author profiles are being prepared. Please visit again soon.";
-
-return;
-}
-
-message.style.display = "none";
-
-data.forEach(author => {
-authorsContainer.appendChild(
-createAuthorCard(author)
-);
-});
-}
 
 loadAuthors();
 </script>

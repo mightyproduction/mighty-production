@@ -122,9 +122,11 @@ async function getCoverUrl(path){
     return path;
   }
 
+  const cleanPath = String(path).trim().replace(/^\\/+/, "").replace(/^book-covers\\//, "");
+  if(!cleanPath) return "";
   const {data,error} = await db.storage
     .from("book-covers")
-    .createSignedUrl(path,3600);
+    .createSignedUrl(cleanPath,3600);
 
   if(error || !data) return "";
 
@@ -173,9 +175,10 @@ async function loadBooks(){
       cover.loading = "lazy";
       const coverFrame=document.createElement("div");
       coverFrame.className="cover-frame";
-      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      cover.alt = "Cover of " + book.title;
+      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      cover.alt = "Cover of " + book.title;
       cover.loading = "lazy";
       card.appendChild(cover);") + '")');
+      coverFrame.appendChild(cover);") + '")');
       coverFrame.appendChild(cover);
       card.appendChild(coverFrame);
     }else{

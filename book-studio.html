@@ -12,7 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#26372f;font-family:Arial,sans-serif}header{background:#172b27;color:#fff;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header strong{color:#e4c17b;letter-spacing:1px}header .head-actions{display:flex;gap:8px;flex-wrap:wrap}button,.button{border:0;border-radius:6px;padding:11px 15px;font-weight:700;cursor:pointer;background:#172b27;color:white;text-decoration:none;display:inline-block}button.gold,.button.gold{background:#b38b35;color:#fff}button.light{background:#e9ece7;color:#26372f}button.red{background:#a83232}button:disabled{opacity:.55;cursor:not-allowed}main{max-width:1180px;margin:25px auto;padding:0 16px}.intro{margin-bottom:18px}.intro h1{margin:0 0 8px;color:#172b27}.intro p,.muted,.hint{color:#69766f;line-height:1.5}.notice{padding:12px 14px;background:#fff;border-left:4px solid #b38b35;border-radius:5px;margin:15px 0;overflow-wrap:anywhere}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}.panel{background:#fff;border-radius:10px;padding:18px;box-shadow:0 2px 10px #0000000b;margin-bottom:18px}.panel h2{font-size:19px;margin:0 0 13px;color:#172b27}.book-row{padding:12px;border:1px solid #e1e5df;border-radius:7px;margin:9px 0;cursor:pointer}.book-row.active{border-color:#b38b35;background:#fbf8ef}.book-row strong{display:block}.book-row small{display:block;color:#6b756e;margin-top:5px}.field{margin:13px 0}.field label{display:block;font-weight:700;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid #cbd2cb;border-radius:6px;font:inherit;background:white}.field textarea{min-height:100px;resize:vertical}.field textarea#manuscriptText{min-height:440px;line-height:1.65;font-family:Georgia,serif;font-size:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.file-zone{padding:14px;background:#f6f7f4;border:1px dashed #aab4aa;border-radius:7px}.progress{height:8px;background:#e5e9e4;border-radius:8px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;width:0;background:#b38b35;transition:width .2s}.preview{width:100%;height:580px;border:1px solid #d8ded7;border-radius:7px;background:#f7f7f7}.history-item{border-top:1px solid #e3e6e1;padding:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:12px;background:#f2ead8;color:#73541a;border-radius:20px;padding:4px 8px}.hidden{display:none!important}.status{font-weight:bold;color:#8a6826}.small{font-size:13px}.toolbar{display:flex;gap:7px;flex-wrap:wrap}.toolbar button{padding:8px 10px;font-size:13px}.footnote{font-size:13px;color:#778078;line-height:1.5;margin-top:8px}@media(max-width:850px){.layout{grid-template-columns:1fr}.two{grid-template-columns:1fr}.preview{height:430px}main{padding:0 12px}.field textarea#manuscriptText{min-height:360px}header{padding:15px}}
-</style>
+.cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.cover-placeholder{border:1px dashed #b8c1b8;border-radius:8px;background:linear-gradient(145deg,#172b27,#344a40 55%,#b38b35);aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:12px;font-family:Georgia,serif}.cover-placeholder:nth-child(2){background:linear-gradient(145deg,#28212d,#694d4b 55%,#d6b45c)}.cover-placeholder:nth-child(3){background:linear-gradient(145deg,#152c3a,#42616a 55%,#b38b35)}.cover-placeholder span{font-size:12px;opacity:.9}.cover-state{font-size:13px;padding:10px 12px;background:#f6f7f4;border-radius:6px;color:#58645c;line-height:1.5}@media(max-width:600px){.cover-grid{gap:7px}.cover-placeholder{padding:5px}}</style>
 </head>
 <body>
 <header>
@@ -99,7 +99,26 @@
 <div id="pageEditStatus" class="footnote" aria-live="polite">Load a book's current PDF to enable page-level editing.</div>
 </section>
 <section class="panel">
-<h2>PDF Preview</h2>
+<section class="panel" id="aiCoverStudio">
+<h2>AI Cover Studio</h2>
+<p class="muted small">Prepare a cover using the manuscript already stored for an unpublished book. You will not need to upload that PDF again.</p>
+<div class="field"><label for="coverBookSelect">Unpublished book</label><select id="coverBookSelect"><option value="">Choose an unpublished book…</option></select></div>
+<div class="two">
+<div class="field"><label for="coverTitle">Book title</label><input id="coverTitle" maxlength="240" placeholder="Cover title"></div>
+<div class="field"><label for="coverAuthor">Author name</label><input id="coverAuthor" maxlength="180" placeholder="Author name"></div>
+</div>
+<div class="field"><label for="coverPublisher">Publisher</label><input id="coverPublisher" value="Mighty Productions" maxlength="120"></div>
+<div class="field"><label for="coverDirection">Cover direction (optional)</label><textarea id="coverDirection" placeholder="Preferred mood, colour palette, setting or visual style. Leave blank to let the manuscript guide the design."></textarea></div>
+<div class="cover-state" id="coverStudioStatus">Choose a book to prepare its cover. AI generation requires the secure API connection.</div>
+<div class="cover-grid" aria-label="Cover design concepts">
+<div class="cover-placeholder"><span>DESIGN CONCEPT 1<br>Literary / cinematic</span></div>
+<div class="cover-placeholder"><span>DESIGN CONCEPT 2<br>Character-led</span></div>
+<div class="cover-placeholder"><span>DESIGN CONCEPT 3<br>Symbolic / atmospheric</span></div>
+</div>
+<div class="actions"><button type="button" class="gold" id="generateAiCovers">Generate AI Covers</button><button type="button" class="light" id="saveCoverDetails">Save Cover Details</button></div>
+<div class="field file-zone"><label for="coverDesignUpload">Or upload a finished cover design</label><input id="coverDesignUpload" type="file" accept="image/png,image/jpeg,image/webp"><p class="footnote">The final cover should show the book title, author name and Mighty Productions. Uploading a cover does not change the manuscript or publication status.</p></div>
+</section>
+\n<h2>PDF Preview</h2>
 <p class="muted small">Preview the newly generated PDF before saving it to the book record.</p>
 <iframe id="pdfPreview" class="preview" title="PDF preview"></iframe>
 </section>
@@ -126,7 +145,51 @@ function resetEditor(){
  $("runOcr").classList.add("hidden");$("pdfPreview").removeAttribute("src");$("saveProgress").textContent="";
  renderBooks();say("Ready to create a new book.");
 }
-function renderBooks(){
+
+function renderCoverBookOptions(){
+ const select=$("coverBookSelect");if(!select)return;
+ const previous=select.value;select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent="Choose an unpublished book…";select.appendChild(first);
+ books.filter(b=>String(b.status||"").toLowerCase()!=="published").forEach(b=>{
+  const option=document.createElement("option");option.value=b.id;option.textContent=(b.title||"Untitled")+" — "+(b.author_name||"Unknown author")+" ("+(b.status||"pending")+")";select.appendChild(option);
+ });
+ if(previous&&books.some(b=>b.id===previous&&String(b.status||"").toLowerCase()!=="published"))select.value=previous;
+}
+function selectedCoverBook(){return books.find(b=>b.id===$("coverBookSelect").value)||null;}
+function loadCoverBookFields(){
+ const b=selectedCoverBook();if(!b)return;
+ $("coverTitle").value=b.title||"";$("coverAuthor").value=b.author_name||"";$("coverPublisher").value="Mighty Productions";
+ $("coverStudioStatus").textContent=b.manuscript_path?"Selected: "+b.title+". Its saved manuscript PDF is available for the planned AI cover workflow.":"This book has no manuscript PDF attached yet. Upload its manuscript before requesting an AI cover.";
+}
+$("coverBookSelect").addEventListener("change",loadCoverBookFields);
+$("generateAiCovers").addEventListener("click",()=>{
+ const b=selectedCoverBook();
+ if(!b){$("coverStudioStatus").textContent="Choose an unpublished book first.";return;}
+ if(!b.manuscript_path){$("coverStudioStatus").textContent="This book has no stored manuscript PDF. Upload its manuscript in Book Studio first.";return;}
+ $("coverStudioStatus").textContent="The interface is ready, but AI generation is not connected yet. It requires an OpenAI API key stored securely as a Supabase Edge Function secret and a server function to read the book PDF, create cover concepts and save the images. This page never asks for or exposes your key.";
+});
+$("saveCoverDetails").addEventListener("click",async()=>{
+ const b=selectedCoverBook(),button=$("saveCoverDetails");if(!b){$("coverStudioStatus").textContent="Choose an unpublished book first.";return;}
+ const title=$("coverTitle").value.trim(),author=$("coverAuthor").value.trim(),publisher=$("coverPublisher").value.trim();
+ if(!title||!author||!publisher){$("coverStudioStatus").textContent="Enter the title, author and publisher.";return;}
+ button.disabled=true;
+ try{
+  const update={title,author_name:author,updated_at:new Date().toISOString()};
+  const file=$("coverDesignUpload").files[0];
+  if(file){
+   if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw new Error("Use a PNG, JPEG or WebP cover image.");
+   const path=currentUser.id+"/"+b.id+"/cover_"+crypto.randomUUID()+"_"+safeName(file.name);
+   const {data,error}=await db.storage.from("book-covers").upload(path,file,{contentType:file.type,upsert:false});
+   if(error)throw error;update.cover_path=data.path;
+  }
+  const {error}=await db.from("books").update(update).eq("id",b.id);if(error)throw error;
+  $("coverDesignUpload").value="";await loadBooks();const refreshed=books.find(x=>x.id===b.id);
+  if(refreshed){$("coverBookSelect").value=refreshed.id;loadCoverBookFields();}
+  $("coverStudioStatus").textContent="Cover details saved. "+(file?"The uploaded cover image is now attached.":"The book title and author details were updated.")+" Publisher label: "+publisher+".";
+ }catch(e){$("coverStudioStatus").textContent="Could not save cover details: "+e.message;}
+ finally{button.disabled=false;}
+});
+\nfunction renderBooks(){
  const q=$("bookSearch").value.trim().toLowerCase(),box=$("bookList");box.replaceChildren();
  const filtered=books.filter(b=>(b.title+" "+b.author_name).toLowerCase().includes(q));
  if(!filtered.length){box.textContent="No matching books.";return;}
@@ -139,7 +202,7 @@ function renderBooks(){
 }
 async function loadBooks(){
  const {data,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at").order("created_at",{ascending:false});
- if(error)throw error;books=data||[];renderBooks();
+ if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();
 }
 async function selectBook(book){
  selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;pageEditBlob=null;pageEditDirty=false;

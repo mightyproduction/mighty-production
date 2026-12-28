@@ -171,6 +171,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <input id="section4Image" type="url" placeholder="https://example.com/image.jpg">
     </div>
 
+    <div id="homepageOptionalFeatures" class="section-editor" style="display:none">
+      <h3>Optional Homepage Features</h3>
+      <p class="note">Every feature below is hidden from visitors until you switch it on. Leaving a feature off keeps its entire section off the public homepage.</p>
+      <label><input id="enableFeaturedAuthors" type="checkbox" style="width:auto;margin-right:8px">Enable Featured Authors showcase</label>
+      <label><input id="enableAuthorOfMonth" type="checkbox" style="width:auto;margin-right:8px">Enable Author of the Month</label>
+      <div id="authorOfMonthSettings" style="display:none;border-top:1px solid #e5e2d7;margin-top:12px;padding-top:10px">
+        <label for="authorOfMonthSelect">Select Author of the Month</label>
+        <select id="authorOfMonthSelect"><option value="">Choose an author</option></select>
+        <label for="authorOfMonthHeading">Section Heading</label>
+        <input id="authorOfMonthHeading" type="text" maxlength="120" placeholder="Author of the Month">
+        <label for="authorOfMonthMessage">Introduction (optional)</label>
+        <textarea id="authorOfMonthMessage" rows="3" placeholder="A short introduction about this author"></textarea>
+      </div>
+      <label><input id="enableHomepageAnnouncement" type="checkbox" style="width:auto;margin-right:8px">Enable homepage announcement banner</label>
+      <p class="note">The announcement text above will only appear on the homepage when this is enabled.</p>
+    </div>
+
     <div id="homeBookSettings" class="section-editor">
       <h3>Homepage Book Display</h3>
       <p class="note">These controls affect the public homepage book cards. They do not delete or change any saved book synopsis.</p>
@@ -253,6 +270,13 @@ function put(id,text){
 function clearEditor(){
   fieldIds.forEach(id=>put(id,""));
   document.getElementById("showSynopsis").checked=false;
+  document.getElementById("enableFeaturedAuthors").checked=false;
+  document.getElementById("enableAuthorOfMonth").checked=false;
+  document.getElementById("enableHomepageAnnouncement").checked=false;
+  document.getElementById("authorOfMonthSelect").value="";
+  put("authorOfMonthHeading","");
+  put("authorOfMonthMessage","");
+  document.getElementById("authorOfMonthSettings").style.display="none";
   document.getElementById("showReadMore").checked=true;
   document.getElementById("horizontalBooks").checked=false;
   setStatus("saveStatus","");
@@ -263,6 +287,8 @@ function openPage(page){
 
   currentPage=page;
   document.getElementById("homeBookSettings").style.display=page==="home"?"block":"none";
+  document.getElementById("homepageOptionalFeatures").style.display=page==="home"?"block":"none";
+  if(page==="home") loadAuthorChoices();
   document.getElementById("pageSelection").style.display="none";
   document.getElementById("editor").style.display="block";
   document.getElementById("editorTitle").textContent="Edit "+pageNames[page];
@@ -305,6 +331,14 @@ function collectContent(){
     sections,
     footer_text:value("footerText"),
     navigation_label:value("navigationLabel"),
+    homepage_features:{
+      featured_authors_enabled:document.getElementById("enableFeaturedAuthors").checked,
+      author_of_month_enabled:document.getElementById("enableAuthorOfMonth").checked,
+      author_of_month_id:document.getElementById("authorOfMonthSelect").value,
+      author_of_month_heading:value("authorOfMonthHeading"),
+      author_of_month_message:value("authorOfMonthMessage"),
+      announcement_enabled:document.getElementById("enableHomepageAnnouncement").checked
+    },
     book_display:{
       show_synopsis:document.getElementById("showSynopsis").checked,
       show_read_more:document.getElementById("showReadMore").checked,
@@ -326,6 +360,15 @@ function displayContent(content){
   put("footerText",content.footer_text);
   put("navigationLabel",content.navigation_label);
 
+  const features=content.homepage_features||{};
+  document.getElementById("enableFeaturedAuthors").checked=features.featured_authors_enabled===true;
+  document.getElementById("enableAuthorOfMonth").checked=features.author_of_month_enabled===true;
+  document.getElementById("enableHomepageAnnouncement").checked=features.announcement_enabled===true;
+  document.getElementById("authorOfMonthSelect").value=features.author_of_month_id||"";
+  put("authorOfMonthHeading",features.author_of_month_heading||"Author of the Month");
+  put("authorOfMonthMessage",features.author_of_month_message||"");
+  document.getElementById("authorOfMonthSettings").style.display=features.author_of_month_enabled===true?"block":"none";
+
   const bookDisplay=content.book_display||{};
   document.getElementById("showSynopsis").checked=bookDisplay.show_synopsis===true;
   document.getElementById("showReadMore").checked=bookDisplay.show_read_more!==false;
@@ -338,6 +381,25 @@ function displayContent(content){
     put("section"+i+"Image",section.image);
   }
 }
+
+async function loadAuthorChoices(){
+  const select=document.getElementById("authorOfMonthSelect");
+  if(select.dataset.loaded==="true")return;
+  try{
+    const {data,error}=await db.from("authors").select("id,name").order("name",{ascending:true});
+    if(error)throw error;
+    select.replaceChildren(new Option("Choose an author",""));
+    (data||[]).forEach(author=>select.add(new Option(author.name||"Unnamed Author",String(author.id))));
+    select.dataset.loaded="true";
+  }catch(error){
+    console.warn("Author of the Month choices unavailable:",error);
+    setStatus("loadStatus","Author list could not be loaded: "+error.message,true);
+  }
+}
+
+document.getElementById("enableAuthorOfMonth").addEventListener("change",function(){
+  document.getElementById("authorOfMonthSettings").style.display=this.checked?"block":"none";
+});
 
 async function loadPage(){
   setStatus("loadStatus","Loading "+pageNames[currentPage]+"...");

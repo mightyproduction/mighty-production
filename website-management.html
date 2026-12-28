@@ -102,6 +102,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <p class="note" id="editorDescription">Edit the public presentation of this page, preview your changes, and save them.</p>
     <p id="loadStatus" class="status" aria-live="polite"></p>
 
+    <div id="homepageLogoSettings" style="display:none">
+    <h3>Top Homepage Logo</h3>
+    <p class="note">This changes only the first logo above the navigation, not the hero or banner image.</p>
+    <label for="homepageLogoUrl">Logo image URL (leave blank for the original)</label>
+    <input id="homepageLogoUrl" type="url" placeholder="https://example.com/logo.png">
+    <label for="homepageLogoBackground">Logo background colour</label>
+    <input id="homepageLogoBackground" type="color" value="#172b27" style="height:45px;width:90px">
+    </div>
     <label for="pageTitle">Main Heading</label>
     <input id="pageTitle" type="text" maxlength="180" placeholder="Main page heading">
 
@@ -286,6 +294,8 @@ function collectContent(){
   }
 
   return {
+    homepage_logo_url:currentPage==="home"?value("homepageLogoUrl"):undefined,
+    homepage_logo_background:currentPage==="home"?value("homepageLogoBackground"):undefined,
     page_title:value("pageTitle"),
     page_subtitle:value("pageSubtitle"),
     announcement:value("announcement"),
@@ -304,6 +314,9 @@ function collectContent(){
 }
 
 function displayContent(content){
+  document.getElementById("homepageLogoSettings").style.display=currentPage==="home"?"block":"none";
+  put("homepageLogoUrl",content.homepage_logo_url||"");
+  put("homepageLogoBackground",content.homepage_logo_background||"#172b27");
   put("pageTitle",content.page_title);
   put("pageSubtitle",content.page_subtitle);
   put("announcement",content.announcement);

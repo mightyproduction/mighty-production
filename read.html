@@ -833,14 +833,15 @@ observer.observe(page);
 }
 
 try { await buildReadablePDF(); } catch(error) { console.warn("PDF text extraction unavailable",error); }
-// Preserve the manuscript's original PDF page layout by default.
-// Comfortable/reflow reading remains available through the reader toggle.
+// Open in Comfortable Reading mode by default.
+// Readers can switch to the original PDF at any time.
 if(reflowAvailable) {
- setPDFMode(true);
+ setPDFMode(false);
 } else {
  originalMode=true;
  pages.hidden=false;
  chapters.hidden=true;
+ readingMode.hidden=true;
 }
 updateSize();
 requestAnimationFrame(()=>restoreReadingPosition());

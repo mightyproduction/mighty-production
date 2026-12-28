@@ -233,10 +233,12 @@ async function start(){
 /* BOOK MANAGEMENT */
 async function getDashboardBookCoverUrl(coverPath){
   if(!coverPath||typeof coverPath!=="string")return "";
-  const path=coverPath.trim();
-  if(!path)return "";
-  if(/^https?:\\/\\//i.test(path))return path;
-  const cleanPath=path.replace(/^\\/+/, "").replace(/^book-covers\\//, "");
+  let cleanPath=coverPath.trim();
+  if(!cleanPath)return "";
+  const lowerPath=cleanPath.toLowerCase();
+  if(lowerPath.startsWith("http://")||lowerPath.startsWith("https://"))return cleanPath;
+  while(cleanPath.startsWith("/"))cleanPath=cleanPath.slice(1);
+  if(cleanPath.startsWith("book-covers/"))cleanPath=cleanPath.slice("book-covers/".length);
   try{
     const {data,error}=await db.storage.from("book-covers").createSignedUrl(cleanPath,3600);
     if(!error&&data&&data.signedUrl)return data.signedUrl;

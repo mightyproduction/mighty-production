@@ -756,12 +756,17 @@ async function loadFeaturedAuthors(){
   content.style.display = "none";
 
   try{
-    const {data,error} = await db
-      .from("featured_authors")
-      .select("author_id,full_photo_url,short_description,display_order")
-      .eq("is_active",true)
-      .order("display_order",{ascending:true});
-
+    let featuredResult;
+    for(let attempt=0;attempt<2;attempt++){
+      featuredResult=await db
+        .from("featured_authors")
+        .select("author_id,full_photo_url,short_description,display_order")
+        .eq("is_active",true)
+        .order("display_order",{ascending:true});
+      if(!featuredResult.error) break;
+      if(attempt===0) await new Promise(resolve=>setTimeout(resolve,800));
+    }
+    const {data,error}=featuredResult;
     if(error) throw error;
 
     if(!data || data.length === 0){

@@ -89,18 +89,16 @@ textarea{min-height:110px;resize:vertical}
 <label for="author">Author's Name</label>
 <input type="text" id="author" required>
 
-<label for="synopsis">Book Synopsis</label>
-<textarea id="synopsis" required></textarea>
+<label for="synopsis">Book Synopsis (Optional)</label>
+<textarea id="synopsis"></textarea>
 
-<label for="cover">Book Cover Image</label>
-<input type="file" id="cover" accept="image/*" required>
-<p class="form-note" id="coverNote">Select the book cover image.</p>
+<label for="cover">Book Cover Image (Optional)</label>
+<input type="file" id="cover" accept="image/*">
+<p class="form-note" id="coverNote">Optional. You can add or change the cover later.</p>
 
-<label for="manuscript">Book Manuscript (PDF, DOC or DOCX)</label>
-<input type="file" id="manuscript"
-accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-required>
-<p class="form-note" id="manuscriptNote">Select the complete manuscript.</p>
+<label for="manuscript">Book Manuscript (PDF only)</label>
+<input type="file" id="manuscript" accept=".pdf,application/pdf" required>
+<p class="form-note" id="manuscriptNote">Required. Upload the complete, final PDF so it opens correctly in the reader.</p>
 
 <button type="submit" class="submit-button" id="submitButton">
 Upload and Submit Book
@@ -265,11 +263,11 @@ function resetBookForm(){
   document.getElementById("submitButton").textContent =
     "Upload and Submit Book";
 
-  document.getElementById("cover").required = true;
+  document.getElementById("cover").required = false;
   document.getElementById("manuscript").required = true;
 
   document.getElementById("coverNote").textContent =
-    "Select the book cover image.";
+    "Optional. You can add or change the cover later.";
 
   document.getElementById("manuscriptNote").textContent =
     "Select the complete manuscript.";
@@ -352,12 +350,12 @@ async function submitBook(event){
     const manuscriptFile =
       document.getElementById("manuscript").files[0];
 
-    if(!title || !author || !synopsis){
-      throw new Error("Complete all book information.");
+    if(!title || !author){
+      throw new Error("Book title and author name are required.");
     }
 
-    if(!editingId && (!coverFile || !manuscriptFile)){
-      throw new Error("Choose both a cover and a manuscript.");
+    if(!editingId && !manuscriptFile){
+      throw new Error("Upload the complete book manuscript as a PDF.");
     }
 
     if(coverFile && !coverFile.type.startsWith("image/")){
@@ -367,8 +365,8 @@ async function submitBook(event){
     if(manuscriptFile){
       const extension = getExtension(manuscriptFile.name);
 
-      if(!["pdf","doc","docx"].includes(extension)){
-        throw new Error("Manuscript must be PDF, DOC or DOCX.");
+      if(extension !== "pdf"){
+        throw new Error("The reader supports PDF manuscripts. Please convert the complete book to PDF before uploading.");
       }
     }
 

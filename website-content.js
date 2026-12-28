@@ -284,7 +284,12 @@ if (content.banner_image) {
 setImage(content.banner_image, content.banner_alt);
 }
 
-if (pageKey === "home") {\nconst features = content.homepage_features || {};\nsetAnnouncement(features.announcement_enabled === true ? content.announcement : "");\n} else {\nsetAnnouncement(content.announcement);\n}
+if (pageKey === "home") {
+const features = content.homepage_features || {};
+setAnnouncement(features.announcement_enabled === true ? content.announcement : "");
+} else {
+setAnnouncement(content.announcement);
+}
 
 if (Array.isArray(content.sections)) {
 renderSections(content.sections);

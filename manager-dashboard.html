@@ -76,6 +76,7 @@ textarea{min-height:110px;resize:vertical}
 <div class="stat">Approved<strong id="approved">0</strong></div>
 <div class="stat">Published<strong id="published">0</strong></div>
 <div class="stat">Rejected<strong id="rejected">0</strong></div>
+<div class="stat">Pending Author Submissions<strong id="pendingAuthorSubmissions">0</strong></div>
 </div>
 
 <section class="upload-box" id="bookForm">
@@ -226,6 +227,7 @@ async function start(){
     showMessage("Manager verified. Dashboard ready.","green");
 
     await loadBooks();
+    await loadSubmissionCount();
 
   }catch(error){
     document.getElementById("welcome").textContent = "Manager dashboard unavailable";
@@ -233,6 +235,15 @@ async function start(){
   }
 }
 
+
+async function loadSubmissionCount(){
+ const target=document.getElementById("pendingAuthorSubmissions");if(!target)return;
+ try{
+  const {count,error}=await db.from("book_submissions").select("id",{count:"exact",head:true}).in("status",["pending","under_review"]);
+  if(error)throw error;
+  target.textContent=String(count||0);
+ }catch(error){target.textContent="—";console.warn("Author submission count unavailable:",error);}
+}
 
 /* SIGN OUT */
 

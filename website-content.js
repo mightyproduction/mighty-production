@@ -248,6 +248,23 @@ const config = selectors[pageKey];
 
 if (!config) return;
 
+if (pageKey === "home") {
+const logo = document.getElementById("homepage-logo-image");
+const band = document.getElementById("homepage-brand-logo");
+if (logo && content.homepage_logo_url) {
+try {
+const url = new URL(content.homepage_logo_url);
+if (url.protocol === "https:" || url.protocol === "http:") {
+logo.src = url.href;
+logo.onerror = function(){ this.onerror = null; this.src = "logo.jpg"; };
+}
+} catch (error) { console.warn("Invalid homepage logo URL", error); }
+}
+if (band && /^#[0-9a-f]{6}$/i.test(content.homepage_logo_background || "")) {
+band.style.backgroundColor = content.homepage_logo_background;
+}
+}
+
 if (content.page_title) {
 document.title =
 content.page_title + " | Mighty Productions";

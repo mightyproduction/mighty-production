@@ -270,7 +270,7 @@ function put(id,text){
 function clearEditor(){
   fieldIds.forEach(id=>put(id,""));
   document.getElementById("showSynopsis").checked=false;
-  document.getElementById("enableFeaturedAuthors").checked=false;
+  document.getElementById("enableFeaturedAuthors").checked=true;
   document.getElementById("enableAuthorOfMonth").checked=false;
   document.getElementById("enableHomepageAnnouncement").checked=false;
   document.getElementById("authorOfMonthSelect").value="";
@@ -362,7 +362,7 @@ function displayContent(content){
   put("navigationLabel",content.navigation_label);
 
   const features=content.homepage_features||{};
-  document.getElementById("enableFeaturedAuthors").checked=features.featured_authors_enabled===true;
+  document.getElementById("enableFeaturedAuthors").checked=features.featured_authors_enabled!==false;
   document.getElementById("enableAuthorOfMonth").checked=features.author_of_month_enabled===true;
   document.getElementById("enableHomepageAnnouncement").checked=features.announcement_enabled===true;
   document.getElementById("authorOfMonthSelect").value=features.author_of_month_id||"";

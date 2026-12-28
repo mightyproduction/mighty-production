@@ -369,20 +369,38 @@ async function loadAuthors(){
 
 message.textContent = "Loading our authors...";
 
+try{
 const {data,error} = await db
 .from("authors")
 .select("*")
 .order("name",{ascending:true});
 
-if(error){
-console.error("Author loading error:",error);
+if(error) throw error;
 
+authorsContainer.replaceChildren();
+
+if(!data || data.length === 0){
 message.textContent =
-"We could not load our authors at the moment. Please try again later.";
-
+"Our author profiles are being prepared. Please visit again soon.";
 return;
 }
 
+message.style.display = "none";
+
+data.forEach(author => {
+authorsContainer.appendChild(
+createAuthorCard(author)
+);
+});
+
+}catch(error){
+console.error("Author loading error:",error);
+message.style.display = "block";
+message.textContent =
+"We could not load our authors at the moment. Please try again later.";
+}
+
+}
 authorsContainer.innerHTML = "";
 
 if(!data || data.length === 0){

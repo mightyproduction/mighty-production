@@ -713,7 +713,9 @@ throw new Error("Cannot access the manuscript.");
 
 }
 
-document.getElementById("downloadBook").hidden = false;\n\npdf = await pdfjs.getDocument({
+document.getElementById("downloadBook").hidden = false;
+
+pdf = await pdfjs.getDocument({
 url:data.signedUrl,
 isEvalSupported:false
 }).promise;

@@ -468,7 +468,7 @@ async function saveBook(){
   if(!selectedBook&&!file&&!text)throw new Error("Upload a manuscript or paste the manuscript text.");
   if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");
   let finalBlob=null,sourceType="uploaded_pdf";
-  if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="page_level_pdf_edit";}
+  if(selectedBook&&pageEditDirty&&pageEditBlob){finalBlob=pageEditBlob;sourceType="edited_pdf";}
   else if(selectedBook&&sourceFile&&ext(sourceFile.name)==="pdf"){
    if(textDirty){
     throw new Error("Your changes are in the plain-text editor. Saving them would rebuild the whole PDF and could change its original layout. To preserve the book's appearance, cancel this save and use Preserve-Layout PDF Editing to replace the exact word or phrase on its page. Your original PDF has not been changed.");

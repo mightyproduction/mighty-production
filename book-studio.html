@@ -333,9 +333,27 @@ $("deletePdfPage").addEventListener("click",async()=>{
   const blob=await getEditablePdf();const doc=await PDFLib.PDFDocument.load(await blob.arrayBuffer());
   if(n>doc.getPageCount())throw new Error("This PDF has only "+doc.getPageCount()+" pages.");
   if(doc.getPageCount()<=1)throw new Error("The final remaining page cannot be deleted. A PDF must contain at least one page.");
-  if(!confirm("Delete page "+n+"? All other pages will remain in their original order and appearance. Any printed page numbers on the remaining pages will not automatically be renumbered."))return;
-  doc.removePage(n-1);pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
-  previewBlob(pageEditBlob);$("pageEditStatus").textContent="Page "+n+" deleted. The former page "+(n+1)+" now occupies its place. Preview before saving.";
+  if(!confirm("Delete page "+n+"? All following printed page numbers will be reduced by one automatically. The remaining page layouts will be preserved."))return;
+  const originalBytes=await blob.arrayBuffer();
+  const pdfjs=await pdfjsLib.getDocument({data:originalBytes.slice(0)}).promise;
+  const footerPages=[];
+  for(let oldPageNo=n+1;oldPageNo<=pdfjs.numPages;oldPageNo++){
+   const pg=await pdfjs.getPage(oldPageNo),tc=await pg.getTextContent(),bounds=pg.view||[0,0,0,0],height=bounds[3]-bounds[1];
+   const footer=tc.items.find(it=>typeof it.str==="string"&&/^\\d{1,4}$/.test(it.str.trim())&&Number.isFinite(it.transform?.[5])&&it.transform[5]<=bounds[1]+height*.12);
+   if(footer)footerPages.push({oldPageNo,oldNumber:Number(footer.str.trim())});
+  }
+  doc.removePage(n-1);
+  if(footerPages.length){
+   const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+   for(const item of footerPages){
+    const page=doc.getPage(item.oldPageNo-2),{width,height}=page.getSize(),newNumber=String(Math.max(1,item.oldNumber-1));
+    const size=9,textWidth=font.widthOfTextAtSize(newNumber,size),boxWidth=Math.max(24,textWidth+8);
+    page.drawRectangle({x:(width-boxWidth)/2,y:0,width:boxWidth,height:20,color:PDFLib.rgb(1,1,1)});
+    page.drawText(newNumber,{x:(width-textWidth)/2,y:7,size,font,color:PDFLib.rgb(0,0,0)});
+   }
+  }
+  pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
+  previewBlob(pageEditBlob);$("pageEditStatus").textContent="Page "+n+" deleted. Printed page numbers on following numbered pages have been updated automatically. Preview before saving.";
   say("Page deleted in the working copy. Save Book and PDF to create a new version.");
  }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
 });

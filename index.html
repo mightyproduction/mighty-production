@@ -324,7 +324,7 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- FEATURED AUTHORS -->
-<section class="featured-authors-section" id="featured-authors">
+<section class="featured-authors-section" id="featured-authors" style="display:none">
   <div class="section-title">
     <small>OUR FEATURED WRITERS</small>
     <h2>Meet Our Featured Authors</h2>
@@ -371,6 +371,11 @@ footer a:hover{text-decoration:underline}
       </div>
     </div>
   </div>
+</section>
+
+<section id="author-of-month" class="featured-authors-section" style="display:none">
+  <div class="section-title"><small>OUR WRITER SPOTLIGHT</small><h2 id="authorOfMonthHeading">Author of the Month</h2></div>
+  <div id="authorOfMonthContent" class="featured-carousel"></div>
 </section>
 
 <!-- DYNAMIC PUBLISHED STORYBOOKS -->
@@ -765,6 +770,12 @@ let featuredAuthors = [];
 let currentFeaturedIndex = 0;
 
 async function loadFeaturedAuthors(){
+  const section=document.getElementById("featured-authors");
+  section.style.display="none";
+  const homeSettings=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
+  const features=homeSettings.data?.content?.homepage_features||{};
+  if(features.featured_authors_enabled!==true)return;
+
   const loading = document.getElementById("featuredLoading");
   const empty = document.getElementById("featuredEmpty");
   const content = document.getElementById("featuredContent");
@@ -900,11 +911,46 @@ document.getElementById("featuredNext")
 document.getElementById("featuredPrevious")
   .addEventListener("click",previousFeaturedAuthor);
 
+/* OPTIONAL AUTHOR OF THE MONTH — hidden unless explicitly enabled */
+async function loadAuthorOfMonth(){
+  const section=document.getElementById("author-of-month");
+  const content=document.getElementById("authorOfMonthContent");
+  section.style.display="none";
+  try{
+    const {data,error}=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
+    if(error)throw error;
+    const feature=data?.content?.homepage_features||{};
+    if(feature.author_of_month_enabled!==true||!feature.author_of_month_id)return;
+    const {data:author,error:authorError}=await db.from("authors").select("id,name,bio,photo_url").eq("id",feature.author_of_month_id).maybeSingle();
+    if(authorError||!author)return;
+    content.replaceChildren();
+    const wrap=document.createElement("div");
+    wrap.style.cssText="display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;padding:24px;text-align:left";
+    if(author.photo_url){
+      const image=document.createElement("img");
+      image.src=/^https?:\/\//i.test(author.photo_url)?author.photo_url:db.storage.from("author-photos").getPublicUrl(author.photo_url).data.publicUrl;
+      image.alt=(author.name||"Author")+" photograph";
+      image.style.cssText="width:170px;height:210px;object-fit:cover;border-radius:8px";
+      image.onerror=()=>image.remove();
+      wrap.appendChild(image);
+    }
+    const details=document.createElement("div");
+    details.style.cssText="max-width:560px;padding:10px;color:white";
+    const name=document.createElement("h3");name.textContent=author.name||"Author";
+    name.style.cssText="color:#f1d69d;font-size:26px;margin-bottom:10px";
+    const bio=document.createElement("p");bio.textContent=feature.author_of_month_message||author.bio||"";
+    bio.style.cssText="font-family:Arial,sans-serif;line-height:1.7";
+    details.append(name,bio);wrap.appendChild(details);content.appendChild(wrap);
+    document.getElementById("authorOfMonthHeading").textContent=feature.author_of_month_heading||"Author of the Month";
+    section.style.display="block";
+  }catch(error){console.warn("Optional Author of the Month is hidden:",error);}
+}
+
 /* START HOMEPAGE */
 
 loadBooks();
 loadAuthors();
-loadFeaturedAuthors();
+loadFeaturedAuthors();\nloadAuthorOfMonth();
 
 </script>
 

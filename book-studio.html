@@ -92,6 +92,17 @@
 <div class="field"><label for="replacePdfText">Replace with</label><input id="replacePdfText" placeholder="Corrected text"></div>
 </div>
 <div class="actions">
+<button type="button" class="light" id="loadManualPage">Load page for manual editing</button>
+</div>
+<div class="field">
+<label for="manualPdfPageText">Manual page text editor</label>
+<textarea id="manualPdfPageText" spellcheck="true" placeholder="Choose a page and select “Load page for manual editing”. Its text will appear here for direct editing."></textarea>
+<p class="footnote">Edit the text directly in this area. To keep the original page layout, this editor keeps the existing text positions and line structure. It can change wording on existing lines, but it cannot add new lines, paragraphs or reflow the page. Review the preview after applying changes.</p>
+</div>
+<div class="actions">
+<button type="button" class="gold" id="applyManualPageText">Apply manual page edits</button>
+</div>
+<div class="actions">
 <button type="button" class="light" id="replacePdfWord">Replace on this page</button>
 <button type="button" class="red" id="deletePdfPage">Delete this page</button>
 </div>
@@ -384,6 +395,52 @@ $("replacePdfWord").addEventListener("click",async()=>{
   pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
   previewBlob(pageEditBlob);$("pageEditStatus").textContent="Text replacement applied to page "+n+". Check the preview for alignment before saving.";
   say("Correction applied to the selected page only. Other pages have not been re-laid out.");
+ }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
+});
+let manualPageItems=null,manualPageNumber=null,manualPageViewport=null;
+$("loadManualPage").addEventListener("click",async()=>{
+ try{
+  const n=Number($("editPageNumber").value);
+  if(!Number.isInteger(n)||n<1)throw new Error("Enter a valid page number first.");
+  const blob=await getEditablePdf(),bytes=await blob.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  if(n>pdf.numPages)throw new Error("This PDF has only "+pdf.numPages+" pages.");
+  const page=await pdf.getPage(n),content=await page.getTextContent();
+  manualPageItems=content.items.filter(item=>typeof item.str==="string");
+  manualPageNumber=n;manualPageViewport=page.getViewport({scale:1});
+  $("manualPdfPageText").value=manualPageItems.map(item=>item.str).join("\\n");
+  $("pageEditStatus").textContent="Page "+n+" loaded into the manual editor. Edit the existing lines, then apply your changes.";
+ }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
+});
+$("applyManualPageText").addEventListener("click",async()=>{
+ try{
+  if(!manualPageItems||!manualPageNumber)throw new Error("Load a page into the manual editor first.");
+  if(Number($("editPageNumber").value)!==manualPageNumber)throw new Error("The selected page number has changed. Load that page again before applying edits.");
+  const edited=$("manualPdfPageText").value.split(/\\r?\\n/);
+  if(edited.length!==manualPageItems.length)throw new Error("To preserve the original layout, keep the same number of text lines shown in the editor. Edit the wording on existing lines without adding or removing line breaks.");
+  const changes=[];
+  edited.forEach((value,index)=>{const original=manualPageItems[index];if(value!==original.str)changes.push({original,replacement:value});});
+  if(!changes.length)throw new Error("No text changes were detected.");
+  const blob=await getEditablePdf(),bytes=await blob.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise,pageView=await pdf.getPage(manualPageNumber);
+  const doc=await PDFLib.PDFDocument.load(bytes),target=doc.getPage(manualPageNumber-1);
+  const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  for(const change of changes){
+   const item=change.original,transform=item.transform||[],fontSize=Math.max(5,Math.abs(transform[0])||Math.abs(transform[3])||10);
+   const startX=transform[4],baseY=transform[5],endX=startX+(Number(item.width)||Math.max(8,item.str.length*fontSize*.45));
+   const p1=manualPageViewport.convertToPdfPoint(startX,baseY),p2=manualPageViewport.convertToPdfPoint(endX,baseY);
+   const x=Math.min(p1[0],p2[0]),width=Math.max(5,Math.abs(p2[0]-p1[0]));
+   const y=Math.min(p1[1],p2[1])-fontSize*.3;
+   const boxHeight=Math.max(fontSize*1.35,8);
+   target.drawRectangle({x:x-1,y:y-1,width:width+2,height:boxHeight+2,color:PDFLib.rgb(1,1,1)});
+   let size=fontSize;
+   while(change.replacement&&font.widthOfTextAtSize(change.replacement,size)>width&&size>4)size-=.25;
+   if(change.replacement)target.drawText(change.replacement,{x,y:y+fontSize*.12,size,font,color:PDFLib.rgb(0,0,0),maxWidth:width});
+  }
+  pageEditBlob=new Blob([await doc.save()],{type:"application/pdf"});pageEditDirty=true;
+  previewBlob(pageEditBlob);
+  $("pageEditStatus").textContent=changes.length+" text item(s) updated on page "+manualPageNumber+". The existing positions of other page content were retained. Review the preview before saving.";
+  say("Manual edits applied to page "+manualPageNumber+". Save Book and PDF to create a new version.");
  }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
 });
 $("previewPdf").addEventListener("click",()=>{

@@ -163,6 +163,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <input id="section4Image" type="url" placeholder="https://example.com/image.jpg">
     </div>
 
+    <h3>Homepage Book Display</h3>
+    <p class="note">These controls affect the public homepage book cards. They do not delete or change any saved book synopsis.</p>
+    <label><input id="showSynopsis" type="checkbox" style="width:auto;margin-right:8px">Show full book synopsis on homepage</label>
+    <label><input id="showReadMore" type="checkbox" style="width:auto;margin-right:8px">Show the Read More button on each book</label>
+    <label><input id="horizontalBooks" type="checkbox" style="width:auto;margin-right:8px">Display books in a horizontal scrolling row</label>
+
     <h3>Page Display Settings</h3>
     <label for="footerText">Page Footer Text (optional)</label>
     <textarea id="footerText" rows="3" placeholder="Optional additional footer text for this page"></textarea>
@@ -236,6 +242,9 @@ function put(id,text){
 
 function clearEditor(){
   fieldIds.forEach(id=>put(id,""));
+  document.getElementById("showSynopsis").checked=false;
+  document.getElementById("showReadMore").checked=true;
+  document.getElementById("horizontalBooks").checked=false;
   setStatus("saveStatus","");
 }
 
@@ -282,7 +291,12 @@ function collectContent(){
     banner_alt:value("bannerAlt"),
     sections,
     footer_text:value("footerText"),
-    navigation_label:value("navigationLabel")
+    navigation_label:value("navigationLabel"),
+    book_display:{
+      show_synopsis:document.getElementById("showSynopsis").checked,
+      show_read_more:document.getElementById("showReadMore").checked,
+      horizontal_scroll:document.getElementById("horizontalBooks").checked
+    }
   };
 }
 
@@ -295,6 +309,11 @@ function displayContent(content){
   put("bannerAlt",content.banner_alt);
   put("footerText",content.footer_text);
   put("navigationLabel",content.navigation_label);
+
+  const bookDisplay=content.book_display||{};
+  document.getElementById("showSynopsis").checked=bookDisplay.show_synopsis===true;
+  document.getElementById("showReadMore").checked=bookDisplay.show_read_more!==false;
+  document.getElementById("horizontalBooks").checked=bookDisplay.horizontal_scroll===true;
 
   for(let i=1;i<=4;i++){
     const section=(content.sections||[])[i-1]||{};

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Incoming Book Submissions | Mighty Productions</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#26372f;font-family:Arial,sans-serif}header{background:#172b27;color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header strong{color:#e4c17b;letter-spacing:1px}a{color:#866426}button{border:0;border-radius:5px;padding:9px 12px;cursor:pointer;font-weight:bold;background:#172b27;color:white}button.gold{background:#a47c35}button.light{background:#e8ece6;color:#26372f}main{max-width:1050px;margin:28px auto;padding:0 15px}.panel{background:white;padding:20px;border-radius:9px;box-shadow:0 2px 10px #0000000b;margin-bottom:18px}.muted{color:#68736c;line-height:1.5}.item{border:1px solid #e0e5df;border-radius:8px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.top h3{margin:0 0 5px}.meta{font-size:13px;color:#68736c}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row select,.row textarea{padding:10px;border:1px solid #ccd4cc;border-radius:5px;font:inherit}.row textarea{width:100%;min-height:75px}.status{background:#f2ead8;color:#75591e;border-radius:20px;padding:4px 9px;font-size:12px;height:max-content}.filters{display:flex;gap:10px;flex-wrap:wrap}.filters input,.filters select{padding:10px;border:1px solid #ccd4cc;border-radius:5px}.msg{padding:12px;background:#f2eee5;border-left:4px solid #a47c35;margin:12px 0}.hidden{display:none}@media(max-width:600px){header{justify-content:center}main{margin:15px auto}}
+</style></head><body>
+<header><strong>MIGHTY PRODUCTIONS · MANAGEMENT INBOX</strong><div><a id="back" href="director-dashboard.html" style="color:#fff;margin-right:14px">Dashboard</a><button id="signOut" class="light">Sign Out</button></div></header>
+<main><section class="panel"><h1 style="margin:0 0 7px">Incoming Author Submissions</h1><p class="muted">Books submitted through the public author form are delivered here for the Director and Manager. Download manuscripts and optional covers, then update the review status and leave internal notes.</p><div id="message" class="msg">Checking management access…</div><div class="filters"><input id="search" placeholder="Search title or author"><select id="filter"><option value="all">All submissions</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select><button id="refresh" class="gold">Refresh</button></div></section><section class="panel"><div id="list" class="muted">Loading submissions…</div></section></main>
+<script>
+const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q");
+const $=id=>document.getElementById(id);let rows=[];
+function msg(t,bad=false){$("message").textContent=t;$("message").style.borderLeftColor=bad?"#a83232":"#a47c35";}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+async function signed(path){const {data,error}=await db.storage.from("book-submissions").createSignedUrl(path,3600);if(error)throw error;return data.signedUrl;}
+function render(){
+ const q=$("search").value.trim().toLowerCase(),f=$("filter").value;const list=$("list");list.replaceChildren();
+ const found=rows.filter(x=>(f==="all"||x.status===f)&&((x.book_title+" "+x.author_name).toLowerCase().includes(q)));
+ if(!found.length){list.textContent="No submissions match this filter.";return;}
+ found.forEach(x=>{
+  const card=el("article","item"),top=el("div","top"),left=el("div","");
+  left.append(el("h3","",x.book_title),el("div","meta","By "+x.author_name+" · "+new Date(x.submitted_at).toLocaleString()),el("div","meta","File: "+x.manuscript_filename));
+  top.append(left,el("span","status",x.status.replace("_"," ")));card.append(top);
+  if(x.suggestions)card.append(el("p","", "Author's message: "+x.suggestions));
+  const actions=el("div","row"),download=el("button","gold","Download manuscript");
+  download.addEventListener("click",async()=>{try{window.open(await signed(x.manuscript_path),"_blank","noopener");}catch(e){msg("Could not open manuscript: "+e.message,true);}});
+  actions.append(download);
+  if(x.cover_path){const cover=el("button","light","Open cover image");cover.addEventListener("click",async()=>{try{window.open(await signed(x.cover_path),"_blank","noopener");}catch(e){msg("Could not open cover: "+e.message,true);}});actions.append(cover);}
+  card.append(actions);
+  const controls=el("div","row"),select=el("select","");["pending","under_review","accepted","declined"].forEach(v=>{const o=el("option","",v.replace("_"," "));o.value=v;o.selected=x.status===v;select.append(o);});
+  const notes=el("textarea","");notes.placeholder="Internal management notes (optional)";notes.value=x.management_notes||"";
+  const save=el("button","gold","Save review");save.addEventListener("click",async()=>{save.disabled=true;try{const {error}=await db.from("book_submissions").update({status:select.value,management_notes:notes.value,reviewed_by:(await db.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString()}).eq("id",x.id);if(error)throw error;msg("Review updated for "+x.book_title+".");await load();}catch(e){msg("Could not save review: "+e.message,true);}finally{save.disabled=false;}});
+  controls.append(select,save);card.append(controls,notes);list.append(card);
+ });
+}
+async function load(){msg("Loading submissions…");const {data,error}=await db.from("book_submissions").select("*").order("submitted_at",{ascending:false});if(error)throw error;rows=data||[];render();msg(rows.length+" submission(s) in the management inbox.");}
+async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("officials.html");return;}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(pe)throw pe;const role=String(p?.role||"").toLowerCase();if(!["director","manager"].includes(role)){await db.auth.signOut();location.replace("officials.html");return;}$("back").href=role==="director"?"director-dashboard.html":"manager-dashboard.html";await load();}catch(e){msg("Could not open the management inbox: "+e.message,true);}}
+$("refresh").addEventListener("click",()=>load().catch(e=>msg(e.message,true)));$("search").addEventListener("input",render);$("filter").addEventListener("change",render);$("signOut").addEventListener("click",async()=>{await db.auth.signOut();location.replace("officials.html");});start();
+</script></body></html>

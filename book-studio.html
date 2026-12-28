@@ -408,7 +408,7 @@ $("loadManualPage").addEventListener("click",async()=>{
   const page=await pdf.getPage(n),content=await page.getTextContent();
   manualPageItems=content.items.filter(item=>typeof item.str==="string");
   manualPageNumber=n;manualPageViewport=page.getViewport({scale:1});
-  $("manualPdfPageText").value=manualPageItems.map(item=>item.str).join("\\n");
+  $("manualPdfPageText").value=manualPageItems.map(item=>item.str).join("\n");
   $("pageEditStatus").textContent="Page "+n+" loaded into the manual editor. Edit the existing lines, then apply your changes.";
  }catch(e){$("pageEditStatus").textContent=e.message;say(e.message,true);}
 });
@@ -416,7 +416,7 @@ $("applyManualPageText").addEventListener("click",async()=>{
  try{
   if(!manualPageItems||!manualPageNumber)throw new Error("Load a page into the manual editor first.");
   if(Number($("editPageNumber").value)!==manualPageNumber)throw new Error("The selected page number has changed. Load that page again before applying edits.");
-  const edited=$("manualPdfPageText").value.split(/\\r?\\n/);
+  const edited=$("manualPdfPageText").value.split(/\r?\n/);
   if(edited.length!==manualPageItems.length)throw new Error("To preserve the original layout, keep the same number of text lines shown in the editor. Edit the wording on existing lines without adding or removing line breaks.");
   const changes=[];
   edited.forEach((value,index)=>{const original=manualPageItems[index];if(value!==original.str)changes.push({original,replacement:value});});

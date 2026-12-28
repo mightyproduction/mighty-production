@@ -285,6 +285,9 @@ body.night .chapter{border-color:#45514c}
 <button id="readingMode" type="button" hidden>Show original PDF</button>
 <button id="savePosition" type="button">Save reading position</button>
 <button id="resumePosition" type="button" hidden>Resume reading</button>
+<button id="addBookmark" type="button">Bookmark this place</button>
+<select id="bookmarkSelect" aria-label="Saved bookmarks" hidden><option value="">Saved bookmarks</option></select>
+<button id="goBookmark" type="button" hidden>Go to bookmark</button>
 <button id="downloadBook" type="button" hidden>Download Book</button>
 </div>
 
@@ -368,6 +371,35 @@ let chapterElements = [];
 /* FONT SIZE AND PDF ZOOM */
 
 
+
+const bookmarkKey="mp-reader-bookmarks-"+(id||"unknown");
+function loadBookmarks(){
+ try{return JSON.parse(localStorage.getItem(bookmarkKey)||"[]").filter(x=>x&&Number.isFinite(x.ratio));}
+ catch(error){return [];}
+}
+function renderBookmarks(){
+ const select=document.getElementById("bookmarkSelect"),items=loadBookmarks();
+ select.replaceChildren(new Option("Saved bookmarks",""));
+ items.forEach((item,index)=>select.add(new Option(item.name+" · "+new Date(item.savedAt).toLocaleDateString(),String(index))));
+ select.hidden=!items.length;
+ document.getElementById("goBookmark").hidden=!items.length;
+}
+document.getElementById("addBookmark").addEventListener("click",()=>{
+ const name=prompt("Name this bookmark (for example, Chapter 3):");
+ if(name===null)return;
+ const clean=name.trim();if(!clean){alert("Enter a name for this bookmark.");return;}
+ const items=loadBookmarks();
+ items.unshift({name:clean.slice(0,70),ratio:getReadingRatio(),savedAt:Date.now()});
+ localStorage.setItem(bookmarkKey,JSON.stringify(items.slice(0,20)));
+ renderBookmarks();
+});
+document.getElementById("goBookmark").addEventListener("click",()=>{
+ const index=Number(document.getElementById("bookmarkSelect").value);
+ const item=loadBookmarks()[index];if(!item)return;
+ const max=document.documentElement.scrollHeight-window.innerHeight;
+ window.scrollTo({top:Math.max(0,max*item.ratio),behavior:"smooth"});
+});
+
 function getReadingRatio(){
  const max=document.documentElement.scrollHeight-window.innerHeight;
  return max>0?Math.max(0,Math.min(1,window.scrollY/max)):0;
@@ -401,6 +433,7 @@ window.addEventListener("scroll",()=>{
  clearTimeout(progressTimer);progressTimer=setTimeout(()=>saveReadingPosition(false),700);
 },{passive:true});
 function restoreReadingPosition(){
+ renderBookmarks();
  const record=loadSavedPosition();if(!record)return;
  const max=document.documentElement.scrollHeight-window.innerHeight;
  if(max>0)window.scrollTo({top:max*record.ratio,behavior:"auto"});

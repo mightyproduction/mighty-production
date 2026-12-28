@@ -143,6 +143,22 @@ background:#fffaf0;
 .reader-page-content{flex:1;white-space:normal;font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.85;letter-spacing:0;color:#252b29;overflow-wrap:break-word}
 .reader-page-content p{margin:0 0 1.15em}
 .reader-page-content p:last-child{margin-bottom:0}
+.reader-running-header{
+ display:block;
+ width:100%;
+ margin:0 0 30px;
+ padding:0 0 12px;
+ border-bottom:1px solid #d8d2c6;
+ text-align:center;
+ font-family:Georgia,"Times New Roman",serif;
+ font-size:14px;
+ line-height:1.4;
+ font-weight:700;
+ letter-spacing:.8px;
+ color:#5c584d;
+}
+body.night .reader-running-header{color:#e7e9e6;border-color:#45514c}
+
 .reader-page:first-child .reader-page-content{min-height:560px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .reader-page-footer{margin-top:34px;padding-top:12px;border-top:1px solid #eee9df;text-align:center;color:#81765f;font:12px Arial,sans-serif;letter-spacing:.4px}
 .chapter{scroll-margin-top:20px}
@@ -636,45 +652,62 @@ readingMode.onclick = ()=>setPDFMode(!originalMode);
 async function buildReadablePDF(){
  const sections=[];
  let textPages=0;
+ const runningHeaderPattern=/^3\\s*A\\.?\\s*M\\.?\\s*[|¦]\\s*NOSRETEP$/i;
+
  for(let n=1;n<=pdf.numPages;n++){
   const page=await pdf.getPage(n);
   const tc=await page.getTextContent();
   const bounds=page.view||[0,0,0,0];
   const pageHeight=bounds[3]-bounds[1];
   const groupedLines=[];
+
   for(const item of tc.items){
    if(typeof item.str!=="string"||!item.str.trim()) continue;
    const x=Number(item.transform?.[4]||0);
    const y=Number(item.transform?.[5]||0);
    const height=Math.abs(Number(item.height||item.transform?.[3]||12))||12;
-   if(/^\d{1,4}$/.test(item.str.trim())&&pageHeight>0&&y<=bounds[1]+pageHeight*0.12) continue;
+   if(/^\\d{1,4}$/.test(item.str.trim())&&pageHeight>0&&y<=bounds[1]+pageHeight*0.12) continue;
    let line=groupedLines.find(entry=>Math.abs(entry.y-y)<=Math.max(2.5,height*0.22));
    if(!line){line={y,items:[],height};groupedLines.push(line);}
    line.items.push({x,str:item.str});
    line.height=Math.max(line.height,height);
   }
+
   groupedLines.sort((a,b)=>b.y-a.y);
   const lines=groupedLines.map(line=>{
    line.items.sort((a,b)=>a.x-b.x);
    let value="";
    for(const part of line.items){
-    if(value&&!/\s$/.test(value)&&!/^\s/.test(part.str)) value+=" ";
+    if(value&&!/\\s$/.test(value)&&!/^\\s/.test(part.str)) value+=" ";
     value+=part.str;
    }
-   return {text:value.replace(/\s+/g," ").trim(),y:line.y,height:line.height};
+   return {text:value.replace(/\\s+/g," ").trim(),y:line.y,height:line.height};
   }).filter(line=>line.text);
-  const visibleLines=lines.filter(line=>!/^3\s*A\.?\s*M\.?\s*[|¦]\s*NOSRETEP$/i.test(line.text.replace(/\s+/g," ").trim()));
+
+  // Keep the running title, but render it as a dedicated bold header
+  // rather than merging it into the manuscript's first story line.
+  const headerIndex=lines.findIndex(line=>runningHeaderPattern.test(line.text.replace(/\\s+/g," ").trim()));
+  const headerText=headerIndex>=0?lines[headerIndex].text.replace(/\\s+/g," ").trim():"3 A.M. | NOSRETEP";
+  const visibleLines=lines.filter((line,index)=>index!==headerIndex);
+
   const section=document.createElement("section");
   section.className="reader-page";
   section.setAttribute("aria-label","Page "+n);
+
+  const header=document.createElement("div");
+  header.className="reader-running-header";
+  header.textContent=headerText;
+  section.appendChild(header);
+
   const pageContent=document.createElement("div");
   pageContent.className="reader-page-content";
   let paragraphLines=[],previousY=null,previousHeight=12;
   const flushParagraph=()=>{
-   const value=paragraphLines.join(" ").replace(/\s+/g," ").trim();
+   const value=paragraphLines.join(" ").replace(/\\s+/g," ").trim();
    if(value){const p=document.createElement("p");p.textContent=value;pageContent.appendChild(p);}
    paragraphLines=[];
   };
+
   for(const line of visibleLines){
    if(previousY!==null&&previousY-line.y>Math.max(7,Math.max(previousHeight,line.height)*1.65)) flushParagraph();
    paragraphLines.push(line.text);
@@ -682,15 +715,19 @@ async function buildReadablePDF(){
    previousHeight=line.height;
   }
   flushParagraph();
+
   if(pageContent.textContent.trim()) textPages++;
   section.appendChild(pageContent);
+
   const footer=document.createElement("div");
   footer.className="reader-page-footer";
   footer.textContent="Page "+n;
   section.appendChild(footer);
+
   sections.push(section);
   page.cleanup();
  }
+
  if(!textPages) return false;
  chapters.replaceChildren(...sections);
  reflowAvailable=true;

@@ -173,12 +173,8 @@ async function loadBooks(){
       cover.src = coverUrl;
       cover.alt = "Cover of " + book.title;
       cover.loading = "lazy";
-      const coverFrame=document.createElement("div");
-      coverFrame.className="cover-frame";
-      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      cover.alt = "Cover of " + book.title;
-      cover.loading = "lazy";
-      card.appendChild(cover);") + '")');
-      coverFrame.appendChild(cover);") + '")');
+      const coverFrame = document.createElement("div");
+      coverFrame.className = "cover-frame";
       coverFrame.appendChild(cover);
       card.appendChild(coverFrame);
     }else{

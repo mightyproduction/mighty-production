@@ -282,6 +282,7 @@ body.night .chapter{border-color:#45514c}
 <button id="larger" type="button">A+</button>
 <button id="reset" type="button">Reset</button>
 <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+<button id="readingMode" type="button" hidden>Show original PDF</button>
 </div>
 
 <div id="status">Opening your book...</div>
@@ -363,7 +364,7 @@ document.querySelectorAll(".content").forEach(element=>{
 element.style.fontSize = fontSize + "px";
 });
 
-if(pdf){
+if(pdf && originalMode){
 
 document.querySelectorAll(".page-view canvas").forEach(canvas=>{
 
@@ -554,6 +555,68 @@ updateChapterNavigation();
 
 }
 
+/* PDF TEXT READING MODE */
+const readingMode = document.getElementById("readingMode");
+let reflowAvailable = false;
+let originalMode = false;
+function setPDFMode(original){
+ originalMode = original;
+ pages.hidden = !original;
+ chapters.hidden = original;
+ readingMode.textContent = original ? "Comfortable reading" : "Show original PDF";
+ updateSize();
+}
+readingMode.onclick = ()=>setPDFMode(!originalMode);
+
+async function buildReadablePDF(){
+ const sections = [];
+ let textPages = 0;
+ for(let n=1;n<=pdf.numPages;n++){
+  const page = await pdf.getPage(n);
+  const tc = await page.getTextContent();
+  const items = tc.items.filter(i=>typeof i.str==="string");
+  const section = document.createElement("section");
+  section.className = "chapter";
+  const heading = document.createElement("h2");
+  heading.textContent = "Page " + n;
+  section.appendChild(heading);
+  const content = document.createElement("div");
+  content.className = "content";
+  let lines=[], line="", lastY=null, lastHeight=0;
+  const flush=()=>{if(line.trim()) lines.push(line.trim()); line="";};
+  for(const item of items){
+   const y=item.transform[5], h=Math.abs(item.height)||12;
+   if(lastY!==null && Math.abs(y-lastY)>Math.max(3,h*0.35)){
+    flush();
+    if(Math.abs(y-lastY)>Math.max(h,lastHeight)*1.65) lines.push("");
+   }
+   if(line && !/\s$/.test(line) && !/^\s/.test(item.str)) line+=" ";
+   line+=item.str;
+   lastY=y; lastHeight=h;
+   if(item.hasEOL) flush();
+  }
+  flush();
+  const paragraphs=[];
+  let para="";
+  for(const l of lines){
+   if(!l){if(para){paragraphs.push(para);para="";}continue;}
+   para+=(para?" ":"")+l;
+  }
+  if(para) paragraphs.push(para);
+  if(paragraphs.join(" ").trim().length>0) textPages++;
+  for(const p of paragraphs){
+   const el=document.createElement("p");el.textContent=p;content.appendChild(el);
+  }
+  section.appendChild(content);sections.push(section);
+ }
+ if(!textPages) return false;
+ chapters.replaceChildren(...sections);
+ reflowAvailable=true;
+ readingMode.hidden=false;
+ setPDFMode(false);
+ return true;
+}
+
 /* PDF PAGE RENDERING */
 
 async function renderPage(element){
@@ -669,6 +732,8 @@ observer.observe(page);
 
 }
 
+try { await buildReadablePDF(); } catch(error) { console.warn("PDF text extraction unavailable",error); }
+if(!reflowAvailable) { originalMode=true; pages.hidden=false; chapters.hidden=true; }
 updateSize();
 
 }

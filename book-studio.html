@@ -339,7 +339,7 @@ $("deletePdfPage").addEventListener("click",async()=>{
   const footerPages=[];
   for(let oldPageNo=n+1;oldPageNo<=pdfjs.numPages;oldPageNo++){
    const pg=await pdfjs.getPage(oldPageNo),tc=await pg.getTextContent(),bounds=pg.view||[0,0,0,0],height=bounds[3]-bounds[1];
-   const footer=tc.items.find(it=>typeof it.str==="string"&&/^\\d{1,4}$/.test(it.str.trim())&&Number.isFinite(it.transform?.[5])&&it.transform[5]<=bounds[1]+height*.12);
+   const footer=tc.items.find(it=>typeof it.str==="string"&&/^\d{1,4}$/.test(it.str.trim())&&Number.isFinite(it.transform?.[5])&&it.transform[5]<=bounds[1]+height*.12);
    if(footer)footerPages.push({oldPageNo,oldNumber:Number(footer.str.trim())});
   }
   doc.removePage(n-1);

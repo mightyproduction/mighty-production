@@ -81,10 +81,10 @@
 <div id="saveProgress" class="footnote" aria-live="polite"></div>
 </section>
 <section class="panel" id="pageEditorPanel">
-<h2>Preserve-Layout PDF Editing</h2>
-<p class="muted small">Load the current PDF, then make page-level changes. These tools keep the other pages as they are instead of rebuilding the whole manuscript.</p>
+<h2>Simple Page Editing</h2>
+<p class="muted small">Load the book PDF, enter the page number, and use the buttons below. Deleting a page closes the gap, keeps the other page layouts, and updates the following printed page numbers automatically. Then tap “Save Book and PDF”.
 <div class="field">
-<label for="editPageNumber">Page number</label>
+<label for="editPageNumber">Page number to edit or delete</label>
 <input id="editPageNumber" type="number" min="1" value="1">
 </div>
 <div class="two">
@@ -104,7 +104,7 @@
 </div>
 <div class="actions">
 <button type="button" class="light" id="replacePdfWord">Replace on this page</button>
-<button type="button" class="red" id="deletePdfPage">Delete this page</button>
+<button type="button" class="red" id="deletePdfPage">Delete selected page</button>
 </div>
 <p class="footnote">Text replacement covers the original text and writes the correction in the same area. It does not reflow the whole page; if the replacement is too long, its font is reduced to fit. Review the preview carefully, especially on pages with patterned backgrounds or text split across separate PDF text objects.</p>
 <div id="pageEditStatus" class="footnote" aria-live="polite">Load a book's current PDF to enable page-level editing.</div>

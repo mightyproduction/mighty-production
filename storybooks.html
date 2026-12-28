@@ -24,7 +24,9 @@ main{max-width:1100px;margin:auto;padding:55px 20px}
 .intro{text-align:center;max-width:700px;margin:0 auto 40px}
 .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:25px}
 .card{background:white;border:1px solid #e8e1d3;padding:20px;text-align:center;display:flex;flex-direction:column}
-.cover{width:100%;height:280px;object-fit:contain;background:#eee9dd;margin-bottom:15px}
+.cover-frame{width:100%;height:280px;position:relative;isolation:isolate;overflow:hidden;background:#eee9dd;margin-bottom:15px;display:flex;align-items:center;justify-content:center}
+.cover-frame::before{content:"";position:absolute;inset:-18px;z-index:-1;background-image:var(--cover-image),linear-gradient(145deg,#243c33,#101d19);background-position:center;background-size:cover;filter:blur(20px) brightness(.62);transform:scale(1.08)}
+.cover{width:100%;height:100%;object-fit:contain;object-position:center;position:relative;z-index:1}
 .cover-placeholder{width:100%;height:280px;background:#243c33;color:#e4c17b;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;margin-bottom:15px;font-size:22px}
 .card h3{font-size:23px}
 .card p{font:14px Arial,sans-serif;margin:10px 0;white-space:pre-wrap}
@@ -169,7 +171,13 @@ async function loadBooks(){
       cover.src = coverUrl;
       cover.alt = "Cover of " + book.title;
       cover.loading = "lazy";
-      card.appendChild(cover);
+      const coverFrame=document.createElement("div");
+      coverFrame.className="cover-frame";
+      coverFrame.style.setProperty("--cover-image",'url("' + coverUrl.replace(/["\\]/g,"\\      cover.alt = "Cover of " + book.title;
+      cover.loading = "lazy";
+      card.appendChild(cover);") + '")');
+      coverFrame.appendChild(cover);
+      card.appendChild(coverFrame);
     }else{
       const placeholder = document.createElement("div");
       placeholder.className = "cover-placeholder";

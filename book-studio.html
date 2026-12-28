@@ -488,6 +488,24 @@ $("previewPdf").addEventListener("click",()=>{
   previewBlob(buildPdf());say("PDF preview generated. Check the pages before saving.");
  }catch(e){say(e.message,true);}
 });
+async function validatePdfBlob(blob){
+ if(!blob||!blob.size)throw new Error("The edited manuscript is empty. The original PDF has not been replaced.");
+ const bytes=await blob.arrayBuffer();
+ const libDoc=await PDFLib.PDFDocument.load(bytes.slice(0));
+ const pageCount=libDoc.getPageCount();
+ if(!Number.isInteger(pageCount)||pageCount<1)throw new Error("The edited PDF contains no pages. The original manuscript has been kept.");
+ const parsed=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+ if(parsed.numPages!==pageCount)throw new Error("The PDF page count could not be verified. The original manuscript has been kept.");
+ for(let n=1;n<=parsed.numPages;n++){
+  const page=await parsed.getPage(n);
+  const viewport=page.getViewport({scale:1});
+  if(!viewport.width||!viewport.height)throw new Error("Page "+n+" is invalid. The original manuscript has been kept.");
+  await page.getTextContent();
+  page.cleanup();
+ }
+ await parsed.destroy();
+ return {pageCount,size:blob.size};
+}
 async function uploadFile(bucket,file,path){
  const {data,error}=await db.storage.from(bucket).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
  if(error)throw error;return data.path;
@@ -522,6 +540,12 @@ async function saveBook(){
    throw new Error("Import the DOCX or TXT file into the editor before saving it as a PDF.");
   }
   if(!selectedBook&&!finalBlob)throw new Error("A new book needs a PDF or editable manuscript text.");
+  if(selectedBook&&pageEditDirty&&!pageEditBlob)throw new Error("The page-edit working copy is missing. Your existing manuscript has not been changed.");
+  let validatedPdf=null;
+  if(finalBlob){
+   validatedPdf=await validatePdfBlob(finalBlob);
+   $("saveProgress").textContent="PDF checked: "+validatedPdf.pageCount+" readable page(s). The existing manuscript is still unchanged.";
+  }
   const folder=currentUser.id+"/"+(selectedBook?selectedBook.id:crypto.randomUUID());
   let coverPath=selectedBook?selectedBook.cover_path:null;
   const cover=$("bookCover").files[0];
@@ -536,8 +560,15 @@ async function saveBook(){
    say("Uploading the new PDF…");
    const pdfFile=new File([finalBlob],safeName(title)+".pdf",{type:"application/pdf"});
    const p=folder+"/"+crypto.randomUUID()+"_"+safeName(title)+".pdf";
-   const {data,error}=await db.storage.from("manuscripts").upload(p,pdfFile,{contentType:"application/pdf"});
-   if(error)throw error;manuscriptPath=data.path;
+   const {data,error}=await db.storage.from("manuscripts").upload(p,pdfFile,{contentType:"application/pdf",upsert:false});
+   if(error)throw error;
+   manuscriptPath=data.path;
+   const {data:signed,error:signedError}=await db.storage.from("manuscripts").createSignedUrl(manuscriptPath,300);
+   if(signedError||!signed?.signedUrl)throw signedError||new Error("The uploaded PDF could not be verified. The previous manuscript remains current.");
+   const verifyResponse=await fetch(signed.signedUrl);
+   if(!verifyResponse.ok)throw new Error("The uploaded PDF could not be downloaded for verification. The previous manuscript remains current.");
+   const verified=await validatePdfBlob(await verifyResponse.blob());
+   if(verified.pageCount!==validatedPdf.pageCount)throw new Error("The uploaded PDF does not match the checked PDF. The previous manuscript remains current.");
   }
   let bookId=selectedBook&&selectedBook.id;
   if(!bookId){

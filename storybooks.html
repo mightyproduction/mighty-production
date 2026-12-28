@@ -138,6 +138,7 @@ async function getCoverUrl(path){
 async function loadBooks(){
   setMessage("Loading published books...");
 
+  try{
   const {data:books,error} = await db
     .from("books")
     .select("id,title,author_name,synopsis,cover_path,status,created_at")
@@ -208,6 +209,10 @@ async function loadBooks(){
 
     card.appendChild(button);
     collection.appendChild(card);
+  }
+  }catch(error){
+    console.error("Book loading error:",error);
+    setMessage("We could not load the books at the moment. Please try again later.");
   }
 }
 

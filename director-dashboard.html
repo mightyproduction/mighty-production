@@ -25,6 +25,7 @@ p{margin-bottom:10px}
 .stat p{color:#647067;font-size:13px;margin:0}
 .stat strong{display:block;font-size:27px;color:#214b36}
 .dashboard-section{margin-bottom:25px}
+.management-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 25px;padding:16px;background:#f4f6f1;border:1px solid #e5e2d7;border-radius:8px}.management-shortcuts strong{width:100%;color:#214b36}.management-shortcuts a{display:inline-block;padding:8px 12px;border-radius:5px;background:#e4e8e2;color:#26372f;text-decoration:none;font:13px Arial,sans-serif}.management-shortcuts a:hover{background:#e4c17b}
 label{display:block;font-weight:bold;margin:13px 0 5px;color:#304b3b}
 input,textarea,select{display:block;width:100%;padding:11px;border:1px solid #c9cec7;border-radius:5px;background:#fff;color:#26372f;font:inherit}
 textarea{resize:vertical}
@@ -79,6 +80,17 @@ header h1{font-size:21px}
   <div class="stat"><p>Published Books</p><strong id="publishedBooks">0</strong></div>
   <div class="stat"><p>New Messages</p><strong id="newMessages">0</strong></div>
 </section>
+
+<nav class="management-shortcuts" aria-label="Director dashboard quick navigation">
+  <strong>Management Shortcuts</strong>
+  <a href="#books">Books &amp; Submissions</a>
+  <a href="#authors">Author Profiles</a>
+  <a href="#featured-authors">Featured Authors</a>
+  <a href="#contact-settings">Contact Settings</a>
+  <a href="#visitor-messages">Visitor Messages</a>
+  <a href="website-management.html">Website Content Editor</a>
+  <a href="book-studio.html">Book Studio &amp; Versions</a>
+</nav>
 
 <section id="books" class="card dashboard-section">
   <h2>Book Management</h2>

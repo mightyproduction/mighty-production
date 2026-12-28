@@ -221,9 +221,8 @@ async function start(){
       window.location.href="director.html";
       return;
     }
-    await Promise.all([loadBooks(),loadAuthors(),loadContactSettings(),loadContactMessages()]);
-    await loadFeaturedAuthorChoices();
-    await loadFeaturedAuthors();
+    await Promise.allSettled([loadBooks(),loadAuthors(),loadContactSettings(),loadContactMessages(),
+      (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})()]);
   }catch(error){
     console.error("Dashboard startup error:",error);
     alert("Dashboard could not load: "+(error.message||"Unknown error"));

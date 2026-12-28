@@ -16,7 +16,7 @@ button{border:0;padding:12px 15px;border-radius:5px;cursor:pointer;font-weight:b
 button:disabled{opacity:.6;cursor:not-allowed}
 .logout{background:#b38b35;color:white}
 main{padding:22px;max-width:1100px;margin:auto}
-h1{margin-bottom:8px}
+h1{margin-bottom:8px}.manager-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0;padding:13px;background:#fff;border:1px solid #e2e5dc;border-radius:8px}.manager-shortcuts a{display:inline-block;padding:9px 12px;border-radius:5px;background:#e8ece6;color:#26372f;text-decoration:none;font-size:13px;font-weight:bold}.manager-shortcuts a:hover{background:#e4c17b}
 #message{margin:15px 0;padding:12px;background:white;border-radius:6px;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:22px 0}
 .stat{background:white;padding:20px;border-radius:9px;box-shadow:0 2px 8px #00000010}
@@ -66,6 +66,7 @@ textarea{min-height:110px;resize:vertical}
 
 <h1>Manager Dashboard</h1>
 <p id="welcome">Loading manager account...</p>
+<nav class="manager-shortcuts" aria-label="Manager quick navigation"><a href="#bookForm">Add or Edit Books</a><a href="#books">Book Management</a><a href="submission-inbox.html">Incoming Author Submissions</a><a href="book-studio.html">Book Studio &amp; PDF Versions</a></nav>
 <div id="message">Starting dashboard...</div>
 
 <div class="stats">
@@ -77,7 +78,7 @@ textarea{min-height:110px;resize:vertical}
 <div class="stat">Rejected<strong id="rejected">0</strong></div>
 </div>
 
-<section class="upload-box">
+<section class="upload-box" id="bookForm">
 <h2 id="formHeading">Add a New Book</h2>
 
 <form id="bookForm">
@@ -110,8 +111,7 @@ Cancel Editing
 </form>
 </section>
 
-<div style="margin:18px 0;display:flex;gap:9px;flex-wrap:wrap;"><a href="book-studio.html" style="display:inline-block;background:#b38b35;color:#fff;text-decoration:none;padding:12px 17px;border-radius:6px;font-weight:bold;">Open Book Studio — Upload and Edit PDFs</a><a href="submission-inbox.html" style="display:inline-block;background:#172b27;color:#fff;text-decoration:none;padding:12px 17px;border-radius:6px;font-weight:bold;">Incoming Author Submissions</a></div>
-<h2>Book Management</h2>
+<h2 id="books">Book Management</h2>
 <div id="books">Loading books...</div>
 
 </main>

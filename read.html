@@ -283,6 +283,8 @@ body.night .chapter{border-color:#45514c}
 <button id="reset" type="button">Reset</button>
 <button id="theme" type="button" aria-pressed="false">Dark mode</button>
 <button id="readingMode" type="button" hidden>Show original PDF</button>
+<button id="savePosition" type="button">Save reading position</button>
+<button id="resumePosition" type="button" hidden>Resume reading</button>
 <button id="downloadBook" type="button" hidden>Download Book</button>
 </div>
 
@@ -359,9 +361,50 @@ let zoom = 1.5;
 let fontSize = 19;
 
 let resizeTimer;
+let progressTimer;
+const progressKey = "mp-reader-progress-" + (id || "unknown");
 let chapterElements = [];
 
 /* FONT SIZE AND PDF ZOOM */
+
+
+function getReadingRatio(){
+ const max=document.documentElement.scrollHeight-window.innerHeight;
+ return max>0?Math.max(0,Math.min(1,window.scrollY/max)):0;
+}
+function saveReadingPosition(showMessage=false){
+ try{
+  localStorage.setItem(progressKey,JSON.stringify({ratio:getReadingRatio(),savedAt:Date.now()}));
+  document.getElementById("resumePosition").hidden=false;
+  if(showMessage){
+   const button=document.getElementById("savePosition"),old=button.textContent;
+   button.textContent="Position saved";setTimeout(()=>button.textContent=old,1400);
+  }
+ }catch(error){console.warn("Reading progress could not be saved",error);}
+}
+function loadSavedPosition(){
+ try{
+  const record=JSON.parse(localStorage.getItem(progressKey)||"null");
+  if(record&&Number.isFinite(record.ratio)){
+   document.getElementById("resumePosition").hidden=false;return record;
+  }
+ }catch(error){console.warn("Saved reading position unavailable",error);}
+ return null;
+}
+document.getElementById("savePosition").addEventListener("click",()=>saveReadingPosition(true));
+document.getElementById("resumePosition").addEventListener("click",()=>{
+ const record=loadSavedPosition();if(!record)return;
+ const max=document.documentElement.scrollHeight-window.innerHeight;
+ window.scrollTo({top:Math.max(0,max*record.ratio),behavior:"smooth"});
+});
+window.addEventListener("scroll",()=>{
+ clearTimeout(progressTimer);progressTimer=setTimeout(()=>saveReadingPosition(false),700);
+},{passive:true});
+function restoreReadingPosition(){
+ const record=loadSavedPosition();if(!record)return;
+ const max=document.documentElement.scrollHeight-window.innerHeight;
+ if(max>0)window.scrollTo({top:max*record.ratio,behavior:"auto"});
+}
 
 function updateSize(){
 
@@ -560,6 +603,7 @@ status.hidden = true;
 
 updateSize();
 updateChapterNavigation();
+requestAnimationFrame(()=>restoreReadingPosition());
 
 }
 
@@ -758,6 +802,7 @@ observer.observe(page);
 try { await buildReadablePDF(); } catch(error) { console.warn("PDF text extraction unavailable",error); }
 if(!reflowAvailable) { originalMode=true; pages.hidden=false; chapters.hidden=true; }
 updateSize();
+requestAnimationFrame(()=>restoreReadingPosition());
 
 }
 
@@ -788,6 +833,8 @@ throw new Error("This book is unavailable or has not been published.");
 
 document.getElementById("title").textContent =
 book.title || "Untitled Book";
+currentBookTitle=book.title||"Mighty Productions Book";
+downloadManuscriptPath=book.manuscript_path||"";
 
 document.getElementById("author").textContent =
 "By " + (book.author_name || "Mighty Productions");

@@ -80,6 +80,18 @@ Welcome to the Mighty Productions storybook collection.
 Discover original stories from our authors and explore our growing library.
 </p>
 
+<div class="library-tools" aria-label="Search and sort storybooks">
+  <input id="bookSearch" type="search" placeholder="Search by book title or author" aria-label="Search by book title or author">
+  <select id="authorFilter" aria-label="Filter by author">
+    <option value="">All authors</option>
+  </select>
+  <select id="bookSort" aria-label="Sort storybooks">
+    <option value="newest">Newest first</option>
+    <option value="title">Title A–Z</option>
+    <option value="author">Author A–Z</option>
+  </select>
+</div>
+
 <div id="message" class="message">Loading published books...</div>
 <div class="collection" id="collection"></div>
 

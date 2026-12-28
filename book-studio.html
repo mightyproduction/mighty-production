@@ -454,7 +454,7 @@ async function start(){
   $("dashboardLink").href=currentRole==="director"?"director-dashboard.html":"manager-dashboard.html";
   say("Welcome "+(profile.full_name||currentRole)+". Book Studio access verified.");
   await loadBooks();
- }catch(e){say("Book Studio could not start: "+e.message,true);}
+ }catch(e){$("bookList").textContent="Book library could not be loaded.";say("Book Studio could not start: "+e.message,true);}
 }
 start();
 </script>

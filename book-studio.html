@@ -189,7 +189,8 @@ $("saveCoverDetails").addEventListener("click",async()=>{
  }catch(e){$("coverStudioStatus").textContent="Could not save cover details: "+e.message;}
  finally{button.disabled=false;}
 });
-\nfunction renderBooks(){
+
+function renderBooks(){
  const q=$("bookSearch").value.trim().toLowerCase(),box=$("bookList");box.replaceChildren();
  const filtered=books.filter(b=>(b.title+" "+b.author_name).toLowerCase().includes(q));
  if(!filtered.length){box.textContent="No matching books.";return;}

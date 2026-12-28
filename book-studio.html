@@ -48,7 +48,7 @@
 <div class="field"><label for="bookTitle">Book title *</label><input id="bookTitle" maxlength="240" placeholder="Enter the book title"></div>
 <div class="field"><label for="bookAuthor">Author name *</label><input id="bookAuthor" maxlength="180" placeholder="Enter the author"></div>
 </div>
-<div class="field"><label for="bookSynopsis">Synopsis *</label><textarea id="bookSynopsis" placeholder="Write a short description of the book"></textarea></div>
+<div class="field"><label for="bookSynopsis">Synopsis (optional)</label><textarea id="bookSynopsis" placeholder="Write a short description of the book"></textarea></div>
 <div class="field"><label for="bookCover">Cover image (optional)</label><input id="bookCover" type="file" accept="image/*"><div class="hint small" id="coverHint">Choose a cover image, or keep the existing one when editing.</div></div>
 <div class="field file-zone">
 <label for="sourceFile">Upload an existing PDF, DOCX or TXT manuscript</label>
@@ -372,7 +372,7 @@ async function saveBook(){
  const button=$("saveBook");button.disabled=true;
  try{
   const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),synopsis=$("bookSynopsis").value.trim();
-  if(!title||!author||!synopsis)throw new Error("Book title, author and synopsis are required.");
+  if(!title||!author)throw new Error("Book title and author are required.");
   const file=$("sourceFile").files[0]||null,text=$("manuscriptText").value.trim();
   if(!selectedBook&&!file&&!text)throw new Error("Upload a manuscript or paste the manuscript text.");
   if(file&&!["pdf","docx","txt"].includes(ext(file.name)))throw new Error("Use a PDF, DOCX or TXT file.");

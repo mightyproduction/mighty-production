@@ -60,6 +60,30 @@ header h1{font-size:21px}
 .card{padding:16px}
 }
 @media(max-width:380px){.stats{grid-template-columns:1fr}}
+.analytics-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.analytics-stat{background:#f6f5ef;border:1px solid #e7e3d8;border-radius:7px;padding:15px}
+.analytics-stat span{display:block;color:#68746b;font-size:12px}
+.analytics-stat strong{display:block;color:#214b36;font-size:25px;margin-top:4px}
+.analytics-note{font-size:12px;color:#68746b;line-height:1.5}
+.analytics-bars-wrap{overflow-x:auto;padding:10px 0 5px}
+.analytics-bars{display:flex;align-items:flex-end;gap:7px;min-width:680px;height:170px;border-bottom:1px solid #d9ddd5;padding:0 4px}
+.analytics-day{height:100%;flex:1;min-width:16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.analytics-pair{height:135px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.analytics-bar{width:9px;min-height:2px;border-radius:3px 3px 0 0;background:#b18a3f}
+.analytics-bar.books{background:#315d48}
+.analytics-day small{font-size:10px;color:#68746b;white-space:nowrap}
+.analytics-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#68746b;margin-top:10px}
+.analytics-legend span{display:inline-flex;align-items:center;gap:6px}
+.analytics-dot{width:9px;height:9px;border-radius:2px;background:#b18a3f;display:inline-block}
+.analytics-dot.books{background:#315d48}
+.analytics-table-wrap{overflow-x:auto}
+.analytics-table{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}
+.analytics-table th,.analytics-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #e8e6df}
+.analytics-table th{color:#536357;background:#f6f5ef}
+.analytics-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.analytics-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.analytics-summary{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -85,6 +109,7 @@ header h1{font-size:21px}
 <nav class="management-shortcuts" aria-label="Director dashboard quick navigation">
   <strong>Management Shortcuts</strong>
   <a href="submission-inbox.html">Incoming Submissions</a>
+  <a href="#analytics">Website &amp; Book Analytics</a>
   <a href="#activity">Recent Activity</a>
   <a href="#books">Books &amp; Submissions</a>
   <a href="#authors">Author Profiles</a>
@@ -94,6 +119,33 @@ header h1{font-size:21px}
   <a href="website-management.html">Website Content Editor</a>
   <a href="book-studio.html">Book Studio &amp; Versions</a>
 </nav>
+
+<section id="analytics" class="card dashboard-section">
+  <h2>Website Growth &amp; Book Reading Analytics</h2>
+  <p class="small-note">See how often the website is visited and which published books readers are opening. Unique visitors are estimated using an anonymous browser identifier; they are not verified human identities.</p>
+  <div class="actions"><button type="button" class="secondary-button" id="refreshAnalytics">Refresh Analytics</button><span id="analyticsUpdated" class="small-note"></span></div>
+  <div class="analytics-summary">
+    <div class="analytics-stat"><span>Total website page views</span><strong id="analyticsTotalViews">—</strong></div>
+    <div class="analytics-stat"><span>Unique visitors (estimated)</span><strong id="analyticsUniqueVisitors">—</strong></div>
+    <div class="analytics-stat"><span>Total book opens</span><strong id="analyticsTotalBookOpens">—</strong></div>
+    <div class="analytics-stat"><span>Page views · last 30 days</span><strong id="analyticsViews30">—</strong></div>
+    <div class="analytics-stat"><span>Unique visitors · last 30 days</span><strong id="analyticsVisitors30">—</strong></div>
+    <div class="analytics-stat"><span>Book opens · last 30 days</span><strong id="analyticsBookOpens30">—</strong></div>
+  </div>
+  <h3>Daily activity · Last 30 days</h3>
+  <div id="analyticsChartStatus" class="small-note">Loading daily activity…</div>
+  <div class="analytics-bars-wrap"><div id="analyticsDailyChart" class="analytics-bars" aria-label="Daily website visits and book opens"></div></div>
+  <div class="analytics-legend"><span><i class="analytics-dot"></i> Website page views</span><span><i class="analytics-dot books"></i> Book opens</span></div>
+  <h3>Which books are readers opening?</h3>
+  <div class="analytics-table-wrap">
+    <table class="analytics-table">
+      <thead><tr><th>Book</th><th>Author</th><th>Opens</th><th>Unique browsers</th><th>Last opened</th></tr></thead>
+      <tbody id="analyticsBooksBody"><tr><td colspan="5">Loading book analytics…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="analytics-note" style="margin-top:12px">Analytics begin recording after this tracking update reaches the live website. Earlier visits and book openings cannot be reconstructed retroactively. Repeat visits are counted as page views; unique visitor figures use a browser ID stored locally and may count the same person more than once across devices or browsers.</p>
+  <p id="analyticsStatus" class="small-note" aria-live="polite"></p>
+</section>
 
 <section id="activity" class="card dashboard-section">
   <h2>Recent Management Activity</h2>
@@ -244,7 +296,7 @@ async function start(){
       return;
     }
     await Promise.allSettled([loadBooks(),loadAuthors(),loadContactSettings(),loadContactMessages(),loadSubmissionCount(),
-      (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})(),loadActivity()]);
+      (async()=>{await loadFeaturedAuthorChoices();await loadFeaturedAuthors();})(),loadActivity(),loadAnalytics()]);
   }catch(error){
     console.error("Dashboard startup error:",error);
     ["booksList","authorsList","featuredAuthorsList","contactMessages"].forEach(id=>{
@@ -265,6 +317,85 @@ async function loadSubmissionCount(){
   target.textContent=String(count||0);
  }catch(error){target.textContent="—";console.warn("Submission count unavailable:",error);}
 }
+
+/* WEBSITE AND BOOK ANALYTICS */
+function formatAnalyticsNumber(value){
+ return Number(value||0).toLocaleString();
+}
+function renderAnalyticsChart(rows){
+ const chart=document.getElementById("analyticsDailyChart");
+ const state=document.getElementById("analyticsChartStatus");
+ chart.replaceChildren();
+ if(!rows.length){state.textContent="No analytics recorded yet. Activity will appear after the updated website is live.";return;}
+ state.textContent="Daily page views and book openings. Scroll horizontally to inspect all 30 days.";
+ const maximum=Math.max(1,...rows.map(x=>Math.max(Number(x.page_views||0),Number(x.book_opens||0))));
+ rows.forEach(row=>{
+  const day=document.createElement("div");day.className="analytics-day";
+  const pair=document.createElement("div");pair.className="analytics-pair";
+  const views=document.createElement("div");views.className="analytics-bar";
+  const opens=document.createElement("div");opens.className="analytics-bar books";
+  const vh=Number(row.page_views||0),oh=Number(row.book_opens||0);
+  views.style.height=Math.max(vh?3:1,Math.round(vh/maximum*125))+"px";
+  opens.style.height=Math.max(oh?3:1,Math.round(oh/maximum*125))+"px";
+  views.title=vh+" website page views";
+  opens.title=oh+" book opens";
+  pair.append(views,opens);
+  const label=document.createElement("small");
+  const date=new Date(row.event_date+"T00:00:00Z");
+  label.textContent=Number.isNaN(date.getTime())?String(row.event_date):date.toLocaleDateString(undefined,{day:"numeric",month:"short",timeZone:"UTC"});
+  day.append(pair,label);chart.append(day);
+ });
+}
+function renderBookAnalytics(rows){
+ const body=document.getElementById("analyticsBooksBody");body.replaceChildren();
+ const active=(rows||[]).filter(x=>Number(x.total_opens||0)>0);
+ if(!active.length){
+  const row=document.createElement("tr"),cell=document.createElement("td");
+  cell.colSpan=5;cell.textContent="No book openings have been recorded yet.";
+  row.append(cell);body.append(row);return;
+ }
+ active.forEach(book=>{
+  const row=document.createElement("tr");
+  const title=document.createElement("td");title.textContent=book.title||"Untitled book";
+  const author=document.createElement("td");author.textContent=book.author_name||"—";
+  const opens=document.createElement("td");opens.className="num";opens.textContent=formatAnalyticsNumber(book.total_opens);
+  const readers=document.createElement("td");readers.className="num";readers.textContent=formatAnalyticsNumber(book.unique_readers);
+  const last=document.createElement("td");last.textContent=book.last_opened_at?new Date(book.last_opened_at).toLocaleString():"—";
+  row.append(title,author,opens,readers,last);body.append(row);
+ });
+}
+async function loadAnalytics(){
+ const status=document.getElementById("analyticsStatus");
+ status.textContent="Loading analytics…";
+ try{
+  const [summaryResult,dailyResult,booksResult]=await Promise.all([
+   db.from("director_analytics_summary").select("*").single(),
+   db.from("director_analytics_daily").select("*").order("event_date",{ascending:true}),
+   db.from("director_book_analytics").select("book_id,title,author_name,total_opens,unique_readers,last_opened_at").order("total_opens",{ascending:false}).limit(100)
+  ]);
+  for(const result of [summaryResult,dailyResult,booksResult])if(result.error)throw result.error;
+  const summary=summaryResult.data||{};
+  const values={
+   analyticsTotalViews:summary.total_page_views,
+   analyticsUniqueVisitors:summary.unique_visitors,
+   analyticsTotalBookOpens:summary.total_book_opens,
+   analyticsViews30:summary.page_views_30d,
+   analyticsVisitors30:summary.unique_visitors_30d,
+   analyticsBookOpens30:summary.book_opens_30d
+  };
+  Object.entries(values).forEach(([id,value])=>{document.getElementById(id).textContent=formatAnalyticsNumber(value);});
+  renderAnalyticsChart(dailyResult.data||[]);
+  renderBookAnalytics(booksResult.data||[]);
+  document.getElementById("analyticsUpdated").textContent="Updated "+new Date().toLocaleTimeString();
+  status.textContent="Analytics loaded successfully.";
+ }catch(error){
+  console.error("Director analytics error:",error);
+  status.textContent="Analytics could not be loaded: "+(error.message||"Unknown error");
+  document.getElementById("analyticsChartStatus").textContent="Daily activity is currently unavailable.";
+  document.getElementById("analyticsBooksBody").innerHTML='<tr><td colspan="5">Book analytics are currently unavailable.</td></tr>';
+ }
+}
+document.getElementById("refreshAnalytics")?.addEventListener("click",loadAnalytics);
 
 /* RECENT MANAGEMENT ACTIVITY */
 function activityItem(type,title,detail,date){

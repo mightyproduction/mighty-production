@@ -894,6 +894,7 @@ throw new Error("This book is unavailable or has not been published.");
 document.getElementById("title").textContent =
 book.title || "Untitled Book";
 currentBookTitle=book.title||"Mighty Productions Book";
+window.MPAnalytics?.track("book_open",{bookId:book.id,pageTitle:book.title||"Untitled Book"});
 downloadManuscriptPath=book.manuscript_path||"";
 
 document.getElementById("author").textContent =
@@ -930,6 +931,17 @@ status.textContent =
 }
 
 /* DOWNLOAD THE PUBLISHED BOOK */
+function saveDownloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=filename;
+  link.style.display="none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 document.getElementById("downloadBook").addEventListener("click",async()=>{
   const button=document.getElementById("downloadBook");
   const safeName=(currentBookTitle||"Mighty Productions Book")
@@ -938,23 +950,17 @@ document.getElementById("downloadBook").addEventListener("click",async()=>{
   const originalLabel=button.textContent;
   button.textContent="Preparing download...";
   try{
-    if(downloadManuscriptPath){
-      const {data,error}=await db.storage.from("manuscripts")
-        .createSignedUrl(downloadManuscriptPath,3600,{download:safeName+".pdf"});
-      if(error||!data?.signedUrl)throw error||new Error("The PDF download link could not be created.");
-      const link=document.createElement("a");
-      link.href=data.signedUrl;
-      link.download=safeName+".pdf";
-      link.rel="noopener";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+    if(pdf){
+      // Download the exact PDF already opened by PDF.js. This avoids relying
+      // on a cross-origin signed-URL link whose download attribute is ignored
+      // by some mobile browsers.
+      const bytes=await pdf.getData();
+      if(!bytes||!bytes.length)throw new Error("The opened PDF data is empty.");
+      saveDownloadBlob(new Blob([bytes],{type:"application/pdf"}),safeName+".pdf");
     }else if(chapterDownloadText){
       if(window.jspdf?.jsPDF){
         const doc=new window.jspdf.jsPDF({unit:"pt",format:"a4"});
-        const margin=52;
-        const pageWidth=doc.internal.pageSize.getWidth();
-        const pageHeight=doc.internal.pageSize.getHeight();
+        const margin=52,pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
         const usableWidth=pageWidth-margin*2;
         let y=margin;
         const paragraphs=chapterDownloadText.split("\n");
@@ -962,26 +968,22 @@ document.getElementById("downloadBook").addEventListener("click",async()=>{
           const trimmed=paragraph.trim();
           if(!trimmed){y+=10;return;}
           const isChapter=/^Chapter\s+\d+/i.test(trimmed);
-          const fontSize=index===0?20:(isChapter?15:11);
+          const size=index===0?20:(isChapter?15:11);
           doc.setFont("times",isChapter||index===0?"bold":"normal");
-          doc.setFontSize(fontSize);
+          doc.setFontSize(size);
           const lines=doc.splitTextToSize(trimmed,usableWidth);
-          const lineHeight=fontSize*1.45;
-          if(y+lines.length*lineHeight>pageHeight-margin){doc.addPage();y=margin;}
-          doc.text(lines,margin,y);
-          y+=lines.length*lineHeight+(isChapter?8:4);
+          const lineHeight=size*1.45;
+          lines.forEach(line=>{
+            if(y+lineHeight>pageHeight-margin){doc.addPage();y=margin;}
+            doc.text(line,margin,y);
+            y+=lineHeight;
+          });
+          y+=isChapter?8:4;
         });
-        doc.save(safeName+".pdf");
+        const blob=doc.output("blob");
+        saveDownloadBlob(blob,safeName+".pdf");
       }else{
-        const blob=new Blob([chapterDownloadText],{type:"text/plain;charset=utf-8"});
-        const url=URL.createObjectURL(blob);
-        const link=document.createElement("a");
-        link.href=url;
-        link.download=safeName+".txt";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        saveDownloadBlob(new Blob([chapterDownloadText],{type:"text/plain;charset=utf-8"}),safeName+".txt");
       }
     }else{
       throw new Error("There is no downloadable manuscript available.");

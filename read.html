@@ -1006,6 +1006,33 @@ await openChapters();
 
 }
 
+// Show a continuation panel only for published multipart books.
+if(availableParts.length){
+ const numbers=[1,...availableParts.map(p=>Number(p.part_number))].sort((a,b)=>a-b);
+ const next=numbers.find(n=>n>requestedPart);
+ const panel=document.createElement("section");
+ panel.setAttribute("aria-label","End of book part");
+ panel.style.cssText="max-width:680px;margin:48px auto;padding:32px 20px;text-align:center;border-top:2px solid #d6b45c;border-bottom:2px solid #d6b45c;background:#faf8f2;color:#172b27;border-radius:8px";
+ const heading=document.createElement("h2");
+ heading.textContent="End of "+window.MPParts.label(requestedPart);
+ panel.appendChild(heading);
+ const message=document.createElement("p");
+ message.textContent=next?"The story continues...":"End of the available story.";
+ panel.appendChild(message);
+ if(next){
+  const link=document.createElement("a");
+  link.href="read.html?id="+encodeURIComponent(book.id)+"&part="+next;
+  link.textContent="Continue to "+window.MPParts.label(next)+" →";
+  link.style.cssText="display:inline-block;background:#172b27;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600";
+  panel.appendChild(link);
+ }else{
+  const message=document.createElement("p");
+  message.textContent="Thank you for reading.";
+  panel.appendChild(message);
+ }
+ document.querySelector("footer").before(panel);
+}
+
 // Count a book opening only after its manuscript or chapters load successfully.
 const recordBookOpen=()=>window.MPAnalytics?.track("book_open",{bookId:book.id,pageTitle:book.title||"Untitled Book"});
 if(window.MPAnalytics) recordBookOpen();

@@ -260,6 +260,12 @@ body.night .chapter{border-color:#45514c}
 #sizeLabel{min-width:0;display:flex;align-items:center;justify-content:center;font-size:13px;}
 }
 </style>
+<style>
+#bookCoverPage[hidden]{display:none!important}
+#bookCoverPage{width:min(720px,94%);margin:20px auto 30px;text-align:center;scroll-margin-top:16px}
+#bookCoverPage img{display:block;max-width:100%;max-height:75vh;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:5px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+#bookCoverPage button{margin-top:16px}
+</style>
 </head>
 
 <body>
@@ -302,6 +308,11 @@ body.night .chapter{border-color:#45514c}
 <span id="chapterPosition"></span>
 <button id="nextChapter" type="button">Next Chapter</button>
 </div>
+
+<section id="bookCoverPage" hidden aria-label="Book cover">
+<img id="readerCoverImage" alt="Book cover">
+<button id="continueFromCover" type="button">Start Reading</button>
+</section>
 
 <main id="pages"></main>
 
@@ -918,7 +929,7 @@ throw new Error("No book was selected.");
 
 const {data:book,error} = await db
 .from("books")
-.select("id,title,author_name,manuscript_path,status")
+.select("id,title,author_name,cover_path,manuscript_path,status")
 .eq("id",id)
 .eq("status","published")
 .maybeSingle();
@@ -940,6 +951,29 @@ document.getElementById("author").textContent =
 
 document.title =
 (book.title || "Book Reader") + " | Mighty Productions";
+
+// Show the same published cover as the storybook listing, before the story.
+const coverPage=document.getElementById("bookCoverPage");
+const coverImage=document.getElementById("readerCoverImage");
+const coverPath=String(book.cover_path||"").trim();
+if(coverPath){
+  let coverUrl="";
+  if(/^https?:\/\//i.test(coverPath)) coverUrl=coverPath;
+  else {
+    const {data}=db.storage.from("book-covers").getPublicUrl(coverPath);
+    coverUrl=data?.publicUrl||"";
+  }
+  if(coverUrl){
+    coverImage.alt=(book.title||"Book")+" — front cover";
+    coverImage.onload=()=>{coverPage.hidden=false;};
+    coverImage.onerror=()=>{coverPage.hidden=true;};
+    coverImage.src=coverUrl;
+  }
+}
+document.getElementById("continueFromCover").onclick=()=>{
+  const target=!chapters.hidden?chapters:pages;
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+};
 
 if(book.manuscript_path){
 

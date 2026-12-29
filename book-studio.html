@@ -87,7 +87,9 @@
 <p class="muted small">For a standalone book, leave this empty. The existing manuscript is Part 1 when you add another part. Save a new book first, then select it in the library to add Part 2.</p>
 <div id="partsStatus" class="notice" aria-live="polite">Select a book in the library.</div>
 <div class="field"><label for="partNumber">Part number</label><input id="partNumber" type="number" min="2" step="1" value="2"></div>
-<div class="field"><label for="partFile">Part manuscript (PDF)</label><input id="partFile" type="file" accept="application/pdf,.pdf"></div>
+<div class="field"><label for="partMode">Manuscript method</label><select id="partMode"><option value="upload">Upload PDF</option><option value="paste">Paste or type text</option></select></div>
+<div class="field" id="partUploadField"><label for="partFile">Part manuscript (PDF)</label><input id="partFile" type="file" accept="application/pdf,.pdf"></div>
+<div class="field" id="partTextField" hidden><label for="partText">Part manuscript text</label><textarea id="partText" rows="16" placeholder="Paste or type the complete manuscript for this part here."></textarea><p class="footnote">Use **text** for bold and [PAGE BREAK] on its own line for a new page. Text flows automatically into pages.</p><button type="button" class="light" id="previewPart">Preview part PDF</button></div>
 <div class="actions"><button type="button" class="gold" id="savePart">Upload and publish part</button></div>
 <div id="partList"></div>
 <p class="footnote">Published parts appear publicly only when the parent book is published. Uploading a part does not replace the original manuscript.</p>
@@ -325,8 +327,8 @@ $("findReplace").addEventListener("click",()=>{
 $("insertPageBreak").addEventListener("click",()=>{const t=$("manuscriptText"),a=t.selectionStart,b=t.selectionEnd;t.setRangeText("\n\n[PAGE BREAK]\n\n",a,b,"end");t.focus();textDirty=true;});
 $("boldText").addEventListener("click",()=>{const t=$("manuscriptText"),start=t.selectionStart,end=t.selectionEnd;if(start===end){say("First highlight the word or sentence you want to bold.",true);t.focus();return;}const selected=t.value.slice(start,end);const alreadyBold=/^\*\*[\s\S]+\*\*$/.test(selected);const replacement=alreadyBold?selected.slice(2,-2):"**"+selected+"**";t.setRangeText(replacement,start,end,"select");t.focus();textDirty=true;sourcePdfMode=false;say(alreadyBold?"Bold formatting removed from the selected text.":"Selected text will appear bold in the PDF.");});
 $("clearText").addEventListener("click",()=>{if(confirm("Clear all manuscript text in the editor?")){$("manuscriptText").value="";textDirty=true;sourcePdfMode=false;}});
-function buildPdf(){
- const title=$("bookTitle").value.trim(),author=$("bookAuthor").value.trim(),text=$("manuscriptText").value.trim();
+function buildPdf(options=null){
+ const title=options?.title||$("bookTitle").value.trim(),author=options?.author||$("bookAuthor").value.trim(),text=options?.text||$("manuscriptText").value.trim();
  if(!title||!author)throw new Error("Enter the book title and author first.");
  if(!text)throw new Error("Paste or import manuscript text before generating an edited PDF.");
  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4"});
@@ -498,19 +500,35 @@ async function refreshParts(){
   row.append(label,remove);list.appendChild(row);
  }
 }
+$("partMode").addEventListener("change",()=>{
+ const paste=$("partMode").value==="paste";
+ $("partUploadField").hidden=paste;$("partTextField").hidden=!paste;
+ $("savePart").textContent=paste?"Save and publish part":"Upload and publish part";
+});
+function pastedPartPdf(book,n){
+ const text=$("partText").value.trim();
+ if(!book||!Number.isInteger(n)||n<2||!text)throw new Error("Select a saved book, enter a valid part number and paste the manuscript.");
+ return buildPdf({title:book.title+" — Part "+n,author:book.author_name||"Mighty Productions",text});
+}
+$("previewPart").addEventListener("click",()=>{
+ try{previewBlob(pastedPartPdf(selectedBook,Number($("partNumber").value)));say("Part preview generated. See PDF Preview below.");$("pdfPreview").scrollIntoView({behavior:"smooth"});}
+ catch(e){$("partsStatus").textContent=e.message;}
+});
 $("savePart").addEventListener("click",async()=>{
- const book=selectedBook, file=$("partFile").files[0], n=Number($("partNumber").value), status=$("partsStatus"),button=$("savePart");
- if(!book||!file||!Number.isInteger(n)||n<2){status.textContent="Select a saved book, a PDF and a part number of 2 or higher.";return;}
- if(ext(file.name)!=="pdf"){status.textContent="Choose a PDF manuscript.";return;}
+ const book=selectedBook, n=Number($("partNumber").value), status=$("partsStatus"),button=$("savePart");
+ let file=$("partFile").files[0]; const paste=$("partMode").value==="paste";
+ if(!book||!Number.isInteger(n)||n<2||(!paste&&!file)||(paste&&!$("partText").value.trim())){status.textContent="Select a saved book, a part number of 2 or higher, and a manuscript.";return;}
+ if(!paste&&ext(file.name)!=="pdf"){status.textContent="Choose a PDF manuscript.";return;}
  button.disabled=true;
  try{
+  if(paste)file=pastedPartPdf(book,n);
   await validatePdfBlob(file);
   const path=currentUser.id+"/"+book.id+"/part_"+n+"_"+crypto.randomUUID()+".pdf";
   const {data:uploaded,error:uploadError}=await db.storage.from("manuscripts").upload(path,file,{contentType:"application/pdf",upsert:false});
   if(uploadError)throw uploadError;
   const {error}=await db.from("book_parts").insert({book_id:book.id,part_number:n,manuscript_path:uploaded.path,status:"published"});
   if(error)throw error;
-  if(selectedBook===book){await refreshParts();status.textContent="Part "+n+" saved. It appears when the parent book is published.";}
+  if(selectedBook===book){$("partText").value="";await refreshParts();status.textContent="Part "+n+" saved. It appears when the parent book is published.";}
  }catch(e){status.textContent="Could not add part: "+e.message+" (If the part number already exists, remove it first.)";}
  finally{button.disabled=!selectedBook;}
 });

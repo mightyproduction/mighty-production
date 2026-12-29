@@ -139,13 +139,14 @@ async function getCoverUrl(path){
   while(cleanPath.startsWith("/")) cleanPath = cleanPath.slice(1);
   if(cleanPath.startsWith("book-covers/")) cleanPath = cleanPath.slice("book-covers/".length);
   if(!cleanPath) return "";
-  const {data,error} = await db.storage
+  // book-covers is a public bucket. Use its public URL for every stored
+  // object path so newly uploaded covers work without requiring signed-URL
+  // SELECT policies on storage.objects.
+  const {data} = db.storage
     .from("book-covers")
-    .createSignedUrl(cleanPath,3600);
+    .getPublicUrl(cleanPath);
 
-  if(error || !data) return "";
-
-  return data.signedUrl;
+  return data?.publicUrl || "";
 }
 
 let allPublishedBooks=[];

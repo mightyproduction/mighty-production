@@ -140,7 +140,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <label for="intro">Introduction / Description</label>
     <textarea id="intro" rows="5" placeholder="Write the introductory content for this page"></textarea>
 
-    <label for="bannerImage">Banner Image URL</label>
+    <div id="secondLogoSettings" style="display:none"><h3>Second Homepage Logo (large logo)</h3>
+<p class="note">This is the large image below the navigation. Its settings are independent of the top logo.</p>
+<label for="secondLogoFile">Upload second logo</label><input id="secondLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+<button type="button" class="secondary" id="uploadSecondLogo">Upload second logo</button>
+<p id="secondLogoStatus" class="note" aria-live="polite"></p>
+<label for="secondLogoBg">Second logo background</label><input type="color" id="secondLogoBg" value="#172b27">
+<label><input type="checkbox" id="secondLogoTransparent"> Transparent background</label>
+</div>
+<label for="bannerImage">Banner Image URL (second homepage logo on Home)</label>
     <input id="bannerImage" type="url" placeholder="https://example.com/image.jpg">
 
     <label for="bannerAlt">Banner Image Description</label>
@@ -346,6 +354,7 @@ function collectContent(){
   }
 
   return {
+    second_logo_background:currentPage==="home"?(document.getElementById("secondLogoTransparent").checked?"transparent":value("secondLogoBg")):undefined,
     homepage_logo_url:currentPage==="home"?value("homepageLogoUrl"):undefined,
     homepage_logo_background:currentPage==="home"?(document.getElementById("homepageLogoTransparent").checked?"transparent":value("homepageLogoBackground")):undefined,
     page_title:value("pageTitle"),
@@ -375,6 +384,9 @@ function collectContent(){
 
 function displayContent(content){
   document.getElementById("homepageLogoSettings").style.display=currentPage==="home"?"block":"none";
+  document.getElementById("secondLogoSettings").style.display=currentPage==="home"?"block":"none";
+  put("secondLogoBg",/^#[0-9a-f]{6}$/i.test(content.second_logo_background||"")?content.second_logo_background:"#172b27");
+  document.getElementById("secondLogoTransparent").checked=content.second_logo_background==="transparent";
   put("homepageLogoUrl",content.homepage_logo_url||"");
   updateHomepageLogoPreview();
   put("homepageLogoBackground",content.homepage_logo_background&&content.homepage_logo_background!=="transparent"?content.homepage_logo_background:"#172b27");
@@ -518,6 +530,21 @@ async function uploadHomepageLogo(){
   }
 }
 
+document.getElementById("uploadSecondLogo").addEventListener("click",async()=>{
+ const file=document.getElementById("secondLogoFile").files[0], status=document.getElementById("secondLogoStatus"), button=document.getElementById("uploadSecondLogo");
+ const types={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif"};
+ if(!file||!types[file.type]||file.size>10*1024*1024){status.textContent="Choose a PNG, JPG, WebP or GIF under 10 MB.";return;}
+ if(!currentUser){status.textContent="Please sign in again.";return;}
+ button.disabled=true;status.textContent="Uploading...";
+ try{
+ const path="logos/second-logo-"+Date.now()+"."+types[file.type];
+ const {data,error}=await db.storage.from("website-assets").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+ if(error)throw error;
+ const url=db.storage.from("website-assets").getPublicUrl(data.path).data.publicUrl;
+ document.getElementById("bannerImage").value=url;
+ status.textContent="Uploaded. Save Page Content to publish the second logo.";
+ }catch(e){status.textContent="Upload failed: "+e.message;}finally{button.disabled=false;}
+});
 async function loadAuthorChoices(){
   const select=document.getElementById("authorOfMonthSelect");
   if(select.dataset.loaded==="true")return;

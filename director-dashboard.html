@@ -95,7 +95,7 @@ header h1{font-size:21px}
 .dashboard-nav-tile{min-height:112px;padding:16px 10px;border:1px solid #e6e1d5;border-radius:12px;background:#fbfaf6;color:#26372f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 3px 12px rgba(23,43,39,.045);transition:transform .15s,border-color .15s,background .15s}
 .dashboard-nav-tile:hover,.dashboard-nav-tile.active{background:#f2ead8;border-color:#c49a43;transform:translateY(-2px)}
 .dashboard-nav-icon{font-size:29px;line-height:1.1}
-.dashboard-nav-label{font-size:13px;font-weight:700;line-height:1.2;text-align:center}
+.dashboard-nav-label{font-size:13px;font-weight:700;line-height:1.2;text-align:center}.dashboard-nav-badge{display:inline-block;min-width:20px;padding:2px 7px;border-radius:999px;background:#a83d35;color:white;font:700 11px Arial,sans-serif;text-align:center}
 .dashboard-inline-actions{margin:12px 0 18px}
 .dashboard-embedded-tool{display:block;width:100%;height:78vh;min-height:680px;border:1px solid #e5e2d7;border-radius:8px;background:#fff}
 @media(max-width:760px){.dashboard-nav-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.dashboard-nav-tile{min-height:94px;padding:12px 6px}.dashboard-nav-icon{font-size:26px}.dashboard-nav-label{font-size:12px}.dashboard-embedded-tool{height:78vh;min-height:600px}}
@@ -126,8 +126,11 @@ header h1{font-size:21px}
   <div class="dashboard-home-heading">
     <div><span class="dashboard-eyebrow">DIRECTOR CONTROL CENTRE</span><h2>What would you like to manage?</h2><p class="small-note">Choose an icon. The selected workspace opens below without leaving this dashboard.</p></div>
   </div>
+  <label for="dashboardQuickSearch">Quick search across dashboard sections</label>
+  <input id="dashboardQuickSearch" type="search" placeholder="Search books, authors, messages, analytics or tools..." autocomplete="off">
+  <p id="dashboardSearchEmpty" class="small-note" hidden>No matching dashboard sections.</p>
   <nav class="dashboard-nav-grid" aria-label="Director tools">
-    <button class="dashboard-nav-tile" type="button" data-panel-target="submissions"><span class="dashboard-nav-icon">📥</span><span class="dashboard-nav-label">Submissions</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="submissions"><span class="dashboard-nav-icon">📥</span><span class="dashboard-nav-label">Submissions</span><span id="submissionsNavBadge" class="dashboard-nav-badge" hidden>0</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="analytics"><span class="dashboard-nav-icon">📊</span><span class="dashboard-nav-label">Analytics</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="books"><span class="dashboard-nav-icon">📚</span><span class="dashboard-nav-label">Books</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="studio"><span class="dashboard-nav-icon">📝</span><span class="dashboard-nav-label">Book Studio</span></button>
@@ -135,7 +138,7 @@ header h1{font-size:21px}
     <button class="dashboard-nav-tile" type="button" data-panel-target="featured-authors"><span class="dashboard-nav-icon">🌟</span><span class="dashboard-nav-label">Featured</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="website-editor"><span class="dashboard-nav-icon">🌐</span><span class="dashboard-nav-label">Website</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="contact-settings"><span class="dashboard-nav-icon">⚙️</span><span class="dashboard-nav-label">Contact</span></button>
-    <button class="dashboard-nav-tile" type="button" data-panel-target="visitor-messages"><span class="dashboard-nav-icon">💬</span><span class="dashboard-nav-label">Messages</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="visitor-messages"><span class="dashboard-nav-icon">💬</span><span class="dashboard-nav-label">Messages</span><span id="messagesNavBadge" class="dashboard-nav-badge" hidden>0</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="activity"><span class="dashboard-nav-icon">🕒</span><span class="dashboard-nav-label">Activity</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="backup"><span class="dashboard-nav-icon">💾</span><span class="dashboard-nav-label">Backup</span></button>
   </nav>
@@ -344,6 +347,24 @@ function showDashboardPanel(panelId){
 document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
   button.addEventListener("click",()=>showDashboardPanel(button.dataset.panelTarget));
 });
+document.getElementById("dashboardQuickSearch").addEventListener("input",event=>{
+  const query=event.target.value.trim().toLowerCase();
+  let visible=0;
+  document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
+    const panel=document.getElementById(button.dataset.panelTarget);
+    const haystack=(button.textContent+" "+(panel?.textContent||"")).toLowerCase();
+    const match=!query||haystack.includes(query);
+    button.hidden=!match;
+    if(match)visible++;
+  });
+  document.getElementById("dashboardSearchEmpty").hidden=visible>0;
+});
+function updateNavigationBadge(id,count){
+  const badge=document.getElementById(id);
+  if(!badge)return;
+  badge.textContent=String(count||0);
+  badge.hidden=Number(count||0)<=0;
+}
 async function exportContentBackup(){
   const button=document.getElementById("downloadContentBackup");
   const status=document.getElementById("backupStatus");
@@ -423,6 +444,7 @@ async function loadSubmissionCount(){
   const {count,error}=await db.from("book_submissions").select("id",{count:"exact",head:true}).in("status",["pending","under_review"]);
   if(error)throw error;
   target.textContent=String(count||0);
+  updateNavigationBadge("submissionsNavBadge",count||0);
  }catch(error){target.textContent="—";console.warn("Submission count unavailable:",error);}
 }
 
@@ -1024,6 +1046,7 @@ async function loadContactMessages(){
       String(message.status||"new").toLowerCase()==="new"
     ).length;
     setText("newMessages",newCount);
+    updateNavigationBadge("messagesNavBadge",newCount);
     if(!messages.length){container.textContent="No visitor messages yet.";return;}
     messages.forEach(message=>{
       const item=createItem("message");

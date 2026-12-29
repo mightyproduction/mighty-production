@@ -143,6 +143,8 @@ header h1{font-size:21px}
       <tbody id="analyticsBooksBody"><tr><td colspan="5">Loading book analytics…</td></tr></tbody>
     </table>
   </div>
+  <h3>Recent book openings</h3>
+  <div id="recentBookOpens" class="small-note">Loading recent book openings…</div>
   <p class="analytics-note" style="margin-top:12px">Analytics begin recording after this tracking update reaches the live website. Earlier visits and book openings cannot be reconstructed retroactively. Repeat visits are counted as page views; unique visitor figures use a browser ID stored locally and may count the same person more than once across devices or browsers.</p>
   <p id="analyticsStatus" class="small-note" aria-live="polite"></p>
 </section>
@@ -372,16 +374,27 @@ function renderBookAnalytics(rows){
   row.append(title,author,opens,readers,last);body.append(row);
  });
 }
+function renderRecentBookOpens(rows){
+ const box=document.getElementById("recentBookOpens");box.replaceChildren();
+ if(!rows.length){box.textContent="No book openings have been recorded yet.";return;}
+ rows.forEach(event=>{
+  const item=document.createElement("article");item.className="item";
+  const title=document.createElement("strong");title.textContent=event.page_title||"Untitled book";
+  const when=document.createElement("p");when.className="small-note";when.textContent=event.created_at?new Date(event.created_at).toLocaleString():"Time unavailable";
+  item.append(title,when);box.append(item);
+ });
+}
 async function loadAnalytics(){
  const status=document.getElementById("analyticsStatus");
  status.textContent="Loading analytics…";
  try{
-  const [summaryResult,dailyResult,booksResult]=await Promise.all([
+  const [summaryResult,dailyResult,booksResult,recentOpensResult]=await Promise.all([
    db.from("director_analytics_summary").select("*").single(),
    db.from("director_analytics_daily").select("*").order("event_date",{ascending:true}),
-   db.from("director_book_analytics").select("book_id,title,author_name,total_opens,unique_readers,last_opened_at").order("total_opens",{ascending:false}).limit(100)
+   db.from("director_book_analytics").select("book_id,title,author_name,total_opens,unique_readers,last_opened_at").order("total_opens",{ascending:false}).limit(100),
+   db.from("site_analytics_events").select("created_at,page_title,book_id").eq("event_type","book_open").order("created_at",{ascending:false}).limit(30)
   ]);
-  for(const result of [summaryResult,dailyResult,booksResult])if(result.error)throw result.error;
+  for(const result of [summaryResult,dailyResult,booksResult,recentOpensResult])if(result.error)throw result.error;
   const summary=summaryResult.data||{};
   const values={
    analyticsTotalViews:summary.total_page_views,
@@ -394,6 +407,7 @@ async function loadAnalytics(){
   Object.entries(values).forEach(([id,value])=>{document.getElementById(id).textContent=formatAnalyticsNumber(value);});
   renderAnalyticsChart(dailyResult.data||[]);
   renderBookAnalytics(booksResult.data||[]);
+  renderRecentBookOpens(recentOpensResult.data||[]);
   document.getElementById("analyticsUpdated").textContent="Updated "+new Date().toLocaleTimeString();
   status.textContent="Analytics loaded successfully.";
  }catch(error){

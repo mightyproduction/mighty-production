@@ -86,6 +86,7 @@ Discover original stories from our authors and explore our growing library.
   <select id="authorFilter" aria-label="Filter by author">
     <option value="">All authors</option>
   </select>
+  <label><input type="checkbox" id="favouritesOnly"> My favourites</label>
   <select id="bookSort" aria-label="Sort storybooks">
     <option value="newest">Newest first</option>
     <option value="title">Title A–Z</option>
@@ -157,7 +158,7 @@ function renderBooks(){
   const sort=document.getElementById("bookSort").value;
   let visible=allPublishedBooks.filter(book=>{
     const matchesText=(book.title||"").toLowerCase().includes(query)||(book.author_name||"").toLowerCase().includes(query);
-    return matchesText&&(!author||(book.author_name||"")===author);
+    return matchesText&&(!author||(book.author_name||"")===author)&&(!document.getElementById("favouritesOnly").checked||window.MPLibrary.has(book.id));
   });
   visible.sort((a,b)=>{
     if(sort==="title")return (a.title||"").localeCompare(b.title||"");
@@ -183,6 +184,7 @@ function renderBooks(){
     if(book.synopsis){const synopsis=document.createElement("p");synopsis.textContent=book.synopsis;card.appendChild(synopsis);}
     const button=document.createElement("a");button.className="read";button.href="read.html?id="+encodeURIComponent(book.id);button.textContent="Read Book";card.appendChild(button);
     const details=document.createElement("button");details.type="button";details.textContent="Book details";details.className="read";details.onclick=()=>window.MPBookDetails.show(book);card.appendChild(details);
+    const fav=document.createElement("button");fav.type="button";fav.textContent=window.MPLibrary.has(book.id)?"★ Saved":"☆ Save to favourites";fav.onclick=()=>{try{window.MPLibrary.toggle(book.id);renderBooks();}catch(e){alert("Could not save favourites on this device.");}};card.appendChild(fav);
     collection.appendChild(card);
     window.MPParts.attach(db,book,card);
   });
@@ -203,12 +205,14 @@ async function loadBooks(){
     setMessage("We could not load the books at the moment. Please try again later.");
   }
 }
+document.getElementById("favouritesOnly").addEventListener("change",renderBooks);
 document.getElementById("bookSearch").addEventListener("input",renderBooks);
 document.getElementById("authorFilter").addEventListener("change",renderBooks);
 document.getElementById("bookSort").addEventListener("change",renderBooks);
 loadBooks();
 </script>
 
+<script src="reader-library.js"></script>
 <script src="book-details.js"></script>
 <script src="website-content.js"></script>
 

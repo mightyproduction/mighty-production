@@ -292,6 +292,13 @@ footer a:hover{text-decoration:underline}
 }
 .submit-book-section .btn{margin-top:25px}
 </style>
+<link rel="preconnect" href="https://alqysyohqwpdfdpgacmc.supabase.co" crossorigin>
+<script>
+try{
+ const b=JSON.parse(localStorage.getItem("mp-home-banner")||"null");
+ if(b&&b.url){const u=new URL(b.url);if(u.protocol==="https:"){const l=document.createElement("link");l.rel="preload";l.as="image";l.href=u.href;document.head.appendChild(l);}}
+}catch(e){}
+</script>
 <script src="book-parts.js"></script>
 </head>
 

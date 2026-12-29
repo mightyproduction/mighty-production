@@ -898,7 +898,9 @@ async function editChapter(chapter,bookId,area,countElement){
 
 async function deleteChapter(chapter,bookId,area,countElement){
   const confirmed = confirm(
-    "Delete Chapter "+chapter.chapter_number+": "+chapter.title+"?\n\nThis action cannot be undone."
+    "Delete Chapter "+chapter.chapter_number+": "+chapter.title+"?
+
+This action cannot be undone."
   );
 
   if(!confirmed) return;
@@ -1015,8 +1017,12 @@ async function openManuscript(path){
 
 async function deleteBook(book){
   const confirmed = confirm(
-    "PERMANENTLY DELETE BOOK?\n\n" +
-    "Title: " + book.title + "\n\n" +
+    "PERMANENTLY DELETE BOOK?
+
+" +
+    "Title: " + book.title + "
+
+" +
     "This will delete the book record and its associated chapters. " +
     "The system will also attempt to remove its cover and manuscript."
   );

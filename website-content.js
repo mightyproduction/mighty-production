@@ -96,6 +96,9 @@ existing.remove();
 
 const image = document.createElement("img");
 
+if(pageKey==="home"){
+try{localStorage.setItem("mp-home-banner",JSON.stringify({url,alt:alt||"Mighty Productions banner",background:window.__mpSecondLogoBackground||"transparent"}));}catch(e){}
+}
 image.id = "managed-banner";
 image.loading = "eager";
 image.decoding = "async";
@@ -294,6 +297,10 @@ if (content.intro) {
 setText(config.intro, content.intro);
 }
 
+if(pageKey==="home"&&!content.banner_image){
+ const old=document.getElementById("managed-banner");if(old)old.remove();
+ try{localStorage.removeItem("mp-home-banner");}catch(e){}
+}
 if (content.banner_image) {
 if(pageKey==="home") window.__mpSecondLogoBackground=/^#[0-9a-f]{6}$/i.test(content.second_logo_background||"")?content.second_logo_background:"transparent";
 setImage(content.banner_image, content.banner_alt);
@@ -315,6 +322,16 @@ setFooterText(content.footer_text);
 setNavigationLabel(content.navigation_label);
 }
 
+// Reuse the last saved homepage banner immediately on repeat visits.
+if(pageKey==="home"){
+try{
+ const cached=JSON.parse(localStorage.getItem("mp-home-banner")||"null");
+ if(cached&&cached.url&&document.querySelector(".hero")){
+  window.__mpSecondLogoBackground=cached.background;
+  setImage(cached.url,cached.alt);
+ }
+}catch(e){}
+}
 async function loadContent() {
 try {
 

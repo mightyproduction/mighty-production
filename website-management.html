@@ -115,6 +115,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <p class="note" style="margin-bottom:8px">Logo preview (checkerboard indicates transparent areas)</p>
       <img id="homepageLogoPreview" alt="Homepage logo preview" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:auto">
     </div>
+    <div class="actions">
+      <button type="button" class="secondary" id="removeLogoBackground">Remove light background</button>
+      <button type="button" class="secondary" id="resetLogoBackground">Use original image</button>
+    </div>
+    <p class="note">Optional: removes a light background connected to the image edges from a device upload. Review the preview before uploading. This is not AI background removal.</p>
     <div class="actions"><button type="button" class="secondary" id="clearHomepageLogoButton">Remove Logo URL</button></div>
     <label style="display:flex;align-items:center;gap:8px;font-weight:600">
       <input id="homepageLogoTransparent" type="checkbox" checked style="width:auto">
@@ -407,23 +412,71 @@ function displayContent(content){
 }
 
 let homepageLogoPreviewObjectUrl=null;
+let processedHomepageLogo=null;
+let logoProcessingVersion=0;
 function updateHomepageLogoPreview(){
   const file=document.getElementById("homepageLogoFile").files?.[0];
   const url=document.getElementById("homepageLogoUrl").value.trim();
   const image=document.getElementById("homepageLogoPreview");
   const wrap=document.getElementById("homepageLogoPreviewWrap");
   if(homepageLogoPreviewObjectUrl){URL.revokeObjectURL(homepageLogoPreviewObjectUrl);homepageLogoPreviewObjectUrl=null;}
-  const source=file?(homepageLogoPreviewObjectUrl=URL.createObjectURL(file)):url;
+  const source=file?(homepageLogoPreviewObjectUrl=URL.createObjectURL(processedHomepageLogo||file)):url;
   if(!source){image.removeAttribute("src");wrap.style.display="none";return;}
   image.onload=()=>{wrap.style.display="block";};
   image.onerror=()=>{wrap.style.display="none";document.getElementById("homepageLogoUploadStatus").textContent="The logo preview could not load. Check the image URL or choose another image.";};
   image.src=source;
 }
 document.getElementById("homepageLogoUrl").addEventListener("input",updateHomepageLogoPreview);
-document.getElementById("homepageLogoFile").addEventListener("change",updateHomepageLogoPreview);
+document.getElementById("homepageLogoFile").addEventListener("change",()=>{
+  processedHomepageLogo=null;logoProcessingVersion++;updateHomepageLogoPreview();
+});
+document.getElementById("resetLogoBackground").addEventListener("click",()=>{
+  processedHomepageLogo=null;logoProcessingVersion++;updateHomepageLogoPreview();
+  document.getElementById("homepageLogoUploadStatus").textContent="Original image selected.";
+});
+document.getElementById("removeLogoBackground").addEventListener("click",async()=>{
+  const file=document.getElementById("homepageLogoFile").files?.[0];
+  const status=document.getElementById("homepageLogoUploadStatus");
+  const button=document.getElementById("removeLogoBackground");
+  if(!file){status.textContent="Choose an image from your device first.";return;}
+  if(file.size>10*1024*1024){status.textContent="Please choose an image under 10 MB.";return;}
+  const version=++logoProcessingVersion;
+  button.disabled=true;status.textContent="Processing image...";
+  let objectUrl;
+  try{
+    objectUrl=URL.createObjectURL(file);
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Cannot read image"));img.src=objectUrl;});
+    const scale=Math.min(1,1600/Math.max(img.width,img.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const w=canvas.width,h=canvas.height, pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+    const seen=new Uint8Array(w*h),queue=new Int32Array(w*h);let head=0,tail=0;
+    function add(i){
+      if(seen[i])return;seen[i]=1;
+      const k=i*4,r=d[k],g=d[k+1],b=d[k+2];
+      if(d[k+3]===0||(Math.min(r,g,b)>=220&&Math.max(r,g,b)-Math.min(r,g,b)<=30))queue[tail++]=i;
+    }
+    for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+    for(let y=0;y<h;y++){add(y*w);add(y*w+w-1);}
+    while(head<tail){
+      const i=queue[head++],x=i%w,y=Math.floor(i/w);d[i*4+3]=0;
+      if(x>0)add(i-1);if(x<w-1)add(i+1);if(y>0)add(i-w);if(y<h-1)add(i+w);
+    }
+    ctx.putImageData(pixels,0,0);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Cannot create PNG")),"image/png"));
+    if(version!==logoProcessingVersion)return;
+    processedHomepageLogo=blob;updateHomepageLogoPreview();
+    status.textContent="Background processed. Review the preview, then upload the logo.";
+  }catch(error){if(version===logoProcessingVersion)status.textContent="Could not process image: "+error.message;}
+  finally{if(objectUrl)URL.revokeObjectURL(objectUrl);button.disabled=false;}
+});
 document.getElementById("clearHomepageLogoButton").addEventListener("click",()=>{
   document.getElementById("homepageLogoUrl").value="";
   document.getElementById("homepageLogoFile").value="";
+  processedHomepageLogo=null;logoProcessingVersion++;
   updateHomepageLogoPreview();
   document.getElementById("homepageLogoUploadStatus").textContent="Logo URL cleared. Save Page Content to remove the logo from the homepage.";
 });
@@ -446,8 +499,8 @@ async function uploadHomepageLogo(){
   button.disabled=true;
   status.textContent="Uploading logo...";
   try{
-    const {data,error}=await db.storage.from("website-assets").upload(path,file,{
-      cacheControl:"3600",contentType:file.type,upsert:false
+    const {data,error}=await db.storage.from("website-assets").upload(path,uploadFile,{
+      cacheControl:"3600",contentType:processedHomepageLogo?"image/png":file.type,upsert:false
     });
     if(error)throw error;
     const {data:publicData}=db.storage.from("website-assets").getPublicUrl(data.path);
@@ -455,6 +508,7 @@ async function uploadHomepageLogo(){
     document.getElementById("homepageLogoUrl").value=publicData.publicUrl;
     status.textContent="Logo uploaded. Preview it above, then save Page Content below to publish it on the homepage.";
     fileInput.value="";
+    processedHomepageLogo=null;logoProcessingVersion++;
     updateHomepageLogoPreview();
   }catch(error){
     console.error("Logo upload failed:",error);

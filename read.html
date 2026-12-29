@@ -266,6 +266,7 @@ body.night .chapter{border-color:#45514c}
 #bookCoverPage img{display:block;max-width:100%;max-height:75vh;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:5px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
 #bookCoverPage button{margin-top:16px}
 </style>
+<script src="book-parts.js"></script>
 </head>
 
 <body>
@@ -940,6 +941,26 @@ throw new Error("This book is unavailable or has not been published.");
 
 }
 
+const requestedPart=Number(new URLSearchParams(location.search).get("part")||1);
+if(!Number.isInteger(requestedPart)||requestedPart<1)throw new Error("Invalid book part.");
+if(requestedPart>1){
+ const {data:part,error:partError}=await db.from("book_parts").select("manuscript_path").eq("book_id",book.id).eq("part_number",requestedPart).eq("status","published").maybeSingle();
+ if(partError||!part)throw new Error("This part is not available.");
+ book.manuscript_path=part.manuscript_path;
+}
+const availableParts=await window.MPParts.list(db,book.id);
+if(availableParts.length){
+ const nav=document.createElement("nav");nav.setAttribute("aria-label","Book parts");
+ nav.style.cssText="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px";
+ for(const n of [1,...availableParts.map(p=>p.part_number)]){
+  const a=document.createElement("a");a.textContent="Part "+n;
+  a.href="read.html?id="+encodeURIComponent(book.id)+"&part="+n;
+  a.style.cssText="padding:8px 14px;background:#243c33;color:white;border-radius:4px;text-decoration:none";
+  if(n===requestedPart)a.setAttribute("aria-current","page");
+  nav.appendChild(a);
+ }
+ document.getElementById("title").insertAdjacentElement("afterend",nav);
+}
 document.getElementById("title").textContent =
 book.title || "Untitled Book";
 currentBookTitle=book.title||"Mighty Productions Book";

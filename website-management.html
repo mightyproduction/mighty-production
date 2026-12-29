@@ -105,9 +105,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="homepageLogoSettings" style="display:none">
     <h3>Top Homepage Logo</h3>
     <p class="note">This changes only the first logo above the navigation, not the hero or banner image.</p>
-    <label for="homepageLogoUrl">Logo image URL (leave blank for the original)</label>
-    <input id="homepageLogoUrl" type="url" placeholder="https://example.com/logo.png">
-    <label for="homepageLogoBackground">Logo background colour</label>
+    <label for="homepageLogoUrl">Logo image URL</label>
+    <input id="homepageLogoUrl" type="url" placeholder="Paste an https:// image URL, or upload below">
+    <label for="homepageLogoFile">Upload logo from this phone or device</label>
+    <input id="homepageLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+    <div class="actions"><button type="button" class="secondary" onclick="uploadHomepageLogo()">Upload Logo</button></div>
+    <p class="note" id="homepageLogoUploadStatus" aria-live="polite">PNG, WebP and GIF can keep transparent pixels. JPG files cannot contain transparency. Maximum 10 MB.</p>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+      <input id="homepageLogoTransparent" type="checkbox" checked style="width:auto">
+      Keep the logo area transparent (no coloured background)
+    </label>
+    <label for="homepageLogoBackground">Logo background colour (only when transparency is off)</label>
     <input id="homepageLogoBackground" type="color" value="#172b27" style="height:45px;width:90px">
     </div>
     <label for="pageTitle">Main Heading</label>
@@ -271,6 +279,9 @@ function clearEditor(){
   fieldIds.forEach(id=>put(id,""));
   document.getElementById("showSynopsis").checked=false;
   document.getElementById("enableFeaturedAuthors").checked=true;
+  document.getElementById("homepageLogoTransparent").checked=true;
+  document.getElementById("homepageLogoBackground").disabled=true;
+  document.getElementById("homepageLogoUploadStatus").textContent="PNG, WebP and GIF can keep transparent pixels. JPG files cannot contain transparency. Maximum 10 MB.";
   document.getElementById("enableAuthorOfMonth").checked=false;
   document.getElementById("enableHomepageAnnouncement").checked=false;
   document.getElementById("authorOfMonthSelect").value="";
@@ -322,7 +333,7 @@ function collectContent(){
 
   return {
     homepage_logo_url:currentPage==="home"?value("homepageLogoUrl"):undefined,
-    homepage_logo_background:currentPage==="home"?value("homepageLogoBackground"):undefined,
+    homepage_logo_background:currentPage==="home"?(document.getElementById("homepageLogoTransparent").checked?"transparent":value("homepageLogoBackground")):undefined,
     page_title:value("pageTitle"),
     page_subtitle:value("pageSubtitle"),
     announcement:value("announcement"),
@@ -351,7 +362,9 @@ function collectContent(){
 function displayContent(content){
   document.getElementById("homepageLogoSettings").style.display=currentPage==="home"?"block":"none";
   put("homepageLogoUrl",content.homepage_logo_url||"");
-  put("homepageLogoBackground",content.homepage_logo_background||"#172b27");
+  put("homepageLogoBackground",content.homepage_logo_background&&content.homepage_logo_background!=="transparent"?content.homepage_logo_background:"#172b27");
+  document.getElementById("homepageLogoTransparent").checked=content.homepage_logo_background==="transparent"||!content.homepage_logo_background;
+  document.getElementById("homepageLogoBackground").disabled=document.getElementById("homepageLogoTransparent").checked;
   put("pageTitle",content.page_title);
   put("pageSubtitle",content.page_subtitle);
   put("announcement",content.announcement);
@@ -380,6 +393,42 @@ function displayContent(content){
     put("section"+i+"Title",section.title);
     put("section"+i+"Body",section.body);
     put("section"+i+"Image",section.image);
+  }
+}
+
+document.getElementById("homepageLogoTransparent").addEventListener("change",function(){
+  document.getElementById("homepageLogoBackground").disabled=this.checked;
+});
+
+async function uploadHomepageLogo(){
+  const fileInput=document.getElementById("homepageLogoFile");
+  const status=document.getElementById("homepageLogoUploadStatus");
+  const button=document.querySelector('button[onclick="uploadHomepageLogo()"]');
+  const file=fileInput.files&&fileInput.files[0];
+  if(!file){status.textContent="Choose an image from your phone first.";return;}
+  const allowed=["image/png","image/jpeg","image/webp","image/gif"];
+  if(!allowed.includes(file.type)){status.textContent="Please choose a PNG, JPG, WebP or GIF image.";return;}
+  if(file.size>10*1024*1024){status.textContent="This image is larger than 10 MB. Please choose a smaller image.";return;}
+  if(!currentUser){status.textContent="Your management session has expired. Please sign in again.";return;}
+  const ext=({ "image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif" })[file.type];
+  const path="logos/homepage-logo-"+Date.now()+"."+ext;
+  button.disabled=true;
+  status.textContent="Uploading logo...";
+  try{
+    const {data,error}=await db.storage.from("website-assets").upload(path,file,{
+      cacheControl:"3600",contentType:file.type,upsert:false
+    });
+    if(error)throw error;
+    const {data:publicData}=db.storage.from("website-assets").getPublicUrl(data.path);
+    if(!publicData||!publicData.publicUrl)throw new Error("The upload completed, but its public URL could not be created.");
+    document.getElementById("homepageLogoUrl").value=publicData.publicUrl;
+    status.textContent="Logo uploaded. Save Page Content below to publish it on the homepage.";
+    fileInput.value="";
+  }catch(error){
+    console.error("Logo upload failed:",error);
+    status.textContent="Logo upload failed: "+(error.message||"Please try again.");
+  }finally{
+    button.disabled=false;
   }
 }
 

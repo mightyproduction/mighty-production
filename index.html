@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mighty Productions | Storybooks</title>
+<link rel="preload" as="image" href="logo.jpg" fetchpriority="high">
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -296,9 +297,9 @@ footer a:hover{text-decoration:underline}
 <body>
 
 <div id="homepage-brand-logo" style="text-align:center;padding:20px;background:#172b27;border-bottom:3px solid #e4c17b;">
-  <img id="homepage-logo-image" src="logo.jpg"
+  <img id="homepage-logo-image" src="logo.jpg" fetchpriority="high" decoding="sync" width="150" height="150"
        alt="Mighty Productions Logo"
-       style="width:150px;max-width:80%;height:auto;border-radius:50%;border:2px solid #e4c17b;display:block;margin:auto;">
+       style="width:150px;max-width:80%;height:150px;object-fit:cover;border-radius:50%;border:2px solid #e4c17b;display:block;margin:auto;">
 </div>
 
 <header>
@@ -771,20 +772,38 @@ let currentFeaturedIndex = 0;
 
 async function loadFeaturedAuthors(){
   const section=document.getElementById("featured-authors");
+  const loading=document.getElementById("featuredLoading");
+  const empty=document.getElementById("featuredEmpty");
+  const content=document.getElementById("featuredContent");
+
+  // Keep the section visible while it loads. A settings/network failure must
+  // never leave the carousel stuck on its loading message.
   section.style.display="block";
-  const homeSettings=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
-  const features=homeSettings.data?.content?.homepage_features||{};
-  if(features.featured_authors_enabled===false){section.style.display="none";return;}
-
-  const loading = document.getElementById("featuredLoading");
-  const empty = document.getElementById("featuredEmpty");
-  const content = document.getElementById("featuredContent");
-
-  loading.style.display = "block";
-  empty.style.display = "none";
-  content.style.display = "none";
+  loading.style.display="block";
+  empty.style.display="none";
+  content.style.display="none";
 
   try{
+    // The homepage feature setting is optional. If it cannot be fetched,
+    // continue loading the featured authors rather than blocking the section.
+    let features={};
+    try{
+      const homeSettings=await db.from("website_content")
+        .select("content").eq("page_key","home").maybeSingle();
+      if(homeSettings.error){
+        console.warn("Homepage feature settings unavailable; showing featured authors by default:",homeSettings.error);
+      }else{
+        features=homeSettings.data?.content?.homepage_features||{};
+      }
+    }catch(settingsError){
+      console.warn("Homepage feature settings request failed; showing featured authors by default:",settingsError);
+    }
+
+    if(features.featured_authors_enabled===false){
+      section.style.display="none";
+      return;
+    }
+
     let featuredResult;
     for(let attempt=0;attempt<2;attempt++){
       featuredResult=await db
@@ -795,25 +814,24 @@ async function loadFeaturedAuthors(){
       if(!featuredResult.error) break;
       if(attempt===0) await new Promise(resolve=>setTimeout(resolve,800));
     }
-    const {data,error}=featuredResult;
+
+    const {data,error}=featuredResult||{};
     if(error) throw error;
 
-    if(!data || data.length === 0){
-      loading.style.display = "none";
-      empty.style.display = "block";
-      section.style.display = "block";
+    if(!data || data.length===0){
+      loading.style.display="none";
+      empty.style.display="block";
+      empty.textContent="No featured authors are available at the moment.";
       return;
     }
 
-    const authorIds = data.map(item => item.author_id);
+    const authorIds=data.map(item=>item.author_id);
 
-    // Author names are a helpful enhancement, not a dependency.
-    // If the authors lookup is temporarily unavailable, still show the
-    // featured entries using a safe fallback name.
+    // Author names are optional. Photos and featured entries should still
+    // display if the separate authors lookup is unavailable.
     let authorsData=[];
     try{
-      const authorResult=await db
-        .from("authors")
+      const authorResult=await db.from("authors")
         .select("id,name")
         .in("id",authorIds);
       if(!authorResult.error) authorsData=authorResult.data||[];
@@ -822,31 +840,28 @@ async function loadFeaturedAuthors(){
       console.warn("Featured author names lookup failed:",authorLookupError);
     }
 
-    const authorNames = {};
-    authorsData.forEach(author => {
-      authorNames[String(author.id)] = author.name;
+    const authorNames={};
+    authorsData.forEach(author=>{
+      authorNames[String(author.id)]=author.name;
     });
 
-    featuredAuthors = data.map(item => ({
+    featuredAuthors=data.map(item=>({
       ...item,
-      displayName:
-        authorNames[String(item.author_id)] || "Featured Author"
+      displayName:authorNames[String(item.author_id)]||"Featured Author"
     }));
 
-    currentFeaturedIndex = 0;
-
-    loading.style.display = "none";
-    content.style.display = "block";
-    section.style.display = "block";
-
+    currentFeaturedIndex=0;
+    loading.style.display="none";
+    content.style.display="block";
+    section.style.display="block";
     showFeaturedAuthor();
 
   }catch(error){
     console.error("Featured authors loading error:",error);
-    section.style.display = "block";
-    loading.style.display = "none";
-    empty.style.display = "block";
-    empty.textContent = "Featured authors could not be loaded right now. Please refresh the page.";
+    loading.style.display="none";
+    content.style.display="none";
+    empty.style.display="block";
+    empty.textContent="Featured authors could not be loaded right now. Please try again shortly.";
   }
 }
 

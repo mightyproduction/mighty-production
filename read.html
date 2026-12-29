@@ -252,6 +252,13 @@ body.night .controls,body.night .chapter-navigation{background:#303a36}
 body.night #chapterPosition{color:#eee}
 body.night .chapter{border-color:#45514c}
 @media(max-width:600px){#chapters{margin:0;padding:12px 8px 28px}.reader-page{min-height:540px;margin:0 auto 18px;padding:30px 23px;border-radius:4px}.reader-page:first-child .reader-page-content{min-height:430px}.reader-page-content{font-size:18px;line-height:1.75}.content{font-size:18px;line-height:1.75}.chapter h2{font-size:1.3em}}
+
+.controls button,.controls select{min-height:42px}
+@media(max-width:600px){
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:7px;padding:10px;}
+.controls button,.controls select{width:100%;min-width:0;padding:10px 5px;font-size:13px;}
+#sizeLabel{min-width:0;display:flex;align-items:center;justify-content:center;font-size:13px;}
+}
 </style>
 </head>
 
@@ -274,7 +281,7 @@ body.night .chapter{border-color:#45514c}
 
 <div class="controls">
 <button id="smaller" type="button">A−</button>
-<span id="sizeLabel">21px</span>
+<span id="sizeLabel">19px</span>
 <button id="larger" type="button">A+</button>
 <button id="reset" type="button">Reset</button>
 <button id="theme" type="button" aria-pressed="false">Dark mode</button>
@@ -438,7 +445,7 @@ function restoreReadingPosition(){
 
 function updateSize(){
 
-document.querySelectorAll(".content").forEach(element=>{
+document.querySelectorAll(".content,.reader-page-content").forEach(element=>{
 element.style.fontSize = fontSize + "px";
 });
 

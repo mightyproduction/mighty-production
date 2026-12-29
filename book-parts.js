@@ -4,7 +4,7 @@ window.MPParts={
   const {data,error}=await db.from("book_parts").select("id,part_number,status").eq("book_id",id).eq("status","published").order("part_number");
   if(error){console.warn("Parts unavailable",error);return [];}return data||[];
  },
- label(n){return "Part "+n;},
+ label(n){const names=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten"];return "Part "+(names[n]||n);},
  async attach(db,book,card){
   const parts=await this.list(db,book.id);
   if(!parts.length)return false;

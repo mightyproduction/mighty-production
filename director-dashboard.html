@@ -328,8 +328,16 @@ function renderAnalyticsChart(rows){
  chart.replaceChildren();
  if(!rows.length){state.textContent="No analytics recorded yet. Activity will appear after the updated website is live.";return;}
  state.textContent="Daily page views and book openings. Scroll horizontally to inspect all 30 days.";
- const maximum=Math.max(1,...rows.map(x=>Math.max(Number(x.page_views||0),Number(x.book_opens||0))));
- rows.forEach(row=>{
+ const byDate=new Map(rows.map(row=>[String(row.event_date),row]));
+ const today=new Date();
+ const days=[];
+ for(let offset=29;offset>=0;offset--){
+  const date=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()-offset));
+  const key=date.toISOString().slice(0,10);
+  days.push(byDate.get(key)||{event_date:key,page_views:0,book_opens:0});
+ }
+ const maximum=Math.max(1,...days.map(x=>Math.max(Number(x.page_views||0),Number(x.book_opens||0))));
+ days.forEach(row=>{
   const day=document.createElement("div");day.className="analytics-day";
   const pair=document.createElement("div");pair.className="analytics-pair";
   const views=document.createElement("div");views.className="analytics-bar";

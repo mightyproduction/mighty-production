@@ -45,7 +45,7 @@
 <section class="panel"><h2>My Saved Books</h2><div id="savedBooks" class="muted">Loading…</div></section>
 <section class="panel"><h2>Continue Reading</h2><div id="readingHistory" class="muted">Loading…</div></section>
 <section class="panel"><h2>My Reviews</h2><div id="myReviews" class="muted">Loading…</div></section>
-<section class="panel"><h2>My Book Submissions</h2><div id="mySubmissions" class="muted">Loading…</div></section>
+<section class="panel"><h2>Notifications</h2><div id="notifications" class="muted">Loading…</div></section><section class="panel"><h2>My Book Submissions</h2><div id="mySubmissions" class="muted">Loading…</div></section>
 </section>
 </main>
 <script>
@@ -77,7 +77,7 @@ async function loadAccount(){
  el("roleText").textContent="Account type: "+profile.role;
  message("Signed in successfully.");
  if(profile.role==="author"){el("authorPanel").classList.remove("hidden");await loadAuthorProfile(user,profile);}
- await Promise.all([loadSaved(user.id),loadProgress(user.id),loadReviews(user.id),loadSubmissions(user.id)]);
+ await Promise.all([loadSaved(user.id),loadProgress(user.id),loadReviews(user.id),loadSubmissions(user.id),loadNotifications(user.id)]);
 }
 async function loadAuthorProfile(user,profile){
  const {data}=await client.from("authors").select("*").eq("user_id",user.id).maybeSingle();
@@ -108,7 +108,7 @@ async function loadReviews(uid){
  if(!data?.length){box.textContent="You have not submitted any reviews.";return;}
  data.forEach(r=>{const d=document.createElement("div");d.className="item";d.textContent=(r.books?.title||"Book")+" · "+r.rating+"/5 · "+r.status+" — "+r.review_text;box.append(d);});
 }
-async function loadSubmissions(uid){const {data,error}=await client.from("book_submissions").select("book_title,status,management_notes,submitted_at").eq("submitter_user_id",uid).order("submitted_at",{ascending:false});const box=el("mySubmissions");if(error){box.textContent=error.message;return;}box.replaceChildren();if(!data?.length){box.textContent="No submissions linked to this account yet. You can submit a manuscript from the Submit Your Book page.";return;}data.forEach(r=>{const d=document.createElement("div");d.className="item";d.textContent=r.book_title+" · "+r.status+" · "+new Date(r.submitted_at).toLocaleDateString()+(r.management_notes?" · Management feedback: "+r.management_notes:"");box.append(d);});}
+async function loadNotifications(uid){const {data,error}=await client.from("account_notifications").select("*").eq("user_id",uid).order("created_at",{ascending:false}).limit(30);const box=el("notifications");if(error){box.textContent=error.message;return;}box.replaceChildren();if(!data?.length){box.textContent="No account notifications yet.";return;}data.forEach(async n=>{const d=document.createElement("div");d.className="item";const t=document.createElement("strong");t.textContent=n.title;const p=document.createElement("p");p.textContent=n.body;const date=document.createElement("small");date.textContent=new Date(n.created_at).toLocaleString();d.append(t,p,date);if(!n.is_read){const b=document.createElement("button");b.textContent="Mark as read";b.onclick=async()=>{await client.from("account_notifications").update({is_read:true}).eq("id",n.id);b.remove();};d.append(b);}box.append(d);});}\nasync function loadSubmissions(uid){const {data,error}=await client.from("book_submissions").select("book_title,status,management_notes,submitted_at").eq("submitter_user_id",uid).order("submitted_at",{ascending:false});const box=el("mySubmissions");if(error){box.textContent=error.message;return;}box.replaceChildren();if(!data?.length){box.textContent="No submissions linked to this account yet. You can submit a manuscript from the Submit Your Book page.";return;}data.forEach(r=>{const d=document.createElement("div");d.className="item";d.textContent=r.book_title+" · "+r.status+" · "+new Date(r.submitted_at).toLocaleDateString()+(r.management_notes?" · Management feedback: "+r.management_notes:"");box.append(d);});}
 client.auth.onAuthStateChange((_event,session)=>{if(session)setTimeout(()=>loadAccount().catch(e=>message(e.message)),0);});
 client.auth.getSession().then(({data})=>{if(data.session)loadAccount().catch(e=>message(e.message));});
 </script></body></html>

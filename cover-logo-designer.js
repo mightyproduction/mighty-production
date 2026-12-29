@@ -1,0 +1,28 @@
+(()=>{
+const $=id=>document.getElementById(id);
+const root=$("manualCoverStudio"); if(!root)return;
+const panel=document.createElement("div");
+panel.innerHTML=`<h3>Cover logo designer</h3><p>Choose a cover above or load the saved cover. Add a logo, remove its background and drag it into place.</p>
+<label>Logo image <input id="clFile" type="file" accept="image/*"></label>
+<div class="actions"><button type="button" class="light" id="clSaved">Load saved cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
+<label>Logo size <input id="clSize" type="range" min="5" max="95" value="25"></label>
+<canvas id="clCanvas" style="display:block;width:100%;max-width:420px;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
+<p id="clStatus" role="status"></p><button type="button" class="gold" id="clApply">Apply logo to cover</button>`;
+root.appendChild(panel);
+const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
+const status=t=>$("clStatus").textContent=t;
+function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
+async function fileImage(f){const u=URL.createObjectURL(f);try{return await load(u);}finally{URL.revokeObjectURL(u);}}
+function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}
+$("coverDesignUpload").addEventListener("change",async()=>{try{const f=$("coverDesignUpload").files[0];if(f){cover=await fileImage(f);draw();status("Cover loaded.");}}catch(e){status(e.message);}});
+$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=db.storage.from("book-covers").getPublicUrl(b.cover_path).data.publicUrl;cover=await load(u);draw();status("Saved cover loaded.");}catch(e){status(e.message);}};
+$("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added. Drag to position.");}catch(e){status(e.message);}};
+$("clSize").oninput=draw;
+function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
+canvas.onpointerdown=e=>{if(!logo||!cover)return;const [a,b]=pos(e);dx=x-a;dy=y-b;drag=true;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag)return;const [a,b]=pos(e);x=Math.max(0,Math.min(1,a+dx));y=Math.max(0,Math.min(1,b+dy));draw();};
+canvas.onpointerup=canvas.onpointercancel=()=>drag=false;
+$("clReset").onclick=()=>{logo=original;draw();status("Original logo restored.");};
+$("clRemove").onclick=()=>{try{if(!original)throw Error("Choose a logo first.");const c=document.createElement("canvas");c.width=original.width;c.height=original.height;const g=c.getContext("2d");g.drawImage(original,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;const bg=[d[0],d[1],d[2]],w=c.width,h=c.height,seen=new Uint8Array(w*h),q=[];function add(i){if(i<0||i>=w*h||seen[i])return;seen[i]=1;const k=i*4;if(d[k+3]<20||Math.max(Math.abs(d[k]-bg[0]),Math.abs(d[k+1]-bg[1]),Math.abs(d[k+2]-bg[2]))<48){d[k+3]=0;q.push(i);}}for(let a=0;a<w;a++){add(a);add((h-1)*w+a);}for(let a=0;a<h;a++){add(a*w);add(a*w+w-1);}for(let j=0;j<q.length;j++){const i=q[j];if(i%w)add(i-1);if(i%w<w-1)add(i+1);add(i-w);add(i+w);}g.putImageData(im,0,0);logo=c;draw();status("Background removed where connected to the edges. Check the preview; reset if needed.");}catch(e){status(e.message);}};
+$("clApply").onclick=async()=>{if(!cover||!logo){status("Load a cover and logo first.");return;}draw();canvas.toBlob(blob=>{if(!blob){status("Could not export cover.");return;}const f=new File([blob],"cover-with-logo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);$("coverDesignUpload").files=dt.files;status("Logo applied to cover preview. Press Save Cover to publish.");},"image/png");};
+})();

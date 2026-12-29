@@ -507,7 +507,8 @@ async function uploadHomepageLogo(){
   if(file.size>10*1024*1024){status.textContent="This image is larger than 10 MB. Please choose a smaller image.";return;}
   if(!currentUser){status.textContent="Your management session has expired. Please sign in again.";return;}
   const ext=({ "image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif" })[file.type];
-  const path="logos/homepage-logo-"+Date.now()+"."+ext;
+  const uploadFile=processedHomepageLogo||file;
+  const path="logos/homepage-logo-"+Date.now()+"."+(processedHomepageLogo?"png":ext);
   button.disabled=true;
   status.textContent="Uploading logo...";
   try{

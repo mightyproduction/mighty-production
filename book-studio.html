@@ -99,7 +99,7 @@
 <section class="panel" id="manualCoverStudio">
 <h2>Cover Upload Studio</h2>
 <p class="muted small">Upload a finished cover created elsewhere. No AI service or API key is required.</p>
-<div class="field"><label for="coverBookSelect">Unpublished book</label><select id="coverBookSelect"><option value="">Choose an unpublished book…</option></select></div>
+<div class="field"><label for="coverBookSelect">Book</label><select id="coverBookSelect"><option value="">Choose a book…</option></select></div>
 <div class="two"><div class="field"><label for="coverTitle">Book title</label><input id="coverTitle" maxlength="240"></div><div class="field"><label for="coverAuthor">Author name</label><input id="coverAuthor" maxlength="180"></div></div>
 <div class="field"><label for="coverDesignUpload">Finished cover image</label><input id="coverDesignUpload" type="file" accept="image/png,image/jpeg,image/webp"><p class="footnote">Upload a PNG, JPEG or WebP cover with the title, author and Mighty Productions printed on the design.</p></div>
 <div class="cover-state" id="coverStudioStatus">Choose an unpublished book to upload its cover.</div>
@@ -136,11 +136,11 @@ function resetEditor(){
 function renderCoverBookOptions(){
  const select=$("coverBookSelect");if(!select)return;
  const previous=select.value;select.replaceChildren();
- const first=document.createElement("option");first.value="";first.textContent="Choose an unpublished book…";select.appendChild(first);
- books.filter(b=>String(b.status||"").toLowerCase()!=="published").forEach(b=>{
+ const first=document.createElement("option");first.value="";first.textContent="Choose a book…";select.appendChild(first);
+ books.forEach(b=>{
   const option=document.createElement("option");option.value=b.id;option.textContent=(b.title||"Untitled")+" — "+(b.author_name||"Unknown author")+" ("+(b.status||"pending")+")";select.appendChild(option);
  });
- if(previous&&books.some(b=>b.id===previous&&String(b.status||"").toLowerCase()!=="published"))select.value=previous;
+ if(previous&&books.some(b=>b.id===previous))select.value=previous;
 }
 function selectedCoverBook(){return books.find(b=>b.id===$("coverBookSelect").value)||null;}
 function loadCoverBookFields(){
@@ -150,7 +150,7 @@ function loadCoverBookFields(){
 }
 $("coverBookSelect").addEventListener("change",loadCoverBookFields);
 $("saveCoverDetails").addEventListener("click",async()=>{
- const b=selectedCoverBook(),button=$("saveCoverDetails");if(!b){$("coverStudioStatus").textContent="Choose an unpublished book first.";return;}
+ const b=selectedCoverBook(),button=$("saveCoverDetails");if(!b){$("coverStudioStatus").textContent="Choose a book first.";return;}
  const title=$("coverTitle").value.trim(),author=$("coverAuthor").value.trim();
  if(!title||!author){$("coverStudioStatus").textContent="Enter the title and author.";return;}
  button.disabled=true;

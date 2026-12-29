@@ -292,6 +292,7 @@ footer a:hover{text-decoration:underline}
 }
 .submit-book-section .btn{margin-top:25px}
 </style>
+<script src="book-parts.js"></script>
 </head>
 
 <body>
@@ -5511,6 +5512,7 @@ async function loadBooks(){
         card.appendChild(link);
       }
       container.appendChild(card);
+      await window.MPParts.attach(db,book,card);
     }
 
   }catch(error){

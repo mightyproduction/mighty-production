@@ -41,6 +41,7 @@ footer a{color:#e9ce91;text-decoration:none;display:inline-block;margin-top:12px
 footer a:hover{text-decoration:underline}
 @media(max-width:700px){.library-tools{grid-template-columns:1fr}}\n@media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
 </style>
+<script src="book-parts.js"></script>
 </head>
 
 <body>
@@ -182,6 +183,7 @@ function renderBooks(){
     if(book.synopsis){const synopsis=document.createElement("p");synopsis.textContent=book.synopsis;card.appendChild(synopsis);}
     const button=document.createElement("a");button.className="read";button.href="read.html?id="+encodeURIComponent(book.id);button.textContent="Read Book";card.appendChild(button);
     collection.appendChild(card);
+    window.MPParts.attach(db,book,card);
   });
 }
 async function loadBooks(){

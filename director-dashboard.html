@@ -323,7 +323,10 @@ function formatDate(value){
   return Number.isNaN(date.getTime())?"":date.toLocaleString();
 }
 
+let openDashboardPanel=null;
 function showDashboardPanel(panelId){
+  if(panelId!=="home" && openDashboardPanel===panelId) panelId="home";
+  openDashboardPanel=panelId==="home"?null:panelId;
   const home=document.getElementById("dashboard-home");
   if(home)home.style.display="block";
   document.querySelectorAll(".dashboard-section").forEach(section=>{

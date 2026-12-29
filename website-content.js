@@ -97,12 +97,19 @@ existing.remove();
 const image = document.createElement("img");
 
 image.id = "managed-banner";
+image.loading = "eager";
+image.decoding = "async";
+image.setAttribute("fetchpriority","high");
 image.src = url;
 image.alt = alt || "Mighty Productions banner";
 
 image.style.cssText =
 "display:block;width:100%;max-height:420px;" +
-"object-fit:cover;margin:0 auto;";
+"object-fit:contain;margin:0 auto;";
+if(pageKey==="home"){
+ const bg=window.__mpSecondLogoBackground||"transparent";
+ image.style.backgroundColor=bg;
+}
 
 const hero = document.querySelector(".hero");
 
@@ -288,6 +295,7 @@ setText(config.intro, content.intro);
 }
 
 if (content.banner_image) {
+if(pageKey==="home") window.__mpSecondLogoBackground=/^#[0-9a-f]{6}$/i.test(content.second_logo_background||"")?content.second_logo_background:"transparent";
 setImage(content.banner_image, content.banner_alt);
 }
 

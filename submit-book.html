@@ -3,7 +3,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="analytics.js" defer></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#26372f;font-family:Georgia,serif;line-height:1.65}header{background:#172b27;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.logo{color:#e4c17b;font:bold 19px Arial;letter-spacing:1px}nav{display:flex;gap:17px;flex-wrap:wrap}nav a{color:#fff;text-decoration:none;font:13px Arial}nav a:hover{color:#e4c17b}.hero{background:#243c33;color:white;text-align:center;padding:48px 18px}.hero small{color:#e4c17b;letter-spacing:3px}.hero h1{color:#f1d69d;font-size:clamp(32px,6vw,46px);margin:8px 0}.wrap{max-width:760px;margin:35px auto;padding:0 16px}.panel{background:white;padding:clamp(18px,4vw,34px);border:1px solid #e8e1d3;box-shadow:0 5px 18px #00000009}.panel h2{margin-top:0;color:#263c32}.intro{color:#626d65}.field{margin:19px 0}.field label{display:block;font-weight:bold;margin-bottom:7px}.required{color:#a83232}.optional{color:#8a7856;font:12px Arial}.field input,.field textarea{width:100%;padding:12px;border:1px solid #cfcfc4;border-radius:4px;font:15px Arial;background:#fff}.field textarea{min-height:110px;resize:vertical}.field input[type=file]{padding:9px;background:#faf9f5}.hint{font:12px/1.5 Arial;color:#707970;margin-top:6px}.submit{border:0;background:#a47c35;color:white;padding:14px 23px;border-radius:4px;font-weight:bold;font-size:15px;cursor:pointer}.submit:disabled{opacity:.6;cursor:wait}.message{display:none;margin:18px 0;padding:14px;background:#f1eee5;border-left:4px solid #a47c35;overflow-wrap:anywhere}.message.error{border-color:#a83232}.foot{background:#101e1a;color:#ddd;text-align:center;padding:22px;font:13px Arial;margin-top:50px}.foot a{color:#e9ce91;text-decoration:none}@media(max-width:550px){header{justify-content:center}nav{justify-content:center}}
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#26372f;font-family:Georgia,serif;line-height:1.65}header{background:#172b27;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.logo{color:#e4c17b;font:bold 19px Arial;letter-spacing:1px}nav{display:flex;gap:17px;flex-wrap:wrap}nav a{color:#fff;text-decoration:none;font:13px Arial}nav a:hover{color:#e4c17b}.hero{background:#243c33;color:white;text-align:center;padding:48px 18px}.hero small{color:#e4c17b;letter-spacing:3px}.hero h1{color:#f1d69d;font-size:clamp(32px,6vw,46px);margin:8px 0}.wrap{max-width:760px;margin:35px auto;padding:0 16px}.panel{background:white;padding:clamp(18px,4vw,34px);border:1px solid #e8e1d3;box-shadow:0 5px 18px #00000009}.panel h2{margin-top:0;color:#263c32}.intro{color:#626d65}.field{margin:19px 0}.field label{display:block;font-weight:bold;margin-bottom:7px}.required{color:#a83232}.optional{color:#8a7856;font:12px Arial}.field input,.field textarea{width:100%;padding:12px;border:1px solid #cfcfc4;border-radius:4px;font:15px Arial;background:#fff}.field textarea{min-height:110px;resize:vertical}.field #manuscriptText{min-height:360px;line-height:1.65;font-family:Georgia,serif}.manuscript-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.manuscript-methods label{display:flex;align-items:center;gap:9px;border:1px solid #d7d9ce;background:#faf9f5;border-radius:5px;padding:13px;font:14px Arial,sans-serif;cursor:pointer}.manuscript-methods input{width:auto;display:inline-block}.field input[type=file]{padding:9px;background:#faf9f5}.hint{font:12px/1.5 Arial;color:#707970;margin-top:6px}.submit{border:0;background:#a47c35;color:white;padding:14px 23px;border-radius:4px;font-weight:bold;font-size:15px;cursor:pointer}.submit:disabled{opacity:.6;cursor:wait}.message{display:none;margin:18px 0;padding:14px;background:#f1eee5;border-left:4px solid #a47c35;overflow-wrap:anywhere}.message.error{border-color:#a83232}.foot{background:#101e1a;color:#ddd;text-align:center;padding:22px;font:13px Arial;margin-top:50px}.foot a{color:#e9ce91;text-decoration:none}@media(max-width:550px){header{justify-content:center}nav{justify-content:center}}
 </style></head><body>
 <header><div class="logo">MIGHTY PRODUCTIONS</div><nav><a href="index.html">Home</a><a href="storybooks.html">Storybooks</a><a href="authors.html">Authors</a><a href="contact.html">Contact</a></nav></header>
 <section class="hero"><small>YOUR STORY DESERVES A VOICE</small><h1>Submit Your Book</h1><p>Send your manuscript directly to the Mighty Productions management team.</p></section>
@@ -12,7 +12,23 @@
 <form id="submissionForm">
 <div class="field"><label for="title">Book title <span class="required">*</span></label><input id="title" maxlength="240" required placeholder="Enter the title of your book"></div>
 <div class="field"><label for="author">Author's name <span class="required">*</span></label><input id="author" maxlength="180" required placeholder="Enter your name as the author"></div>
-<div class="field"><label for="manuscript">Your book / manuscript <span class="required">*</span></label><input id="manuscript" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required><p class="hint">Upload the complete book as a PDF, DOC, DOCX or TXT file. Maximum file size: 50 MB.</p></div>
+<div class="field">
+<label>How would you like to submit your manuscript? <span class="required">*</span></label>
+<div class="manuscript-methods" role="group" aria-label="Manuscript submission method">
+<label><input type="radio" name="manuscriptMode" value="file" checked> Upload a manuscript file</label>
+<label><input type="radio" name="manuscriptMode" value="text"> Type or copy and paste your manuscript</label>
+</div>
+</div>
+<div class="field" id="fileManuscriptField">
+<label for="manuscript">Upload your manuscript</label>
+<input id="manuscript" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+<p class="hint">PDF, DOC, DOCX or TXT. Maximum file size: 50 MB.</p>
+</div>
+<div class="field" id="textManuscriptField" hidden>
+<label for="manuscriptText">Your complete manuscript</label>
+<textarea id="manuscriptText" rows="18" maxlength="5000000" placeholder="Type your manuscript here, or copy and paste the complete text from your writing app."></textarea>
+<p class="hint"><span id="manuscriptCharacterCount">0</span> characters · Maximum 5 million characters (approximately 5 MB). Your text will be saved as a TXT manuscript for management to review and download.</p>
+</div>
 <div class="field"><label for="cover">Book cover <span class="optional">(Optional)</span></label><input id="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><p class="hint">You may submit your book without a cover. Management can discuss or arrange the cover later.</p></div>
 <div class="field"><label for="suggestions">Additional suggestions or message to management <span class="optional">(Optional)</span></label><textarea id="suggestions" maxlength="5000" placeholder="Any information, suggestions, or requests you would like the Director and Manager to consider..."></textarea></div>
 <button class="submit" id="send" type="submit">Submit Book to Management</button>
@@ -24,18 +40,49 @@ const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co"
 const $=id=>document.getElementById(id);
 function show(text,error=false){$("message").style.display="block";$("message").classList.toggle("error",error);$("message").textContent=text;}
 function cleanName(n){return String(n||"upload").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-110)||"upload";}
+function selectedManuscriptMode(){
+ return document.querySelector('input[name="manuscriptMode"]:checked')?.value||"file";
+}
+function updateManuscriptMode(){
+ const mode=selectedManuscriptMode();
+ $("fileManuscriptField").hidden=mode!=="file";
+ $("textManuscriptField").hidden=mode!=="text";
+ $("manuscript").required=mode==="file";
+ $("manuscriptText").required=mode==="text";
+}
+document.querySelectorAll('input[name="manuscriptMode"]').forEach(input=>input.addEventListener("change",updateManuscriptMode));
+$("manuscriptText").addEventListener("input",()=>{
+ $("manuscriptCharacterCount").textContent=$("manuscriptText").value.length.toLocaleString();
+});
+updateManuscriptMode();
+
 $("submissionForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("send");btn.disabled=true;btn.textContent="Sending your book…";
  try{
-  const title=$("title").value.trim(),author=$("author").value.trim(),manuscript=$("manuscript").files[0],cover=$("cover").files[0],suggestions=$("suggestions").value.trim();
-  if(!title||!author||!manuscript)throw new Error("Please provide the book title, author's name and manuscript.");
-  if(manuscript.size>50*1024*1024)throw new Error("Your manuscript exceeds the 50 MB limit.");
-  const ext=(manuscript.name.split(".").pop()||"").toLowerCase();
-  if(!["pdf","doc","docx","txt"].includes(ext))throw new Error("Please upload a PDF, DOC, DOCX or TXT manuscript.");
+  const title=$("title").value.trim(),author=$("author").value.trim(),cover=$("cover").files[0],suggestions=$("suggestions").value.trim();
+  const mode=selectedManuscriptMode();
+  let manuscriptFile=null,manuscriptName="",manuscriptType="";
+  if(mode==="file"){
+   manuscriptFile=$("manuscript").files[0];
+   if(!manuscriptFile)throw new Error("Please choose your manuscript file.");
+   if(manuscriptFile.size>50*1024*1024)throw new Error("Your manuscript exceeds the 50 MB limit.");
+   const ext=(manuscriptFile.name.split(".").pop()||"").toLowerCase();
+   if(!["pdf","doc","docx","txt"].includes(ext))throw new Error("Please upload a PDF, DOC, DOCX or TXT manuscript.");
+   manuscriptName=manuscriptFile.name;
+   manuscriptType=manuscriptFile.type||"application/octet-stream";
+  }else{
+   const manuscriptText=$("manuscriptText").value.trim();
+   if(!manuscriptText)throw new Error("Please type or paste your complete manuscript.");
+   manuscriptFile=new Blob([manuscriptText],{type:"text/plain;charset=utf-8"});
+   if(manuscriptFile.size>5*1024*1024)throw new Error("Your typed manuscript exceeds the 5 MB limit.");
+   manuscriptName="Pasted_Manuscript.txt";
+   manuscriptType="text/plain";
+  }
+  if(!title||!author)throw new Error("Please provide the book title and author's name.");
   if(cover&&(!cover.type.startsWith("image/")||cover.size>10*1024*1024))throw new Error("The optional cover must be an image smaller than 10 MB.");
   const folder="incoming/"+crypto.randomUUID();
-  const manuscriptPath=folder+"/manuscript_"+cleanName(manuscript.name);
-  const {error:uploadError}=await db.storage.from("book-submissions").upload(manuscriptPath,manuscript,{contentType:manuscript.type||"application/octet-stream",upsert:false});
+  const manuscriptPath=folder+"/manuscript_"+cleanName(manuscriptName);
+  const {error:uploadError}=await db.storage.from("book-submissions").upload(manuscriptPath,manuscriptFile,{contentType:manuscriptType,upsert:false});
   if(uploadError)throw uploadError;
   let coverPath=null;
   if(cover){
@@ -43,9 +90,10 @@ $("submissionForm").addEventListener("submit",async e=>{
    const {error:coverError}=await db.storage.from("book-submissions").upload(coverPath,cover,{contentType:cover.type,upsert:false});
    if(coverError)throw coverError;
   }
-  const {error:insertError}=await db.from("book_submissions").insert({book_title:title,author_name:author,manuscript_path:manuscriptPath,manuscript_filename:manuscript.name,cover_path:coverPath,suggestions});
+  const {error:insertError}=await db.from("book_submissions").insert({book_title:title,author_name:author,manuscript_path:manuscriptPath,manuscript_filename:manuscriptName,cover_path:coverPath,suggestions});
   if(insertError)throw insertError;
-  $("submissionForm").reset();show("Thank you. Your book has been submitted successfully to Mighty Productions management. The Director and Manager can now review your submission.");
+  $("submissionForm").reset();updateManuscriptMode();$("manuscriptCharacterCount").textContent="0";
+  show("Thank you. Your book has been submitted successfully to Mighty Productions management. The Director and Manager can now review your submission.");
  }catch(err){console.error(err);show("We could not submit your book: "+err.message+". Please try again.",true);}
  finally{btn.disabled=false;btn.textContent="Submit Book to Management";}
 });

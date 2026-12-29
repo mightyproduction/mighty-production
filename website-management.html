@@ -111,6 +111,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <input id="homepageLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
     <div class="actions"><button type="button" class="secondary" onclick="uploadHomepageLogo()">Upload Logo</button></div>
     <p class="note" id="homepageLogoUploadStatus" aria-live="polite">PNG, WebP and GIF can keep transparent pixels. JPG files cannot contain transparency. Maximum 10 MB.</p>
+    <div id="homepageLogoPreviewWrap" style="display:none;margin:12px 0;padding:14px;border:1px dashed #b8c1b8;border-radius:8px;background-color:#f4f4f0;background-image:linear-gradient(45deg,#e5e5df 25%,transparent 25%),linear-gradient(-45deg,#e5e5df 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e5e5df 75%),linear-gradient(-45deg,transparent 75%,#e5e5df 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0">
+      <p class="note" style="margin-bottom:8px">Logo preview (checkerboard indicates transparent areas)</p>
+      <img id="homepageLogoPreview" alt="Homepage logo preview" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:auto">
+    </div>
+    <div class="actions"><button type="button" class="secondary" id="clearHomepageLogoButton">Remove Logo URL</button></div>
     <label style="display:flex;align-items:center;gap:8px;font-weight:600">
       <input id="homepageLogoTransparent" type="checkbox" checked style="width:auto">
       Keep the logo area transparent (no coloured background)
@@ -362,6 +367,7 @@ function collectContent(){
 function displayContent(content){
   document.getElementById("homepageLogoSettings").style.display=currentPage==="home"?"block":"none";
   put("homepageLogoUrl",content.homepage_logo_url||"");
+  updateHomepageLogoPreview();
   put("homepageLogoBackground",content.homepage_logo_background&&content.homepage_logo_background!=="transparent"?content.homepage_logo_background:"#172b27");
   document.getElementById("homepageLogoTransparent").checked=content.homepage_logo_background==="transparent"||!content.homepage_logo_background;
   document.getElementById("homepageLogoBackground").disabled=document.getElementById("homepageLogoTransparent").checked;
@@ -396,6 +402,27 @@ function displayContent(content){
   }
 }
 
+let homepageLogoPreviewObjectUrl=null;
+function updateHomepageLogoPreview(){
+  const file=document.getElementById("homepageLogoFile").files?.[0];
+  const url=document.getElementById("homepageLogoUrl").value.trim();
+  const image=document.getElementById("homepageLogoPreview");
+  const wrap=document.getElementById("homepageLogoPreviewWrap");
+  if(homepageLogoPreviewObjectUrl){URL.revokeObjectURL(homepageLogoPreviewObjectUrl);homepageLogoPreviewObjectUrl=null;}
+  const source=file?(homepageLogoPreviewObjectUrl=URL.createObjectURL(file)):url;
+  if(!source){image.removeAttribute("src");wrap.style.display="none";return;}
+  image.onload=()=>{wrap.style.display="block";};
+  image.onerror=()=>{wrap.style.display="none";document.getElementById("homepageLogoUploadStatus").textContent="The logo preview could not load. Check the image URL or choose another image.";};
+  image.src=source;
+}
+document.getElementById("homepageLogoUrl").addEventListener("input",updateHomepageLogoPreview);
+document.getElementById("homepageLogoFile").addEventListener("change",updateHomepageLogoPreview);
+document.getElementById("clearHomepageLogoButton").addEventListener("click",()=>{
+  document.getElementById("homepageLogoUrl").value="";
+  document.getElementById("homepageLogoFile").value="";
+  updateHomepageLogoPreview();
+  document.getElementById("homepageLogoUploadStatus").textContent="Logo URL cleared. Save Page Content to remove the logo from the homepage.";
+});
 document.getElementById("homepageLogoTransparent").addEventListener("change",function(){
   document.getElementById("homepageLogoBackground").disabled=this.checked;
 });
@@ -422,8 +449,9 @@ async function uploadHomepageLogo(){
     const {data:publicData}=db.storage.from("website-assets").getPublicUrl(data.path);
     if(!publicData||!publicData.publicUrl)throw new Error("The upload completed, but its public URL could not be created.");
     document.getElementById("homepageLogoUrl").value=publicData.publicUrl;
-    status.textContent="Logo uploaded. Save Page Content below to publish it on the homepage.";
+    status.textContent="Logo uploaded. Preview it above, then save Page Content below to publish it on the homepage.";
     fileInput.value="";
+    updateHomepageLogoPreview();
   }catch(error){
     console.error("Logo upload failed:",error);
     status.textContent="Logo upload failed: "+(error.message||"Please try again.");

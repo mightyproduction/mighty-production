@@ -84,6 +84,22 @@ header h1{font-size:21px}
 @media(max-width:700px){.analytics-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.analytics-summary{grid-template-columns:1fr}}
 
+
+/* Simple icon-led Director workspace */
+.dashboard-section{display:none}
+.dashboard-home{display:block;margin:0 0 24px}
+.dashboard-home-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.dashboard-home-heading h2{margin:4px 0 3px}
+.dashboard-eyebrow{font:700 10px Arial,sans-serif;letter-spacing:2px;color:#a47c35}
+.dashboard-nav-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
+.dashboard-nav-tile{min-height:112px;padding:16px 10px;border:1px solid #e6e1d5;border-radius:12px;background:#fbfaf6;color:#26372f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 3px 12px rgba(23,43,39,.045);transition:transform .15s,border-color .15s,background .15s}
+.dashboard-nav-tile:hover,.dashboard-nav-tile.active{background:#f2ead8;border-color:#c49a43;transform:translateY(-2px)}
+.dashboard-nav-icon{font-size:29px;line-height:1.1}
+.dashboard-nav-label{font-size:13px;font-weight:700;line-height:1.2;text-align:center}
+.dashboard-inline-actions{margin:12px 0 18px}
+.dashboard-embedded-tool{display:block;width:100%;height:78vh;min-height:680px;border:1px solid #e5e2d7;border-radius:8px;background:#fff}
+@media(max-width:760px){.dashboard-nav-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.dashboard-nav-tile{min-height:94px;padding:12px 6px}.dashboard-nav-icon{font-size:26px}.dashboard-nav-label{font-size:12px}.dashboard-embedded-tool{height:78vh;min-height:600px}}
+@media(max-width:380px){.dashboard-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-nav-tile{min-height:88px}}
 </style>
 </head>
 <body>
@@ -93,7 +109,7 @@ header h1{font-size:21px}
     <p>Director Administration Dashboard</p>
   </div>
   <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
-    <a href="website-management.html" style="display:inline-block;background:#c49a43;color:#172d22;text-decoration:none;padding:10px 15px;border-radius:5px;font-weight:bold;font-size:14px">Website Management</a>
+    
     <button type="button" class="logout-button" onclick="logout()">Logout</button>
   </div>
 </header>
@@ -106,19 +122,23 @@ header h1{font-size:21px}
   <div class="stat"><p>Pending Author Submissions</p><strong id="pendingSubmissions">0</strong></div>
 </section>
 
-<nav class="management-shortcuts" aria-label="Director dashboard quick navigation">
-  <strong>Management Shortcuts</strong>
-  <a href="submission-inbox.html">Incoming Submissions</a>
-  <a href="#analytics">Website &amp; Book Analytics</a>
-  <a href="#activity">Recent Activity</a>
-  <a href="#books">Books &amp; Submissions</a>
-  <a href="#authors">Author Profiles</a>
-  <a href="#featured-authors">Featured Authors</a>
-  <a href="#contact-settings">Contact Settings</a>
-  <a href="#visitor-messages">Visitor Messages</a>
-  <a href="website-management.html">Website Content Editor</a>
-  <a href="book-studio.html">Book Studio &amp; Versions</a>
-</nav>
+<section id="dashboard-home" class="card dashboard-home">
+  <div class="dashboard-home-heading">
+    <div><span class="dashboard-eyebrow">DIRECTOR CONTROL CENTRE</span><h2>What would you like to manage?</h2><p class="small-note">Choose an icon. The selected workspace opens below without leaving this dashboard.</p></div>
+  </div>
+  <nav class="dashboard-nav-grid" aria-label="Director tools">
+    <button class="dashboard-nav-tile" type="button" data-panel-target="submissions"><span class="dashboard-nav-icon">📥</span><span class="dashboard-nav-label">Submissions</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="analytics"><span class="dashboard-nav-icon">📊</span><span class="dashboard-nav-label">Analytics</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="books"><span class="dashboard-nav-icon">📚</span><span class="dashboard-nav-label">Books</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="studio"><span class="dashboard-nav-icon">📝</span><span class="dashboard-nav-label">Book Studio</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="authors"><span class="dashboard-nav-icon">✍️</span><span class="dashboard-nav-label">Authors</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="featured-authors"><span class="dashboard-nav-icon">🌟</span><span class="dashboard-nav-label">Featured</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="website-editor"><span class="dashboard-nav-icon">🌐</span><span class="dashboard-nav-label">Website</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="contact-settings"><span class="dashboard-nav-icon">⚙️</span><span class="dashboard-nav-label">Contact</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="visitor-messages"><span class="dashboard-nav-icon">💬</span><span class="dashboard-nav-label">Messages</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="activity"><span class="dashboard-nav-icon">🕒</span><span class="dashboard-nav-label">Activity</span></button>
+  </nav>
+</section>
 
 <section id="analytics" class="card dashboard-section">
   <h2>Website Growth &amp; Book Reading Analytics</h2>
@@ -159,7 +179,7 @@ header h1{font-size:21px}
 <section id="books" class="card dashboard-section">
   <h2>Book Management</h2>
   <p class="small-note">Review submissions, edit book information, manage chapters, publish or unpublish books, and reject or remove submissions.</p>
-  <p style="margin:12px 0 18px;display:flex;gap:9px;flex-wrap:wrap;"><a href="book-studio.html" style="display:inline-block;background:#b38b35;color:#fff;text-decoration:none;padding:12px 17px;border-radius:6px;font-weight:bold;">Open Book Studio — Upload and Edit PDFs</a><a href="submission-inbox.html" style="display:inline-block;background:#172b27;color:#fff;text-decoration:none;padding:12px 17px;border-radius:6px;font-weight:bold;">Incoming Author Submissions</a></p>
+  <div class="actions dashboard-inline-actions"><button type="button" onclick="showDashboardPanel('studio')">📝 Book Studio</button><button type="button" class="secondary-button" onclick="showDashboardPanel('submissions')">📥 Submissions</button></div>
   <div id="booksList">Loading books...</div>
 </section>
 
@@ -245,6 +265,22 @@ header h1{font-size:21px}
   <p class="small-note">View and manage messages submitted by visitors through the website contact page.</p>
   <div id="contactMessages">Loading visitor messages...</div>
 </section>
+
+<section id="submissions" class="card dashboard-section">
+  <h2>📥 Author Submissions</h2>
+  <p class="small-note">Review and process manuscripts submitted by authors.</p>
+  <iframe class="dashboard-embedded-tool" data-src="submission-inbox.html" title="Author submissions" loading="lazy"></iframe>
+</section>
+<section id="studio" class="card dashboard-section">
+  <h2>📝 Book Studio</h2>
+  <p class="small-note">Upload, edit and manage book manuscripts and versions.</p>
+  <iframe class="dashboard-embedded-tool" data-src="book-studio.html" title="Book Studio" loading="lazy"></iframe>
+</section>
+<section id="website-editor" class="card dashboard-section">
+  <h2>🌐 Website Management</h2>
+  <p class="small-note">Edit the public pages and website content.</p>
+  <iframe class="dashboard-embedded-tool" data-src="website-management.html" title="Website content editor" loading="lazy"></iframe>
+</section>
 </main>
 
 <script>
@@ -276,6 +312,31 @@ function formatDate(value){
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"":date.toLocaleString();
 }
+
+function showDashboardPanel(panelId){
+  const home=document.getElementById("dashboard-home");
+  if(home)home.style.display=panelId==="home"?"block":"none";
+  document.querySelectorAll(".dashboard-section").forEach(section=>{
+    section.style.display=section.id===panelId?"block":"none";
+  });
+  document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
+    const active=button.dataset.panelTarget===panelId;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+  const panel=document.getElementById(panelId);
+  const frame=panel?.querySelector("iframe[data-src]");
+  if(frame&&!frame.dataset.loaded){frame.src=frame.dataset.src;frame.dataset.loaded="true";}
+  if(panelId!=="home"){
+    const heading=panel?.querySelector("h2");
+    if(heading)heading.setAttribute("tabindex","-1");
+    heading?.focus({preventScroll:true});
+  }
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
+  button.addEventListener("click",()=>showDashboardPanel(button.dataset.panelTarget));
+});
 async function logout(){
   const {error}=await db.auth.signOut();
   if(error){alert("Could not log out: "+error.message);return;}
@@ -1200,6 +1261,7 @@ async function removeFeaturedAuthor(authorId){
 }
 
 /* START THE DASHBOARD */
+showDashboardPanel('home');
 start();
 
 </script>

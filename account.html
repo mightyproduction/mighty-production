@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reader & Author Account | Mighty Productions</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#26372f;font:16px/1.6 Arial,sans-serif}header{background:#172b27;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#e4c17b;text-decoration:none}main{width:min(900px,94%);margin:28px auto 55px}.panel{background:#fff;border:1px solid #e5e2d7;border-radius:10px;padding:22px;margin:18px 0}h1,h2{font-family:Georgia,serif;color:#214b36}label{display:block;font-weight:700;margin:12px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #c9cec7;border-radius:5px;font:inherit}textarea{min-height:100px}button{background:#172b27;color:white;border:0;border-radius:5px;padding:11px 16px;font-weight:bold;cursor:pointer;margin:8px 6px 0 0}.gold{background:#b38b35}.muted{color:#68746b;font-size:13px}.status{padding:12px;background:#f3f1e9;border-left:4px solid #b38b35;margin:12px 0;white-space:pre-wrap}.hidden{display:none!important}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{border:1px solid #e5e2d7;border-radius:7px;padding:12px;margin:9px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:600px){.grid{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head><body>
+<header><strong>MIGHTY PRODUCTIONS</strong><nav><a href="index.html">Home</a> · <a href="storybooks.html">Storybooks</a> · <a href="authors.html">Authors</a></nav></header>
+<main>
+<h1>Your Mighty Productions Account</h1>
+<p>Sign in to keep your reading progress and saved books together. Authors can also manage their public profile here.</p>
+<div id="status" class="status" role="status">You are not signed in.</div>
+<section id="authPanel" class="panel">
+<h2>Sign in or create an account</h2>
+<form id="authForm">
+<label for="fullName">Full name (for new accounts)</label><input id="fullName" maxlength="160" autocomplete="name">
+<label for="email">Email address</label><input id="email" type="email" required autocomplete="email">
+<label for="password">Password</label><input id="password" type="password" minlength="8" required autocomplete="current-password">
+<label for="accountType">Account type for new registration</label><select id="accountType"><option value="reader">Reader</option><option value="author">Author</option></select>
+<div class="tabs"><button type="submit" id="signIn">Sign In</button><button type="button" class="gold" id="signUp">Create Account</button></div>
+<p class="muted">New registrations can only create Reader or Author accounts. Staff roles cannot be selected here. If email confirmation is enabled, confirm your address before signing in.</p>
+</form>
+</section>
+<section id="accountPanel" class="hidden">
+<div class="panel"><h2 id="welcome">Your account</h2><p id="roleText" class="muted"></p><button id="signOut" class="gold">Sign Out</button></div>
+<section id="authorPanel" class="panel hidden">
+<h2>Author Profile</h2><p class="muted">Update the public profile displayed on the Authors page. Website and social links are optional.</p>
+<form id="authorForm">
+<label for="authorName">Author name</label><input id="authorName" required maxlength="180">
+<label for="bio">Biography</label><textarea id="bio" maxlength="2500"></textarea>
+<label for="photo">Profile photo URL</label><input id="photo" type="url" placeholder="https://...">
+<div class="grid">
+<div><label for="website">Website</label><input id="website" type="url"></div>
+<div><label for="facebook">Facebook</label><input id="facebook" type="url"></div>
+<div><label for="instagram">Instagram</label><input id="instagram" type="url"></div>
+<div><label for="tiktok">TikTok</label><input id="tiktok" type="url"></div>
+<div><label for="youtube">YouTube</label><input id="youtube" type="url"></div>
+<div><label for="x">X</label><input id="x" type="url"></div>
+</div><button type="submit">Save Author Profile</button>
+</form>
+</section>
+<section class="panel"><h2>My Saved Books</h2><div id="savedBooks" class="muted">Loading…</div></section>
+<section class="panel"><h2>Continue Reading</h2><div id="readingHistory" class="muted">Loading…</div></section>
+<section class="panel"><h2>My Reviews</h2><div id="myReviews" class="muted">Loading…</div></section>
+</section>
+</main>
+<script>
+const SB_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
+const SB_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
+const client=window.supabase.createClient(SB_URL,SB_KEY);
+const el=id=>document.getElementById(id);
+function message(t){el("status").textContent=t;}
+async function register(){
+ const email=el("email").value.trim(),password=el("password").value,full_name=el("fullName").value.trim();
+ if(!full_name)throw new Error("Enter your full name.");
+ const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name,account_type:el("accountType").value}}});
+ if(error)throw error;
+ if(data.session){message("Account created. You are signed in.");await loadAccount();}
+ else message("Registration received. Check your email to confirm the account, then sign in here.");
+}
+async function login(){
+ const {error}=await client.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});
+ if(error)throw error; await loadAccount();
+}
+el("authForm").addEventListener("submit",async e=>{e.preventDefault();try{await login();}catch(err){message(err.message);}});
+el("signUp").onclick=async()=>{try{await register();}catch(err){message(err.message);}};
+el("signOut").onclick=async()=>{await client.auth.signOut();el("accountPanel").classList.add("hidden");el("authPanel").classList.remove("hidden");message("You have signed out.");};
+async function loadAccount(){
+ const {data:{user}}=await client.auth.getUser();if(!user)return;
+ const {data:profile,error}=await client.from("profiles").select("full_name,role").eq("id",user.id).single();if(error)throw error;
+ el("authPanel").classList.add("hidden");el("accountPanel").classList.remove("hidden");
+ el("welcome").textContent="Welcome, "+(profile.full_name||user.email);
+ el("roleText").textContent="Account type: "+profile.role;
+ message("Signed in successfully.");
+ if(profile.role==="author"){el("authorPanel").classList.remove("hidden");await loadAuthorProfile(user,profile);}
+ await Promise.all([loadSaved(user.id),loadProgress(user.id),loadReviews(user.id)]);
+}
+async function loadAuthorProfile(user,profile){
+ const {data}=await client.from("authors").select("*").eq("user_id",user.id).maybeSingle();
+ const row=data||{name:profile.full_name||""};
+ const map={authorName:"name",bio:"bio",photo:"photo_url",website:"website_url",facebook:"facebook_url",instagram:"instagram_url",tiktok:"tiktok_url",youtube:"youtube_url",x:"x_url"};
+ Object.entries(map).forEach(([id,key])=>el(id).value=row[key]||"");
+}
+el("authorForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {data:{user}}=await client.auth.getUser();if(!user)return;
+ const row={user_id:user.id,name:el("authorName").value.trim(),bio:el("bio").value.trim(),photo_url:el("photo").value.trim(),website_url:el("website").value.trim(),facebook_url:el("facebook").value.trim(),instagram_url:el("instagram").value.trim(),tiktok_url:el("tiktok").value.trim(),youtube_url:el("youtube").value.trim(),x_url:el("x").value.trim(),updated_at:new Date().toISOString()};
+ const {error}=await client.from("authors").upsert(row,{onConflict:"user_id"});message(error?"Could not save profile: "+error.message:"Author profile saved.");
+});
+async function loadSaved(uid){
+ const {data,error}=await client.from("reader_bookmarks").select("book_id,part_number,created_at,books(title,author_name)").eq("user_id",uid).order("created_at",{ascending:false});
+ const box=el("savedBooks");if(error){box.textContent=error.message;return;}box.replaceChildren();
+ if(!data?.length){box.textContent="No saved books yet.";return;}
+ data.forEach(r=>{const d=document.createElement("div");d.className="item";const a=document.createElement("a");a.href="read.html?id="+r.book_id+"&part="+r.part_number;a.textContent=(r.books?.title||"Book")+" — "+(r.books?.author_name||"Author");d.append(a);box.append(d);});
+}
+async function loadProgress(uid){
+ const {data,error}=await client.from("reader_progress").select("book_id,part_number,progress_percent,updated_at,books(title)").eq("user_id",uid).order("updated_at",{ascending:false});
+ const box=el("readingHistory");if(error){box.textContent=error.message;return;}box.replaceChildren();
+ if(!data?.length){box.textContent="Your reading history will appear here.";return;}
+ data.forEach(r=>{const d=document.createElement("div");d.className="item";const a=document.createElement("a");a.href="read.html?id="+r.book_id+"&part="+r.part_number;a.textContent=(r.books?.title||"Book")+" · Part "+r.part_number+" · "+Math.round(r.progress_percent)+"%";d.append(a);box.append(d);});
+}
+async function loadReviews(uid){
+ const {data,error}=await client.from("book_reviews").select("rating,review_text,status,books(title)").eq("user_id",uid).order("created_at",{ascending:false});
+ const box=el("myReviews");if(error){box.textContent=error.message;return;}box.replaceChildren();
+ if(!data?.length){box.textContent="You have not submitted any reviews.";return;}
+ data.forEach(r=>{const d=document.createElement("div");d.className="item";d.textContent=(r.books?.title||"Book")+" · "+r.rating+"/5 · "+r.status+" — "+r.review_text;box.append(d);});
+}
+client.auth.onAuthStateChange((_event,session)=>{if(session)setTimeout(()=>loadAccount().catch(e=>message(e.message)),0);});
+client.auth.getSession().then(({data})=>{if(data.session)loadAccount().catch(e=>message(e.message));});
+</script></body></html>

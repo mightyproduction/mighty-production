@@ -809,13 +809,12 @@ throw new Error("Cannot access the manuscript.");
 
 }
 
-document.getElementById("downloadBook").hidden = false;
-
 pdf = await pdfjs.getDocument({
 url:data.signedUrl,
 isEvalSupported:false
 }).promise;
 
+document.getElementById("downloadBook").hidden = false;
 status.hidden = true;
 
 observer = new IntersectionObserver(entries=>{

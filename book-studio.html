@@ -262,9 +262,9 @@ async function extractReadablePdfText(file){
  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,pages=[];
  for(let n=1;n<=pdf.numPages;n++){
   const page=await pdf.getPage(n),items=(await page.getTextContent()).items.filter(x=>typeof x.str==="string"&&x.str.trim()),lines=[];
-  for(const item of items){const y=Number(item.transform?.[5]||0),x=Number(item.transform?.[4]||0);let line=lines.find(v=>Math.abs(v.y-y)<=2.5);if(!line){line={y,items:[]};lines.push(line);}line.items.push({x,str:item.str});}
-  lines.sort((a,b)=>b.y-a.y);const paragraphs=[];let para=[],lastY=null;
-  for(const line of lines){line.items.sort((a,b)=>a.x-b.x);let value="";for(const part of line.items){if(value&&!/\s$/.test(value)&&!/^[,.;:!?)]/.test(part.str)&&!/[([{]$/.test(value))value+=" ";value+=part.str;}value=value.replace(/\s+/g," ").trim();if(!value)continue;if(lastY!==null&&lastY-line.y>7&&para.length){paragraphs.push(para.join(" "));para=[];}para.push(value);lastY=line.y;}
+  for(const item of items){const y=Number(item.transform?.[5]||0),x=Number(item.transform?.[4]||0);let line=lines.find(v=>Math.abs(v.y-y)<=2.5);if(!line){line={y,items:[],height:0};lines.push(line);}line.items.push({x,str:item.str});line.height=Math.max(line.height,Number(item.height)||0);}
+  lines.sort((a,b)=>b.y-a.y);const paragraphs=[];let para=[],lastY=null,lastHeight=0;
+  for(const line of lines){line.items.sort((a,b)=>a.x-b.x);let value="";for(const part of line.items){if(value&&!/\s$/.test(value)&&!/^[,.;:!?)]/.test(part.str)&&!/[([{]$/.test(value))value+=" ";value+=part.str;}value=value.replace(/\s+/g," ").trim();if(!value)continue;if(lastY!==null&&lastY-line.y>Math.max(10,Math.max(lastHeight,line.height)*1.55)&&para.length){paragraphs.push(para.join(" "));para=[];}para.push(value);lastY=line.y;lastHeight=line.height;}
   if(para.length)paragraphs.push(para.join(" "));pages.push(paragraphs.join("\n\n"));page.cleanup();
  }
  await pdf.destroy();return pages.filter(Boolean).join("\n\n");

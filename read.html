@@ -894,7 +894,9 @@ throw new Error("This book is unavailable or has not been published.");
 document.getElementById("title").textContent =
 book.title || "Untitled Book";
 currentBookTitle=book.title||"Mighty Productions Book";
-window.MPAnalytics?.track("book_open",{bookId:book.id,pageTitle:book.title||"Untitled Book"});
+const recordBookOpen=()=>window.MPAnalytics?.track("book_open",{bookId:book.id,pageTitle:book.title||"Untitled Book"});
+if(window.MPAnalytics) recordBookOpen();
+else window.addEventListener("load",recordBookOpen,{once:true});
 downloadManuscriptPath=book.manuscript_path||"";
 
 document.getElementById("author").textContent =

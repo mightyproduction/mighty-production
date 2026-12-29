@@ -415,6 +415,7 @@ async function loadAnalytics(){
   status.textContent="Analytics could not be loaded: "+(error.message||"Unknown error");
   document.getElementById("analyticsChartStatus").textContent="Daily activity is currently unavailable.";
   document.getElementById("analyticsBooksBody").innerHTML='<tr><td colspan="5">Book analytics are currently unavailable.</td></tr>';
+  document.getElementById("recentBookOpens").textContent="Recent book openings are currently unavailable.";
  }
 }
 document.getElementById("refreshAnalytics")?.addEventListener("click",loadAnalytics);

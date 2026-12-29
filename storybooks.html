@@ -185,7 +185,7 @@ function renderBooks(){
     const authorLine=document.createElement("div");authorLine.className="author";authorLine.textContent="By "+(book.author_name||"Unknown Author");card.appendChild(authorLine);
     if(book.synopsis){const synopsis=document.createElement("p");synopsis.textContent=book.synopsis;card.appendChild(synopsis);}
     const button=document.createElement("a");button.className="read";button.href="read.html?id="+encodeURIComponent(book.id);button.textContent="Read Book";card.appendChild(button);
-    const details=document.createElement("button");details.type="button";details.textContent="Book details";details.className="read";details.onclick=()=>window.MPBookDetails.show(book);card.appendChild(details);
+    const details=document.createElement("a");details.href="book.html?id="+encodeURIComponent(book.id);details.textContent="Book details";details.className="read";card.appendChild(details);
     const fav=document.createElement("button");fav.type="button";fav.textContent=window.MPLibrary.has(book.id)?"★ Saved":"☆ Save to favourites";fav.onclick=()=>{try{window.MPLibrary.toggle(book.id);renderBooks();}catch(e){alert("Could not save favourites on this device.");}};card.appendChild(fav);
     collection.appendChild(card);
     window.MPParts.attach(db,book,card);

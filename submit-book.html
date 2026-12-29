@@ -90,7 +90,7 @@ $("submissionForm").addEventListener("submit",async e=>{
    const {error:coverError}=await db.storage.from("book-submissions").upload(coverPath,cover,{contentType:cover.type,upsert:false});
    if(coverError)throw coverError;
   }
-  const {error:insertError}=await db.from("book_submissions").insert({book_title:title,author_name:author,manuscript_path:manuscriptPath,manuscript_filename:manuscriptName,cover_path:coverPath,suggestions});
+  const {data:{user:submitter}}=await db.auth.getUser();\n  const {error:insertError}=await db.from("book_submissions").insert({book_title:title,author_name:author,manuscript_path:manuscriptPath,manuscript_filename:manuscriptName,cover_path:coverPath,suggestions,submitter_user_id:submitter?.id||null});
   if(insertError)throw insertError;
   $("submissionForm").reset();updateManuscriptMode();$("manuscriptCharacterCount").textContent="0";
   show("Thank you. Your book has been submitted successfully to Mighty Productions management. The Director and Manager can now review your submission.");

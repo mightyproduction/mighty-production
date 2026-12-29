@@ -260,8 +260,15 @@ logo.onerror = function(){ this.onerror = null; this.src = "logo.jpg"; };
 }
 } catch (error) { console.warn("Invalid homepage logo URL", error); }
 }
-if (band && /^#[0-9a-f]{6}$/i.test(content.homepage_logo_background || "")) {
-band.style.backgroundColor = content.homepage_logo_background;
+if (band) {
+const logoBackground = content.homepage_logo_background || "transparent";
+if (logoBackground === "transparent") {
+band.style.backgroundColor = "transparent";
+band.style.borderBottom = "none";
+} else if (/^#[0-9a-f]{6}$/i.test(logoBackground)) {
+band.style.backgroundColor = logoBackground;
+band.style.borderBottom = "3px solid #e4c17b";
+}
 }
 }
 

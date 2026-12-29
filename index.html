@@ -324,7 +324,7 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <!-- FEATURED AUTHORS -->
-<section class="featured-authors-section" id="featured-authors" style="display:none">
+<section class="featured-authors-section" id="featured-authors">
   <div class="section-title">
     <small>OUR FEATURED WRITERS</small>
     <h2>Meet Our Featured Authors</h2>
@@ -771,10 +771,10 @@ let currentFeaturedIndex = 0;
 
 async function loadFeaturedAuthors(){
   const section=document.getElementById("featured-authors");
-  section.style.display="none";
+  section.style.display="block";
   const homeSettings=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
   const features=homeSettings.data?.content?.homepage_features||{};
-  if(features.featured_authors_enabled===false)return;
+  if(features.featured_authors_enabled===false){section.style.display="none";return;}
 
   const loading = document.getElementById("featuredLoading");
   const empty = document.getElementById("featuredEmpty");
@@ -801,6 +801,7 @@ async function loadFeaturedAuthors(){
     if(!data || data.length === 0){
       loading.style.display = "none";
       empty.style.display = "block";
+      section.style.display = "block";
       return;
     }
 
@@ -842,6 +843,7 @@ async function loadFeaturedAuthors(){
 
   }catch(error){
     console.error("Featured authors loading error:",error);
+    section.style.display = "block";
     loading.style.display = "none";
     empty.style.display = "block";
     empty.textContent = "Featured authors could not be loaded right now. Please refresh the page.";

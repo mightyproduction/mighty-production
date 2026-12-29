@@ -137,7 +137,14 @@ header h1{font-size:21px}
     <button class="dashboard-nav-tile" type="button" data-panel-target="contact-settings"><span class="dashboard-nav-icon">⚙️</span><span class="dashboard-nav-label">Contact</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="visitor-messages"><span class="dashboard-nav-icon">💬</span><span class="dashboard-nav-label">Messages</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="activity"><span class="dashboard-nav-icon">🕒</span><span class="dashboard-nav-label">Activity</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="backup"><span class="dashboard-nav-icon">💾</span><span class="dashboard-nav-label">Backup</span></button>
   </nav>
+</section>
+
+<section id="backup" class="card dashboard-section">
+  <h2>Website Content Backup</h2>
+  <p class="small-note">Download a Director-only JSON backup of books, chapters, authors, featured authors, website content, contact settings and manuscript version records. Visitor messages and staff profiles are excluded for privacy. Files stored in Supabase Storage (PDFs, covers and photographs) are not included in this JSON export.</p>
+  <div class="actions"><button type="button" id="downloadContentBackup">Download Content Backup</button><span id="backupStatus" class="small-note" aria-live="polite"></span></div>
 </section>
 
 <section id="analytics" class="card dashboard-section">
@@ -337,6 +344,44 @@ function showDashboardPanel(panelId){
 document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
   button.addEventListener("click",()=>showDashboardPanel(button.dataset.panelTarget));
 });
+async function exportContentBackup(){
+  const button=document.getElementById("downloadContentBackup");
+  const status=document.getElementById("backupStatus");
+  button.disabled=true;
+  status.textContent="Preparing your content backup…";
+  const tables=["books","book_chapters","authors","featured_authors","website_content","contact_settings","book_versions"];
+  try{
+    const entries=await Promise.all(tables.map(async table=>{
+      const {data,error}=await db.from(table).select("*");
+      if(error)throw new Error("Could not back up "+table+": "+error.message);
+      return [table,data||[]];
+    }));
+    const backup={
+      product:"Mighty Productions",
+      backup_type:"content-and-metadata",
+      created_at:new Date().toISOString(),
+      note:"Storage files such as manuscripts, covers and author photographs are not included. Visitor messages and staff profiles are excluded.",
+      tables:Object.fromEntries(entries)
+    };
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="mighty-productions-content-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    status.textContent="Backup downloaded successfully.";
+  }catch(error){
+    console.error("Content backup failed:",error);
+    status.textContent=error.message||"The backup could not be created.";
+  }finally{
+    button.disabled=false;
+  }
+}
+document.getElementById("downloadContentBackup").addEventListener("click",exportContentBackup);
+
 async function logout(){
   const {error}=await db.auth.signOut();
   if(error){alert("Could not log out: "+error.message);return;}

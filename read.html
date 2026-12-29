@@ -364,8 +364,21 @@ let chapterDownloadText = "";
 let currentBookTitle = "Mighty Productions Book";
 let observer = null;
 
-let zoom = 1.5;
-let fontSize = 19;
+const readerSettingsKey = "mp-reader-settings-" + (id || "unknown");
+let savedReaderSettings = {};
+try {
+  savedReaderSettings = JSON.parse(localStorage.getItem(readerSettingsKey) || "{}") || {};
+} catch (error) {
+  savedReaderSettings = {};
+}
+let zoom = Number.isFinite(Number(savedReaderSettings.zoom)) ? Math.min(2.5, Math.max(0.85, Number(savedReaderSettings.zoom))) : 1.5;
+let fontSize = Number.isFinite(Number(savedReaderSettings.fontSize)) ? Math.min(38, Math.max(15, Number(savedReaderSettings.fontSize))) : 19;
+if (savedReaderSettings.theme === "night") document.body.classList.add("night");
+const themeButton = document.getElementById("theme");
+if (themeButton && savedReaderSettings.theme === "night") {
+  themeButton.textContent = "Light mode";
+  themeButton.setAttribute("aria-pressed", "true");
+}
 
 let resizeTimer;
 let progressTimer;
@@ -444,6 +457,15 @@ function restoreReadingPosition(){
 }
 
 function updateSize(){
+try {
+  localStorage.setItem(readerSettingsKey, JSON.stringify({
+    zoom,
+    fontSize,
+    theme: document.body.classList.contains("night") ? "night" : "light"
+  }));
+} catch (error) {
+  console.warn("Reader preferences could not be saved", error);
+}
 
 document.querySelectorAll(".content,.reader-page-content").forEach(element=>{
 element.style.fontSize = fontSize + "px";
@@ -506,6 +528,16 @@ const active = document.body.classList.toggle("night");
 const button = document.getElementById("theme");
 button.setAttribute("aria-pressed",String(active));
 button.textContent = active ? "Light mode" : "Dark mode";
+try {
+  savedReaderSettings.theme = active ? "night" : "light";
+  localStorage.setItem(readerSettingsKey, JSON.stringify({
+    zoom,
+    fontSize,
+    theme: savedReaderSettings.theme
+  }));
+} catch (error) {
+  console.warn("Reader theme preference could not be saved", error);
+}
 };
 
 /* CHAPTER NAVIGATION */

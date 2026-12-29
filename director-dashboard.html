@@ -315,7 +315,7 @@ function formatDate(value){
 
 function showDashboardPanel(panelId){
   const home=document.getElementById("dashboard-home");
-  if(home)home.style.display=panelId==="home"?"block":"none";
+  if(home)home.style.display="block";
   document.querySelectorAll(".dashboard-section").forEach(section=>{
     section.style.display=section.id===panelId?"block":"none";
   });
@@ -332,7 +332,7 @@ function showDashboardPanel(panelId){
     if(heading)heading.setAttribute("tabindex","-1");
     heading?.focus({preventScroll:true});
   }
-  window.scrollTo({top:0,behavior:"smooth"});
+  // Keep the tool grid visible so the Director can switch sections at any time.
 }
 document.querySelectorAll(".dashboard-nav-tile").forEach(button=>{
   button.addEventListener("click",()=>showDashboardPanel(button.dataset.panelTarget));

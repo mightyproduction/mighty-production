@@ -275,7 +275,8 @@ body.night .chapter{border-color:#45514c}
 <div class="logo">MIGHTY PRODUCTIONS</div>
 
 <nav>
-<a href="storybooks.html">← Storybooks</a>\n<a href="account.html">My Account</a>
+<a href="storybooks.html">← Storybooks</a>
+<a href="account.html">My Account</a>
 <a href="index.html">Home</a>
 <a href="officials.html">Officials' Portal</a>
 </nav>
@@ -627,7 +628,13 @@ throw new Error("No readable chapters are available for this book.");
 
 }
 
-chapterDownloadText = currentBookTitle + "\n\n" + data.map(chapter => "Chapter " + chapter.chapter_number + (chapter.title ? ": " + chapter.title : "") + "\n\n" + (chapter.content || "")).join("\n\n");
+chapterDownloadText = currentBookTitle + "
+
+" + data.map(chapter => "Chapter " + chapter.chapter_number + (chapter.title ? ": " + chapter.title : "") + "
+
+" + (chapter.content || "")).join("
+
+");
 document.getElementById("downloadBook").hidden = false;
 
 chapters.replaceChildren();
@@ -649,11 +656,16 @@ heading.textContent =
 const content = document.createElement("div");
 content.className = "content";
 // Render plain text safely as readable paragraphs, preserving single line breaks.
-const paragraphs = String(chapter.content || "").replace(/\r\n?/g,"\n").split(/\n\s*\n/);
+const paragraphs = String(chapter.content || "").replace(/\r
+?/g,"
+").split(/
+\s*
+/);
 paragraphs.forEach(paragraph=>{
 if(!paragraph.trim()) return;
 const p = document.createElement("p");
-paragraph.split("\n").forEach((line,i)=>{
+paragraph.split("
+").forEach((line,i)=>{
 if(i) p.appendChild(document.createElement("br"));
 p.appendChild(document.createTextNode(line));
 });
@@ -1089,7 +1101,8 @@ document.getElementById("downloadBook").addEventListener("click",async()=>{
         const margin=52,pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
         const usableWidth=pageWidth-margin*2;
         let y=margin;
-        const paragraphs=chapterDownloadText.split("\n");
+        const paragraphs=chapterDownloadText.split("
+");
         paragraphs.forEach((paragraph,index)=>{
           const trimmed=paragraph.trim();
           if(!trimmed){y+=10;return;}
@@ -1145,7 +1158,8 @@ start();
 
 </script>
 
-<script src="reader-tools.js"></script>\n<script src="website-content.js"></script>
+<script src="reader-tools.js"></script>
+<script src="website-content.js"></script>
 
 </body>
 </html>

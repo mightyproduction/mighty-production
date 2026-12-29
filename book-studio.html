@@ -82,6 +82,16 @@
 </div>
 <div id="saveProgress" class="footnote" aria-live="polite"></div>
 </section>
+<section class="panel" id="partsPanel">
+<h2>Book Parts (optional)</h2>
+<p class="muted small">For a standalone book, leave this empty. The existing manuscript is Part 1 when you add another part. Save a new book first, then select it in the library to add Part 2.</p>
+<div id="partsStatus" class="notice" aria-live="polite">Select a book in the library.</div>
+<div class="field"><label for="partNumber">Part number</label><input id="partNumber" type="number" min="2" step="1" value="2"></div>
+<div class="field"><label for="partFile">Part manuscript (PDF)</label><input id="partFile" type="file" accept="application/pdf,.pdf"></div>
+<div class="actions"><button type="button" class="gold" id="savePart">Upload and publish part</button></div>
+<div id="partList"></div>
+<p class="footnote">Published parts appear publicly only when the parent book is published. Uploading a part does not replace the original manuscript.</p>
+</section>
 <section class="panel" id="pageEditorPanel"><h2>Edit the book's text and pages</h2><p class="muted small">Use the main Manuscript Text Editor above for every correction—including deleting a line, adding a sentence, or changing a paragraph. Load the current PDF into that editor, make your changes, then preview and save. The complete manuscript is laid out again so text flows naturally and page numbers are regenerated.</p><div class="actions"><button type="button" class="light" id="loadCurrentFromPageHelp">Load current PDF into manuscript editor</button></div><p class="footnote">Your previous PDF is preserved in Version History whenever a new edited PDF is saved.</p></section>
 <section class="panel">
 <section class="panel" id="manualCoverStudio">
@@ -118,7 +128,7 @@ function resetEditor(){
  $("bookCover").value="";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
  $("editorHeading").textContent="Book Details and Manuscript";$("versionHistory").textContent="Select a book to view its saved PDF versions.";
  $("runOcr").classList.add("hidden");$("pdfPreview").removeAttribute("src");$("saveProgress").textContent="";
- renderBooks();say("Ready to create a new book.");
+ renderBooks();refreshParts();say("Ready to create a new book.");
 }
 
 function renderCoverBookOptions(){
@@ -175,7 +185,7 @@ async function loadBooks(){
  if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();
 }
 async function selectBook(book){
- selectedBook=book;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
+ selectedBook=book;refreshParts();sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
  $("bookTitle").value=book.title||"";$("bookAuthor").value=book.author_name||"";$("bookSynopsis").value=book.synopsis||"";
  $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("sourceFile").value="";
  $("coverHint").textContent=book.cover_path?"Existing cover will be retained unless you select a replacement.":"No cover is currently saved.";
@@ -469,6 +479,42 @@ async function saveBook(){
 $("saveBook").addEventListener("click",saveBook);
 $("resetEditor").addEventListener("click",()=>{if(confirm("Clear the current editor fields? Unsaved changes will be lost."))resetEditor();});
 $("signOut").addEventListener("click",async()=>{await db.auth.signOut();location.replace("officials.html");});
+async function refreshParts(){
+ const book=selectedBook, status=$("partsStatus"), list=$("partList");
+ list.replaceChildren();$("partFile").value="";$("savePart").disabled=!book;
+ if(!book){status.textContent="Select a saved book first.";return;}
+ status.textContent="Loading parts for "+book.title+"…";
+ const {data,error}=await db.from("book_parts").select("id,part_number,status").eq("book_id",book.id).order("part_number");
+ if(selectedBook!==book)return;
+ if(error){status.textContent="Could not load parts: "+error.message;return;}
+ const parts=data||[];status.textContent=parts.length?"Part 1 is the original manuscript.":"No extra parts. This book remains standalone.";
+ let next=2;while(parts.some(p=>p.part_number===next))next++;
+ $("partNumber").value=next;
+ for(const p of parts){
+  const row=document.createElement("div");row.className="history-item";
+  const label=document.createElement("span");label.textContent="Part "+p.part_number+" · "+p.status;
+  const remove=document.createElement("button");remove.type="button";remove.className="light";remove.textContent="Remove part";
+  remove.onclick=async()=>{if(!confirm("Remove Part "+p.part_number+" from this book?"))return;remove.disabled=true;const {error}=await db.from("book_parts").delete().eq("id",p.id);if(error){status.textContent=error.message;remove.disabled=false;}else await refreshParts();};
+  row.append(label,remove);list.appendChild(row);
+ }
+}
+$("savePart").addEventListener("click",async()=>{
+ const book=selectedBook, file=$("partFile").files[0], n=Number($("partNumber").value), status=$("partsStatus"),button=$("savePart");
+ if(!book||!file||!Number.isInteger(n)||n<2){status.textContent="Select a saved book, a PDF and a part number of 2 or higher.";return;}
+ if(ext(file.name)!=="pdf"){status.textContent="Choose a PDF manuscript.";return;}
+ button.disabled=true;
+ try{
+  await validatePdfBlob(file);
+  const path=currentUser.id+"/"+book.id+"/part_"+n+"_"+crypto.randomUUID()+".pdf";
+  const {data:uploaded,error:uploadError}=await db.storage.from("manuscripts").upload(path,file,{contentType:"application/pdf",upsert:false});
+  if(uploadError)throw uploadError;
+  const {error}=await db.from("book_parts").insert({book_id:book.id,part_number:n,manuscript_path:uploaded.path,status:"published"});
+  if(error)throw error;
+  if(selectedBook===book){await refreshParts();status.textContent="Part "+n+" saved. It appears when the parent book is published.";}
+ }catch(e){status.textContent="Could not add part: "+e.message+" (If the part number already exists, remove it first.)";}
+ finally{button.disabled=!selectedBook;}
+});
+
 async function start(){
  try{
   const {data,error}=await db.auth.getSession();if(error)throw error;

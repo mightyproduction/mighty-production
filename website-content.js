@@ -114,7 +114,7 @@ if(pageKey==="home"){
  image.style.backgroundColor=bg;
 }
 
-const hero = document.querySelector(".hero");
+const hero = pageKey === "reader" ? document.querySelector(".book-info") : document.querySelector(".hero");
 
 if (hero) {
 hero.insertAdjacentElement("afterbegin", image);

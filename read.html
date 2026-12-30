@@ -369,6 +369,15 @@ document.getElementById("previousChapter");
 const nextChapter =
 document.getElementById("nextChapter");
 
+// Fail clearly instead of leaving readers on an endless loading screen.
+function withTimeout(promise, label, milliseconds = 15000){
+  let timer;
+  const timeout = new Promise((_, reject)=>{
+    timer = setTimeout(()=>reject(new Error(label + " timed out. Please check your connection and try again.")), milliseconds);
+  });
+  return Promise.race([promise, timeout]).finally(()=>clearTimeout(timer));
+}
+
 /* READER SETTINGS */
 
 let pdf = null;
@@ -628,13 +637,7 @@ throw new Error("No readable chapters are available for this book.");
 
 }
 
-chapterDownloadText = currentBookTitle + "
-
-" + data.map(chapter => "Chapter " + chapter.chapter_number + (chapter.title ? ": " + chapter.title : "") + "
-
-" + (chapter.content || "")).join("
-
-");
+chapterDownloadText = currentBookTitle + "\n\n" + data.map(chapter => "Chapter " + chapter.chapter_number + (chapter.title ? ": " + chapter.title : "") + "\n\n" + (chapter.content || "")).join("\n\n");
 document.getElementById("downloadBook").hidden = false;
 
 chapters.replaceChildren();
@@ -656,16 +659,11 @@ heading.textContent =
 const content = document.createElement("div");
 content.className = "content";
 // Render plain text safely as readable paragraphs, preserving single line breaks.
-const paragraphs = String(chapter.content || "").replace(/\r
-?/g,"
-").split(/
-\s*
-/);
+const paragraphs = String(chapter.content || "").replace(/\r\n?/g,"\n").split(/\n\s*\n/);
 paragraphs.forEach(paragraph=>{
 if(!paragraph.trim()) return;
 const p = document.createElement("p");
-paragraph.split("
-").forEach((line,i)=>{
+paragraph.split("\n").forEach((line,i)=>{
 if(i) p.appendChild(document.createElement("br"));
 p.appendChild(document.createTextNode(line));
 });
@@ -862,9 +860,9 @@ element.querySelector(".page-view").textContent =
 
 async function openPDF(path){
 
-const {data,error} = await db.storage
+const {data,error} = await withTimeout(db.storage
 .from("manuscripts")
-.createSignedUrl(path,7200);
+.createSignedUrl(path,7200), "Manuscript access request");
 
 if(error || !data?.signedUrl){
 
@@ -872,10 +870,12 @@ throw new Error("Cannot access the manuscript.");
 
 }
 
-pdf = await pdfjs.getDocument({
+status.textContent = "Loading manuscript pages…";
+const loadingTask = pdfjs.getDocument({
 url:data.signedUrl,
 isEvalSupported:false
-}).promise;
+});
+pdf = await withTimeout(loadingTask.promise, "PDF download", 30000);
 
 document.getElementById("downloadBook").hidden = false;
 status.hidden = true;
@@ -940,12 +940,14 @@ throw new Error("No book was selected.");
 
 }
 
-const {data:book,error} = await db
+status.hidden = false;
+status.textContent = "Finding your book…";
+const {data:book,error} = await withTimeout(db
 .from("books")
 .select("id,title,author_name,cover_path,manuscript_path,status")
 .eq("id",id)
 .eq("status","published")
-.maybeSingle();
+.maybeSingle(), "Book information request");
 
 if(error || !book){
 
@@ -960,7 +962,8 @@ if(requestedPart>1){
  if(partError||!part)throw new Error("This part is not available.");
  book.manuscript_path=part.manuscript_path;
 }
-const availableParts=await window.MPParts.list(db,book.id);
+status.textContent = "Preparing your book…";
+const availableParts=await withTimeout(window.MPParts.list(db,book.id), "Book parts request");
 if(availableParts.length){
  const nav=document.createElement("nav");nav.setAttribute("aria-label","Book parts");
  nav.style.cssText="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px";
@@ -1010,6 +1013,8 @@ document.getElementById("continueFromCover").onclick=()=>{
 
 if(book.manuscript_path){
 
+status.hidden = false;
+status.textContent = "Opening your manuscript…";
 await openPDF(book.manuscript_path);
 
 }else{
@@ -1061,8 +1066,8 @@ document.getElementById("author").textContent = "";
 status.hidden = false;
 
 status.textContent =
-"This book could not be opened. Please try again later. " +
-(error.message || "");
+"This book could not be opened. " +
+(error.message || "Please refresh the page and try again.");
 
 }
 
@@ -1101,8 +1106,7 @@ document.getElementById("downloadBook").addEventListener("click",async()=>{
         const margin=52,pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
         const usableWidth=pageWidth-margin*2;
         let y=margin;
-        const paragraphs=chapterDownloadText.split("
-");
+        const paragraphs=chapterDownloadText.split("\n");
         paragraphs.forEach((paragraph,index)=>{
           const trimmed=paragraph.trim();
           if(!trimmed){y+=10;return;}

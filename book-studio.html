@@ -49,7 +49,7 @@
 <div class="field"><label for="bookAuthor">Author name *</label><input id="bookAuthor" maxlength="180" placeholder="Enter the author"></div>
 </div>
 <div class="field"><label for="bookSynopsis">Synopsis (optional)</label><textarea id="bookSynopsis" placeholder="Write a short description of the book"></textarea></div>
-<div class="field"><label for="bookCover">Cover image (optional)</label><input id="bookCover" type="file" accept="image/*"><div class="hint small" id="coverHint">Choose a cover image, or keep the existing one when editing.</div></div>
+<div class="field"><label for="bookCoverUrl">Cover image URL (optional)</label><input id="bookCoverUrl" type="url" placeholder="Paste a direct https:// image URL"><label for="bookCover">Or choose a cover image from this device</label><input id="bookCover" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bookCoverPreview" alt="Book cover preview" style="display:none;max-width:190px;max-height:280px;object-fit:contain;margin-top:10px;border:1px solid #ddd"><div class="hint small" id="coverHint">Paste a cover URL or choose an image from your device. When editing, leave both blank to keep the existing cover.</div></div>
 <div class="field file-zone">
 <label for="sourceFile">Upload an existing PDF, DOCX or TXT manuscript</label>
 <input id="sourceFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
@@ -101,7 +101,7 @@
 <p class="muted small">Upload a finished cover created elsewhere, or use the logo designer below to edit an existing cover. Published books are supported. No AI service or API key is required.</p>
 <div class="field"><label for="coverBookSelect">Book</label><select id="coverBookSelect"><option value="">Choose a book…</option></select></div>
 <div class="two"><div class="field"><label for="coverTitle">Book title</label><input id="coverTitle" maxlength="240"></div><div class="field"><label for="coverAuthor">Author name</label><input id="coverAuthor" maxlength="180"></div></div>
-<div class="field"><label for="coverDesignUpload">Finished cover image</label><input id="coverDesignUpload" type="file" accept="image/png,image/jpeg,image/webp"><p class="footnote">Upload a PNG, JPEG or WebP cover with the title, author and Mighty Productions printed on the design.</p></div>
+<div class="field"><label for="coverDesignUrl">Finished cover image URL</label><input id="coverDesignUrl" type="url" placeholder="Paste a direct https:// image URL"><label for="coverDesignUpload">Or choose a finished cover image from this device</label><input id="coverDesignUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="coverStudioImagePreview" alt="Finished book cover preview" style="display:none;max-width:210px;max-height:320px;object-fit:contain;margin-top:10px;border:1px solid #ddd"><p class="footnote">Use either a direct public image URL or a PNG, JPEG, WebP or GIF file from your device. This cover will replace only the selected book’s cover.</p></div>
 <div class="cover-state" id="coverStudioStatus">Choose any book, including a published book, to edit its cover.</div>
 <div class="actions"><button type="button" class="gold" id="saveCoverDetails">Save Cover</button></div>
 </section>
@@ -126,8 +126,8 @@ function setProgress(p,label){$("progress").classList.remove("hidden");$("progre
 function clearProgress(){$("progress").classList.add("hidden");$("progressBar").style.width="0%";}
 function resetEditor(){
  selectedBook=null;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
- ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote"].forEach(id=>$(id).value="");
- $("bookCover").value="";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
+ ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote","bookCoverUrl","coverDesignUrl"].forEach(id=>$(id).value="");\n $("bookCoverPreview").style.display="none";$("coverStudioImagePreview").style.display="none";
+ $("bookCover").value="";$("bookCoverUrl").value="";$("bookCoverPreview").style.display="none";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
  $("editorHeading").textContent="Book Details and Manuscript";$("versionHistory").textContent="Select a book to view its saved PDF versions.";
  $("runOcr").classList.add("hidden");$("pdfPreview").removeAttribute("src");$("saveProgress").textContent="";
  renderBooks();refreshParts();say("Ready to create a new book.");
@@ -164,14 +164,30 @@ $("saveCoverDetails").addEventListener("click",async()=>{
    if(error)throw error;update.cover_path=data.path;
   }
   const {error}=await db.from("books").update(update).eq("id",b.id);if(error)throw error;
-  $("coverDesignUpload").value="";await loadBooks();const refreshed=books.find(x=>x.id===b.id);
+  $("coverDesignUpload").value="";$("coverDesignUrl").value="";$("coverStudioImagePreview").style.display="none";await loadBooks();const refreshed=books.find(x=>x.id===b.id);
   if(refreshed){$("coverBookSelect").value=refreshed.id;loadCoverBookFields();}
-  $("coverStudioStatus").textContent="Cover details saved. "+(file?"The uploaded cover image is now attached.":"The book title and author details were updated.")+".";
+  $("coverStudioStatus").textContent="Cover details saved. "+(file||imageUrl?"The selected cover image is now attached.":"The book title and author details were updated.")+".";\n  if(window.reloadCoverLogoDesigner)window.reloadCoverLogoDesigner();
  }catch(e){$("coverStudioStatus").textContent="Could not save cover details: "+e.message;}
  finally{button.disabled=false;}
 });
 
-function renderBooks(){
+
+function bindImagePreview(inputId,previewId){
+ const input=$(inputId),preview=$(previewId);if(!input||!preview)return;
+ let objectUrl=null;
+ const show=src=>{
+  preview.onload=()=>{preview.style.display="block";};
+  preview.onerror=()=>{preview.style.display="none";};
+  preview.src=src;
+ };
+ input.addEventListener("input",()=>{const u=input.value.trim();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}if(!u){preview.style.display="none";return;}try{const p=new URL(u);if(!["http:","https:"].includes(p.protocol))throw Error();show(p.href);}catch(e){preview.style.display="none";}});
+ $(inputId==="bookCoverUrl"?"bookCover":"coverDesignUpload").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(f);show(objectUrl);
+ });
+}
+bindImagePreview("bookCoverUrl","bookCoverPreview");
+bindImagePreview("coverDesignUrl","coverStudioImagePreview");
+\nfunction renderBooks(){
  const q=$("bookSearch").value.trim().toLowerCase(),box=$("bookList");box.replaceChildren();
  const filtered=books.filter(b=>(b.title+" "+b.author_name).toLowerCase().includes(q));
  if(!filtered.length){box.textContent="No matching books.";return;}
@@ -189,7 +205,7 @@ async function loadBooks(){
 async function selectBook(book){
  selectedBook=book;refreshParts();sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
  $("bookTitle").value=book.title||"";$("bookAuthor").value=book.author_name||"";$("bookSynopsis").value=book.synopsis||"";
- $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("sourceFile").value="";
+ $("manuscriptText").value="";$("changeNote").value="";$("bookCover").value="";$("bookCoverUrl").value="";$("bookCoverPreview").style.display="none";$("sourceFile").value="";
  $("coverHint").textContent=book.cover_path?"Existing cover will be retained unless you select a replacement.":"No cover is currently saved.";
  $("editorHeading").textContent="Editing: "+(book.title||"Untitled Book");$("saveProgress").textContent="";
  $("pdfPreview").removeAttribute("src");$("runOcr").classList.add("hidden");

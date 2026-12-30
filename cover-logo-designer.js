@@ -15,6 +15,18 @@ panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to boo
 root.append(panel);
 const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
 const status=t=>$("clStatus").textContent=t;
+function designerBook(){const id=$("clBookSelect")?.value||$("coverBookSelect")?.value;return (Array.isArray(books)?books:[]).find(b=>b.id===id)||null;}
+function populateDesignerBooks(){
+ const select=$("clBookSelect");if(!select)return;
+ const previous=select.value||$("coverBookSelect")?.value||"";
+ select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent="Choose a book…";select.appendChild(first);
+ (Array.isArray(books)?books:[]).forEach(b=>{const option=document.createElement("option");option.value=b.id;option.textContent=(b.title||"Untitled")+" — "+(b.author_name||"Unknown author")+" ("+(b.status||"pending")+")";select.appendChild(option);});
+ if(previous&&books.some(b=>b.id===previous))select.value=previous;
+ if(!books.length)status("No books are available. Check the Book Studio library message or refresh the list.");
+}
+async function refreshDesignerBooks(){try{status("Refreshing book list…");await loadBooks();populateDesignerBooks();status("Book list refreshed. Select a book above.");}catch(error){status("Could not refresh books: "+error.message);}}
+window.addEventListener("mighty-books-loaded",populateDesignerBooks);
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not read the selected image file."));im.src=u;});}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}

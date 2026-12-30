@@ -209,7 +209,7 @@ function renderBooks(){
 }
 async function loadBooks(){
  const {data,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at").order("created_at",{ascending:false});
- if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();
+ if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();window.dispatchEvent(new CustomEvent("mighty-books-loaded"));
 }
 async function selectBook(book){
  selectedBook=book;refreshParts();sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;

@@ -105,9 +105,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="homepageLogoSettings" style="display:none">
     <h3>Top Homepage Logo</h3>
     <p class="note">This changes only the first logo above the navigation, not the hero or banner image.</p>
-    <label for="homepageLogoUrl">Logo image URL</label>
+    <label for="homepageLogoUrl">Homepage top logo URL — small logo above the navigation</label>
     <input id="homepageLogoUrl" type="url" placeholder="Paste an https:// image URL, or upload below">
-    <label for="homepageLogoFile">Upload logo from this phone or device</label>
+    <label for="homepageLogoFile">Or choose the homepage top logo from this device</label>
     <input id="homepageLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
     <div class="actions"><button type="button" class="secondary" onclick="uploadHomepageLogo()">Upload Logo</button></div>
     <p class="note" id="homepageLogoUploadStatus" aria-live="polite">PNG, WebP and GIF can keep transparent pixels. JPG files cannot contain transparency. Maximum 10 MB.</p>
@@ -396,7 +396,7 @@ function displayContent(content){
   put("pageSubtitle",content.page_subtitle);
   put("announcement",content.announcement);
   put("intro",content.intro);
-  put("bannerImage",content.banner_image);
+  put("bannerImage",content.banner_image);\n  managedImageIds.forEach(id=>{const el=document.getElementById(id);if(el)el.dispatchEvent(new Event("input"));});
   put("bannerAlt",content.banner_alt);
   put("footerText",content.footer_text);
   put("navigationLabel",content.navigation_label);
@@ -435,7 +435,7 @@ function updateHomepageLogoPreview(){
   const source=file?(homepageLogoPreviewObjectUrl=URL.createObjectURL(processedHomepageLogo||file)):url;
   if(!source){image.removeAttribute("src");wrap.style.display="none";return;}
   image.onload=()=>{wrap.style.display="block";};
-  image.onerror=()=>{wrap.style.display="none";document.getElementById("homepageLogoUploadStatus").textContent="The logo preview could not load. Check the image URL or choose another image.";};
+  image.onerror=()=>{wrap.style.display="block";image.removeAttribute("src");document.getElementById("homepageLogoUploadStatus").textContent="ERROR: This homepage top-logo URL could not be loaded. Check that it is a direct public image URL.";};
   image.src=source;
 }
 document.getElementById("homepageLogoUrl").addEventListener("input",updateHomepageLogoPreview);
@@ -546,7 +546,83 @@ document.getElementById("uploadSecondLogo").addEventListener("click",async()=>{
  status.textContent="Uploaded. Save Page Content to publish the second logo.";
  }catch(e){status.textContent="Upload failed: "+e.message;}finally{button.disabled=false;}
 });
-async function loadAuthorChoices(){
+
+/* IMAGE FIELD HELPERS: URL or direct device upload, with individual load status and preview. */
+const managedImageIds=["bannerImage","section1Image","section2Image","section3Image","section4Image"];
+const imageFieldLabels={
+ home:{bannerImage:"Homepage hero image — displayed inside the large hero area, below the navigation."},
+ about:{bannerImage:"About page banner — displayed at the top of the About page hero."},
+ authors:{bannerImage:"Authors page banner — displayed at the top of the Authors page hero."},
+ storybooks:{bannerImage:"Storybooks page banner — displayed at the top of the Storybooks page hero."},
+ contact:{bannerImage:"Contact page banner — displayed at the top of the Contact page hero."},
+ officials:{bannerImage:"Officials’ Portal banner — displayed at the top of the portal content."},
+ reader:{bannerImage:"Online Reader banner — displayed at the top of the reader information area."}
+};
+function pageImageLocation(id){
+ if(id==="bannerImage")return imageFieldLabels[currentPage]?.bannerImage||pageNames[currentPage]+" banner image";
+ const n=id.match(/section(\d)Image/);
+ return n?pageNames[currentPage]+" — Section "+n[1]+" image (shown inside that section, above its text).":"Page image";
+}
+function safeImageUrl(raw){
+ try{const u=new URL(String(raw||"").trim());return ["https:","http:"].includes(u.protocol)?u.href:"";}catch(e){return "";}
+}
+function addImageControl(id){
+ const input=document.getElementById(id);if(!input||input.dataset.imageControl==="true")return;
+ input.dataset.imageControl="true";
+ const host=document.createElement("div");
+ host.className="managed-image-control";
+ host.style.cssText="margin:8px 0 14px;padding:12px;border:1px solid #dfe4dc;border-radius:8px;background:#fbfcf9";
+ const label=document.createElement("div");label.style.cssText="font-size:13px;font-weight:bold;color:#304b3b;margin-bottom:7px";label.textContent=pageImageLocation(id);
+ const fileLabel=document.createElement("label");fileLabel.textContent="Or choose an image from this device";fileLabel.style.cssText="display:block;font-size:13px;margin:8px 0 4px";
+ const file=document.createElement("input");file.type="file";file.accept="image/png,image/jpeg,image/webp,image/gif";file.style.cssText="width:100%;padding:7px";
+ const upload=document.createElement("button");upload.type="button";upload.textContent="Upload selected image";upload.style.marginTop="8px";
+ const status=document.createElement("p");status.className="note";status.style.marginTop="7px";status.setAttribute("aria-live","polite");status.textContent="Paste a URL above or upload an image from your device.";
+ const preview=document.createElement("img");preview.alt=pageImageLocation(id)+" preview";preview.style.cssText="display:none;max-width:100%;max-height:190px;object-fit:contain;margin-top:10px;border:1px solid #ddd;background:#f3f3ef;padding:4px";
+ const error=document.createElement("p");error.style.cssText="display:none;color:#a83d35;font-size:13px;font-weight:bold;margin-top:5px";
+ host.append(label,fileLabel,file,upload,status,preview,error);input.insertAdjacentElement("afterend",host);
+ function refresh(){
+  const url=safeImageUrl(input.value);
+  preview.style.display="none";error.style.display="none";
+  if(!url){if(input.value.trim()){error.textContent="Invalid image URL. Use a direct http:// or https:// image URL.";error.style.display="block";}return;}
+  preview.onload=()=>{preview.style.display="block";status.textContent="Image loaded successfully. This is the image that will be used at the location described above.";};
+  preview.onerror=()=>{preview.style.display="none";error.textContent="This image URL could not be loaded. Check that the link points directly to a public image.";error.style.display="block";status.textContent="Image preview failed.";};
+  preview.src=url;status.textContent="Checking image URL…";
+ }
+ input.addEventListener("input",refresh);
+ file.addEventListener("change",()=>{
+  const f=file.files&&file.files[0];if(!f)return;
+  if(!f.type.startsWith("image/")){status.textContent="Choose an image file.";return;}
+  const local=URL.createObjectURL(f);preview.onload=()=>{preview.style.display="block";URL.revokeObjectURL(local);};preview.onerror=()=>{preview.style.display="none";URL.revokeObjectURL(local);};
+  preview.src=local;status.textContent="Device image preview. Upload it to use it on the public page.";
+ });
+ upload.addEventListener("click",async()=>{
+  const f=file.files&&file.files[0];if(!f){status.textContent="Choose an image from your device first.";return;}
+  if(f.size>10*1024*1024){status.textContent="Image must be 10 MB or smaller.";return;}
+  if(!currentUser){status.textContent="Your session has expired. Sign in again.";return;}
+  upload.disabled=true;status.textContent="Uploading image…";
+  try{
+   const ext=({"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif"})[f.type];
+   if(!ext)throw new Error("Use PNG, JPG, WebP or GIF.");
+   const path="page-images/"+currentPage+"/"+id+"-"+Date.now()+"."+ext;
+   const {data,error:uploadError}=await db.storage.from("website-assets").upload(path,f,{contentType:f.type,cacheControl:"3600",upsert:false});
+   if(uploadError)throw uploadError;
+   const publicUrl=db.storage.from("website-assets").getPublicUrl(data.path).data.publicUrl;
+   if(!publicUrl)throw new Error("Could not create a public image URL.");
+   input.value=publicUrl;file.value="";refresh();status.textContent="Uploaded. Save Page Content to publish this image.";
+  }catch(e){status.textContent="Upload failed: "+e.message;}
+  finally{upload.disabled=false;}
+ });
+ refresh();
+}
+function refreshImageFieldLabels(){
+ managedImageIds.forEach(id=>{
+  const label=document.querySelector('label[for="'+id+'"]');
+  if(label)label.textContent=id==="bannerImage"?pageImageLocation(id):pageImageLocation(id)+" — paste URL";
+ });
+}
+function installManagedImageControls(){refreshImageFieldLabels();managedImageIds.forEach(addImageControl);}
+installManagedImageControls();
+\nasync function loadAuthorChoices(){
   const select=document.getElementById("authorOfMonthSelect");
   if(select.dataset.loaded==="true")return;
   try{

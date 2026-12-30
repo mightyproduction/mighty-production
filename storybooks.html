@@ -124,6 +124,14 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+function withPageTimeout(promise,label,milliseconds=12000){
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(new Error(label+" timed out. Please refresh and try again.")),milliseconds);
+  });
+  return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
+}
+
 const collection = document.getElementById("collection");
 const message = document.getElementById("message");
 
@@ -188,14 +196,14 @@ function renderBooks(){
     const details=document.createElement("a");details.href="book.html?id="+encodeURIComponent(book.id);details.textContent="Book details";details.className="read";card.appendChild(details);
     const fav=document.createElement("button");fav.type="button";fav.textContent=window.MPLibrary.has(book.id)?"★ Saved":"☆ Save to favourites";fav.onclick=()=>{try{window.MPLibrary.toggle(book.id);renderBooks();}catch(e){alert("Could not save favourites on this device.");}};card.appendChild(fav);
     collection.appendChild(card);
-    window.MPParts.attach(db,book,card);
+    window.MPParts.attach(db,book,card).catch(error=>console.warn("Optional book parts could not be loaded:",error));
   });
 }
 async function loadBooks(){
   setMessage("Loading published books...");
   try{
-    const {data:books,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,status,created_at")
-      .eq("status","published").order("created_at",{ascending:false});
+    const {data:books,error}=await withPageTimeout(db.from("books").select("id,title,author_name,synopsis,cover_path,status,created_at")
+      .eq("status","published").order("created_at",{ascending:false}),"Published books");
     if(error)throw error;
     allPublishedBooks=await Promise.all((books||[]).map(async book=>({...book,cover_url:await getCoverUrl(book.cover_path)})));
     const authorSelect=document.getElementById("authorFilter");

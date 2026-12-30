@@ -298,7 +298,8 @@ function put(id,text){
 }
 
 function clearEditor(){
-  fieldIds.forEach(id=>put(id,""));\n  managedImageIds.forEach(id=>document.getElementById(id)?.dispatchEvent(new Event("input")));
+  fieldIds.forEach(id=>put(id,""));
+  managedImageIds.forEach(id=>document.getElementById(id)?.dispatchEvent(new Event("input")));
   document.getElementById("showSynopsis").checked=false;
   document.getElementById("enableFeaturedAuthors").checked=true;
   document.getElementById("homepageLogoTransparent").checked=true;
@@ -396,7 +397,8 @@ function displayContent(content){
   put("pageSubtitle",content.page_subtitle);
   put("announcement",content.announcement);
   put("intro",content.intro);
-  put("bannerImage",content.banner_image);\n  managedImageIds.forEach(id=>{const el=document.getElementById(id);if(el)el.dispatchEvent(new Event("input"));});
+  put("bannerImage",content.banner_image);
+  managedImageIds.forEach(id=>{const el=document.getElementById(id);if(el)el.dispatchEvent(new Event("input"));});
   put("bannerAlt",content.banner_alt);
   put("footerText",content.footer_text);
   put("navigationLabel",content.navigation_label);
@@ -624,7 +626,8 @@ function refreshImageFieldLabels(){
 }
 function installManagedImageControls(){refreshImageFieldLabels();managedImageIds.forEach(addImageControl);}
 installManagedImageControls();
-\nasync function loadAuthorChoices(){
+
+async function loadAuthorChoices(){
   const select=document.getElementById("authorOfMonthSelect");
   if(select.dataset.loaded==="true")return;
   try{

@@ -518,38 +518,73 @@ function renderRecentBookOpens(rows){
   item.append(title,when);box.append(item);
  });
 }
+function analyticsRequest(promise,label,milliseconds=15000){
+ let timer;
+ const timeout=new Promise((_,reject)=>{
+  timer=setTimeout(()=>reject(new Error(label+" timed out. Check your connection and retry.")),milliseconds);
+ });
+ return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
+}
 async function loadAnalytics(){
  const status=document.getElementById("analyticsStatus");
- status.textContent="Loading analytics…";
+ const button=document.getElementById("refreshAnalytics");
+ const updated=document.getElementById("analyticsUpdated");
+ if(loadAnalytics.busy)return;
+ loadAnalytics.busy=true;
+ const originalLabel=button?.textContent||"Refresh Analytics";
+ if(button){button.disabled=true;button.textContent="Refreshing…";}
+ status.textContent="Refreshing analytics from the database…";
  try{
-  const [summaryResult,dailyResult,booksResult,recentOpensResult]=await Promise.all([
-   db.from("director_analytics_summary").select("*").single(),
-   db.from("director_analytics_daily").select("*").order("event_date",{ascending:true}),
-   db.from("director_book_analytics").select("book_id,title,author_name,total_opens,unique_readers,last_opened_at").order("total_opens",{ascending:false}).limit(100),
-   db.from("site_analytics_events").select("created_at,page_title,book_id").eq("event_type","book_open").order("created_at",{ascending:false}).limit(30)
-  ]);
-  for(const result of [summaryResult,dailyResult,booksResult,recentOpensResult])if(result.error)throw result.error;
-  const summary=summaryResult.data||{};
-  const values={
-   analyticsTotalViews:summary.total_page_views,
-   analyticsUniqueVisitors:summary.unique_visitors,
-   analyticsTotalBookOpens:summary.total_book_opens,
-   analyticsViews30:summary.page_views_30d,
-   analyticsVisitors30:summary.unique_visitors_30d,
-   analyticsBookOpens30:summary.book_opens_30d
-  };
-  Object.entries(values).forEach(([id,value])=>{document.getElementById(id).textContent=formatAnalyticsNumber(value);});
-  renderAnalyticsChart(dailyResult.data||[]);
-  renderBookAnalytics(booksResult.data||[]);
-  renderRecentBookOpens(recentOpensResult.data||[]);
-  document.getElementById("analyticsUpdated").textContent="Updated "+new Date().toLocaleTimeString();
-  status.textContent="Analytics loaded successfully.";
+  const requests=[
+   ["summary",analyticsRequest(db.from("director_analytics_summary").select("*").single(),"Summary request")],
+   ["daily activity",analyticsRequest(db.from("director_analytics_daily").select("*").order("event_date",{ascending:true}),"Daily activity request")],
+   ["book statistics",analyticsRequest(db.from("director_book_analytics").select("book_id,title,author_name,total_opens,unique_readers,last_opened_at").order("total_opens",{ascending:false}).limit(100),"Book statistics request")],
+   ["recent book openings",analyticsRequest(db.from("site_analytics_events").select("created_at,page_title,book_id").eq("event_type","book_open").order("created_at",{ascending:false}).limit(30),"Recent openings request")]
+  ];
+  const results=await Promise.allSettled(requests.map(x=>x[1]));
+  const failures=[];
+  const data={};
+  results.forEach((result,index)=>{
+   const label=requests[index][0];
+   if(result.status==="rejected"){failures.push(label+": "+(result.reason?.message||"Request failed"));return;}
+   if(result.value.error){failures.push(label+": "+result.value.error.message);return;}
+   data[label]=result.value.data;
+  });
+
+  if(data.summary){
+   const summary=data.summary||{};
+   const values={
+    analyticsTotalViews:summary.total_page_views,
+    analyticsUniqueVisitors:summary.unique_visitors,
+    analyticsTotalBookOpens:summary.total_book_opens,
+    analyticsViews30:summary.page_views_30d,
+    analyticsVisitors30:summary.unique_visitors_30d,
+    analyticsBookOpens30:summary.book_opens_30d
+   };
+   Object.entries(values).forEach(([id,value])=>{const node=document.getElementById(id);if(node)node.textContent=formatAnalyticsNumber(value);});
+  }else{
+   failures.unshift("Summary totals were not updated.");
+  }
+  if(data["daily activity"])renderAnalyticsChart(data["daily activity"]||[]);
+  else document.getElementById("analyticsChartStatus").textContent="Daily activity could not be refreshed.";
+  if(data["book statistics"])renderBookAnalytics(data["book statistics"]||[]);
+  else document.getElementById("analyticsBooksBody").innerHTML='<tr><td colspan="5">Book statistics could not be refreshed.</td></tr>';
+  if(data["recent book openings"])renderRecentBookOpens(data["recent book openings"]||[]);
+  else document.getElementById("recentBookOpens").textContent="Recent book openings could not be refreshed.";
+
+  if(Object.keys(data).length)updated.textContent="Updated "+new Date().toLocaleTimeString();
+  if(failures.length){
+   console.error("Director analytics refresh details:",failures);
+   status.textContent="Some analytics could not be refreshed: "+failures.join(" | ");
+  }else{
+   status.textContent="Analytics refreshed successfully.";
+  }
  }catch(error){
-  console.error("Director analytics error:",error);
-  status.textContent="Analytics could not be loaded: "+(error.message||"Unknown error");
-  document.getElementById("analyticsChartStatus").textContent="Daily activity is currently unavailable.";
-  document.getElementById("analyticsBooksBody").innerHTML='<tr><td colspan="5">Book analytics are currently unavailable.</td></tr>';
-  document.getElementById("recentBookOpens").textContent="Recent book openings are currently unavailable.";
+  console.error("Director analytics refresh failed:",error);
+  status.textContent="Analytics could not be refreshed: "+(error.message||"Unknown error")+". Please try again.";
+ }finally{
+  loadAnalytics.busy=false;
+  if(button){button.disabled=false;button.textContent=originalLabel;}
  }
 }
 document.getElementById("refreshAnalytics")?.addEventListener("click",loadAnalytics);

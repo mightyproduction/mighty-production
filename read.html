@@ -797,10 +797,8 @@ async function buildReadablePDF(){
  if(!textPages) return false;
  chapters.replaceChildren(...sections);
  reflowAvailable=true;
- // Keep the fast, lazy-rendered PDF view open. Readers can switch to the
- // reflowed text once extraction has completed, without delaying first paint.
  readingMode.hidden=false;
- readingMode.textContent="Comfortable reading";
+ setPDFMode(false);
  return true;
 }
 
@@ -824,13 +822,10 @@ const original = page.getViewport({scale:1});
 
 const width = view.clientWidth || pages.clientWidth;
 
-// Render near the displayed size instead of creating extremely large
-// canvases. The old 2.5x multiplier made mobile devices do unnecessary work.
-const ratio = Math.min(window.devicePixelRatio || 1,1.5);
-const displayScale = Math.max(0.85,Math.min(zoom,1.75));
+const ratio = Math.min(window.devicePixelRatio || 1,2);
 
 const viewport = page.getViewport({
-scale:(width * displayScale * ratio) / original.width
+scale:(width * 2.5 / original.width) * ratio
 });
 
 const canvas = document.createElement("canvas");
@@ -917,27 +912,19 @@ observer.observe(page);
 
 }
 
-// Show the PDF immediately. Text extraction across every page used to be
-// awaited here, which meant readers saw a loading screen until the entire
-// manuscript had been processed. Keep extraction in the background instead.
-originalMode=true;
-pages.hidden=false;
-chapters.hidden=true;
-readingMode.hidden=true;
-status.hidden=true;
+try { await buildReadablePDF(); } catch(error) { console.warn("PDF text extraction unavailable",error); }
+// Open in Comfortable Reading mode by default.
+// Readers can switch to the original PDF at any time.
+if(reflowAvailable) {
+ setPDFMode(false);
+} else {
+ originalMode=true;
+ pages.hidden=false;
+ chapters.hidden=true;
+ readingMode.hidden=true;
+}
 updateSize();
 requestAnimationFrame(()=>restoreReadingPosition());
-
-// Prepare the comfortable text view in the background. Yield between pages
-// so PDF rendering and scrolling remain responsive on phones.
-setTimeout(async()=>{
-  try {
-    const available = await buildReadablePDF();
-    if(available) readingMode.hidden=false;
-  } catch(error) {
-    console.warn("PDF text extraction unavailable",error);
-  }
-},900);
 
 }
 

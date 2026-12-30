@@ -298,7 +298,7 @@ function put(id,text){
 }
 
 function clearEditor(){
-  fieldIds.forEach(id=>put(id,""));
+  fieldIds.forEach(id=>put(id,""));\n  managedImageIds.forEach(id=>document.getElementById(id)?.dispatchEvent(new Event("input")));
   document.getElementById("showSynopsis").checked=false;
   document.getElementById("enableFeaturedAuthors").checked=true;
   document.getElementById("homepageLogoTransparent").checked=true;
@@ -550,7 +550,7 @@ document.getElementById("uploadSecondLogo").addEventListener("click",async()=>{
 /* IMAGE FIELD HELPERS: URL or direct device upload, with individual load status and preview. */
 const managedImageIds=["bannerImage","section1Image","section2Image","section3Image","section4Image"];
 const imageFieldLabels={
- home:{bannerImage:"Homepage hero image — displayed inside the large hero area, below the navigation."},
+ home:{bannerImage:"Second homepage logo / large hero image — displayed below the navigation at the top of the homepage."},
  about:{bannerImage:"About page banner — displayed at the top of the About page hero."},
  authors:{bannerImage:"Authors page banner — displayed at the top of the Authors page hero."},
  storybooks:{bannerImage:"Storybooks page banner — displayed at the top of the Storybooks page hero."},

@@ -618,6 +618,8 @@ function refreshImageFieldLabels(){
  managedImageIds.forEach(id=>{
   const label=document.querySelector('label[for="'+id+'"]');
   if(label)label.textContent=id==="bannerImage"?pageImageLocation(id):pageImageLocation(id)+" — paste URL";
+  const input=document.getElementById(id),host=input&&input.nextElementSibling,inner=host&&host.querySelector("div");
+  if(inner)inner.textContent=pageImageLocation(id);
  });
 }
 function installManagedImageControls(){refreshImageFieldLabels();managedImageIds.forEach(addImageControl);}

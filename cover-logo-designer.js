@@ -12,7 +12,7 @@ panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to boo
 <canvas id="clCanvas" aria-label="Book cover preview. Drag the logo to reposition it." style="display:block;width:100%;max-width:420px;max-height:700px;object-fit:contain;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
 <p id="clStatus" role="status" aria-live="polite">Choose a book above to begin.</p>
 <div class="actions"><button type="button" class="gold" id="clApply">Prepare logo on cover</button><button type="button" class="gold" id="clSave">Save edited cover to this book</button></div>`;
-root.prepend(panel);
+root.append(panel);
 const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
 const status=t=>$("clStatus").textContent=t;
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}

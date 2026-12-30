@@ -15,7 +15,7 @@ function load(src){return new Promise((resolve,reject)=>{const im=new Image();im
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await load(u);}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}
 $("coverDesignUpload").addEventListener("change",async()=>{try{const f=$("coverDesignUpload").files[0];if(f){cover=await fileImage(f);draw();status("Cover loaded.");}}catch(e){status(e.message);}});
-$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=db.storage.from("book-covers").getPublicUrl(b.cover_path).data.publicUrl;cover=await load(u);draw();status("Saved cover loaded.");}catch(e){status(e.message);}};
+$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=/^https?:\\/\\//i.test(b.cover_path)?b.cover_path:db.storage.from("book-covers").getPublicUrl(String(b.cover_path).replace(/^\\/+/, "").replace(/^book-covers\\//, "")).data.publicUrl;cover=await load(u);draw();status("Saved cover loaded.");}catch(e){status(e.message);}};
 $("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added. Drag to position.");}catch(e){status(e.message);}};
 $("clSize").oninput=draw;
 function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}

@@ -2,20 +2,24 @@
 const $=id=>document.getElementById(id);
 const root=$("manualCoverStudio"); if(!root)return;
 const panel=document.createElement("div");
-panel.innerHTML=`<h3>Cover logo designer</h3><p>Choose a cover above or load the saved cover. Add a logo, remove its background and drag it into place.</p>
-<label>Logo image <input id="clFile" type="file" accept="image/*"></label>
-<div class="actions"><button type="button" class="light" id="clSaved">Load saved cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
+panel.style.cssText="margin-top:20px;padding:18px;border:2px solid #b38b35;border-radius:12px;background:#fffdf7";
+panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to book cover</h3>
+<p><strong>This tool also works with books that are already published.</strong> Select any book above, load its saved cover, add and position your logo, then save the edited cover. The book's publication status and manuscript PDF will remain unchanged.</p>
+<ol><li>Select a book in the Book field above.</li><li>Tap <strong>Load current cover</strong>.</li><li>Upload your Mighty Productions logo (transparent PNG recommended).</li><li>Drag the logo into position and adjust its size.</li><li>Tap <strong>Save edited cover to this book</strong>.</li></ol>
+<label>Logo image <input id="clFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div class="actions"><button type="button" class="light" id="clSaved">Load current cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
 <label>Logo size <input id="clSize" type="range" min="5" max="95" value="25"></label>
-<canvas id="clCanvas" style="display:block;width:100%;max-width:420px;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
-<p id="clStatus" role="status"></p><button type="button" class="gold" id="clApply">Apply logo to cover</button>`;
-root.appendChild(panel);
+<canvas id="clCanvas" aria-label="Book cover preview. Drag the logo to reposition it." style="display:block;width:100%;max-width:420px;max-height:700px;object-fit:contain;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
+<p id="clStatus" role="status" aria-live="polite">Choose a book above to begin.</p>
+<div class="actions"><button type="button" class="gold" id="clApply">Prepare logo on cover</button><button type="button" class="gold" id="clSave">Save edited cover to this book</button></div>`;
+root.prepend(panel);
 const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
 const status=t=>$("clStatus").textContent=t;
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await load(u);}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}
 $("coverDesignUpload").addEventListener("change",async()=>{try{const f=$("coverDesignUpload").files[0];if(f){cover=await fileImage(f);draw();status("Cover loaded.");}}catch(e){status(e.message);}});
-$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=/^https?:\\/\\//i.test(b.cover_path)?b.cover_path:db.storage.from("book-covers").getPublicUrl(String(b.cover_path).replace(/^\\/+/, "").replace(/^book-covers\\//, "")).data.publicUrl;cover=await load(u);draw();status("Saved cover loaded.");}catch(e){status(e.message);}};
+$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=/^https?:\\/\\//i.test(b.cover_path)?b.cover_path:db.storage.from("book-covers").getPublicUrl(String(b.cover_path).replace(/^\\/+/, "").replace(/^book-covers\\//, "")).data.publicUrl;cover=await load(u);draw();status("Current saved cover loaded. Add your logo, position it, then save the edited cover.");}catch(e){status(e.message);}};
 $("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added. Drag to position.");}catch(e){status(e.message);}};
 $("clSize").oninput=draw;
 function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
@@ -24,5 +28,24 @@ canvas.onpointermove=e=>{if(!drag)return;const [a,b]=pos(e);x=Math.max(0,Math.mi
 canvas.onpointerup=canvas.onpointercancel=()=>drag=false;
 $("clReset").onclick=()=>{logo=original;draw();status("Original logo restored.");};
 $("clRemove").onclick=()=>{try{if(!original)throw Error("Choose a logo first.");const c=document.createElement("canvas");c.width=original.width;c.height=original.height;const g=c.getContext("2d");g.drawImage(original,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;const bg=[d[0],d[1],d[2]],w=c.width,h=c.height,seen=new Uint8Array(w*h),q=[];function add(i){if(i<0||i>=w*h||seen[i])return;seen[i]=1;const k=i*4;if(d[k+3]<20||Math.max(Math.abs(d[k]-bg[0]),Math.abs(d[k+1]-bg[1]),Math.abs(d[k+2]-bg[2]))<48){d[k+3]=0;q.push(i);}}for(let a=0;a<w;a++){add(a);add((h-1)*w+a);}for(let a=0;a<h;a++){add(a*w);add(a*w+w-1);}for(let j=0;j<q.length;j++){const i=q[j];if(i%w)add(i-1);if(i%w<w-1)add(i+1);add(i-w);add(i+w);}g.putImageData(im,0,0);logo=c;draw();status("Background removed where connected to the edges. Check the preview; reset if needed.");}catch(e){status(e.message);}};
-$("clApply").onclick=async()=>{if(!cover||!logo){status("Load a cover and logo first.");return;}draw();canvas.toBlob(blob=>{if(!blob){status("Could not export cover.");return;}const f=new File([blob],"cover-with-logo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);$("coverDesignUpload").files=dt.files;status("Logo applied to cover preview. Press Save Cover to publish.");},"image/png");};
+$("clApply").onclick=async()=>{if(!cover||!logo){status("Load a cover and logo first.");return;}draw();canvas.toBlob(blob=>{if(!blob){status("Could not export cover.");return;}const f=new File([blob],"cover-with-logo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);$("coverDesignUpload").files=dt.files;status("Logo applied to preview. Tap “Save edited cover to this book” to save it.");},"image/png");};
+$("clSave").onclick=async()=>{
+ try{
+  const b=selectedCoverBook();
+  if(!b)throw Error("Select a book in the Book field above first.");
+  if(!cover||!logo)throw Error("Load the current cover and add the logo first.");
+  $("clSave").disabled=true;
+  status("Saving the edited cover…");
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error("Could not export the edited cover.")),"image/png"));
+  const path=currentUser.id+"/"+b.id+"/cover_logo_"+crypto.randomUUID()+".png";
+  const {data:uploaded,error:uploadError}=await db.storage.from("book-covers").upload(path,blob,{contentType:"image/png",upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:updateError}=await db.from("books").update({cover_path:uploaded.path,updated_at:new Date().toISOString()}).eq("id",b.id);
+  if(updateError)throw updateError;
+  b.cover_path=uploaded.path;
+  status("Saved successfully. The edited cover is now attached to "+(b.title||"this book")+". Its publication status and manuscript PDF were not changed.");
+  if(typeof loadBooks==="function")await loadBooks();
+ }catch(e){status("Could not save edited cover: "+(e.message||e));}
+ finally{$("clSave").disabled=false;}
+};
 })();

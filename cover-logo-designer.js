@@ -4,10 +4,10 @@ const root=$("manualCoverStudio"); if(!root)return;
 const panel=document.createElement("div");
 panel.style.cssText="margin-top:20px;padding:18px;border:2px solid #b38b35;border-radius:12px;background:#fffdf7";
 panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to book cover</h3>
-<p><strong>This tool also works with books that are already published.</strong> Select any book above, load its saved cover, add and position your logo, then save the edited cover. The book's publication status and manuscript PDF will remain unchanged.</p>
-<ol><li>Select a book in the Book field above.</li><li>Tap <strong>Load current cover</strong>.</li><li>Upload your Mighty Productions logo (transparent PNG recommended).</li><li>Drag the logo into position and adjust its size.</li><li>Tap <strong>Save edited cover to this book</strong>.</li></ol>
+<p><strong>This tool also works with books that are already published.</strong> Select any book above. Its saved cover will appear automatically below; you do not need to upload the cover again. Then add and position your logo, and save the edited cover. The book's publication status and manuscript PDF will remain unchanged.</p>
+<ol><li>Select a book in the Book field above.</li><li>Wait for the existing cover to appear in the preview below. You can also tap <strong>Reload current cover</strong> if needed.</li><li>Upload your Mighty Productions logo (transparent PNG recommended).</li><li>Drag the logo into position and adjust its size.</li><li>Tap <strong>Save edited cover to this book</strong>.</li></ol>
 <label>Logo image <input id="clFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<div class="actions"><button type="button" class="light" id="clSaved">Load current cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
+<div class="actions"><button type="button" class="light" id="clSaved">Reload current cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
 <label>Logo size <input id="clSize" type="range" min="5" max="95" value="25"></label>
 <canvas id="clCanvas" aria-label="Book cover preview. Drag the logo to reposition it." style="display:block;width:100%;max-width:420px;max-height:700px;object-fit:contain;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
 <p id="clStatus" role="status" aria-live="polite">Choose a book above to begin.</p>
@@ -19,7 +19,10 @@ function load(src){return new Promise((resolve,reject)=>{const im=new Image();im
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await load(u);}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}
 $("coverDesignUpload").addEventListener("change",async()=>{try{const f=$("coverDesignUpload").files[0];if(f){cover=await fileImage(f);draw();status("Cover loaded.");}}catch(e){status(e.message);}});
-$("clSaved").onclick=async()=>{try{const b=selectedCoverBook();if(!b?.cover_path)throw Error("Select a book with a saved cover first.");const u=/^https?:\\/\\//i.test(b.cover_path)?b.cover_path:db.storage.from("book-covers").getPublicUrl(String(b.cover_path).replace(/^\\/+/, "").replace(/^book-covers\\//, "")).data.publicUrl;cover=await load(u);draw();status("Current saved cover loaded. Add your logo, position it, then save the edited cover.");}catch(e){status(e.message);}};
+async function loadCurrentCover(){try{const b=selectedCoverBook();if(!b?.cover_path){cover=null;ctx.clearRect(0,0,canvas.width,canvas.height);status("This book has no saved cover image yet. Upload a finished cover first, then select the book again.");return;}status("Loading the book's existing cover…");const u=/^https?:\\/\\//i.test(b.cover_path)?b.cover_path:db.storage.from("book-covers").getPublicUrl(String(b.cover_path).replace(/^\\/+/, "").replace(/^book-covers\\//, "")).data.publicUrl;cover=await load(u);draw();status("Existing cover displayed below. Now upload your logo and drag it to your preferred position.");}catch(e){status("Could not display the existing cover: "+e.message);}}
+$("clSaved").onclick=loadCurrentCover;
+$("coverBookSelect").addEventListener("change",()=>{logo=null;original=null;x=.75;y=.85;loadCurrentCover();});
+
 $("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added. Drag to position.");}catch(e){status(e.message);}};
 $("clSize").oninput=draw;
 function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}

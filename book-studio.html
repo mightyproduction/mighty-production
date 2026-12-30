@@ -159,14 +159,15 @@ $("saveCoverDetails").addEventListener("click",async()=>{
   const file=$("coverDesignUpload").files[0];
   const imageUrl=$("coverDesignUrl").value.trim();
   if(file){
-   if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw new Error("Use a PNG, JPEG or WebP cover image.");
+   if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type))throw new Error("Use a PNG, JPEG, WebP or GIF cover image.");
+   const path=currentUser.id+"/"+b.id+"/cover_"+crypto.randomUUID()+"_"+safeName(file.name);
+   const {data,error:uploadError}=await db.storage.from("book-covers").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   update.cover_path=data.path;
   }else if(imageUrl){
    const parsed=new URL(imageUrl);
    if(!["https:","http:"].includes(parsed.protocol))throw new Error("Cover URL must use http:// or https://.");
    update.cover_path=parsed.href;
-   const path=currentUser.id+"/"+b.id+"/cover_"+crypto.randomUUID()+"_"+safeName(file.name);
-   const {data,error}=await db.storage.from("book-covers").upload(path,file,{contentType:file.type,upsert:false});
-   if(error)throw error;update.cover_path=data.path;
   }
   const {error}=await db.from("books").update(update).eq("id",b.id);if(error)throw error;
   $("coverDesignUpload").value="";$("coverDesignUrl").value="";$("coverStudioImagePreview").style.display="none";await loadBooks();const refreshed=books.find(x=>x.id===b.id);

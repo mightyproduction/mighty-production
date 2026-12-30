@@ -5369,52 +5369,20 @@ function makeText(tag, className, value){
 
 /* BOOK COVER IMAGE HANDLER */
 
-async function getBookCoverUrl(coverPath){
-  if(!coverPath || typeof coverPath !== "string"){
+function getBookCoverUrl(coverPath){
+  if(!coverPath || typeof coverPath !== "string") return "";
+  const path=coverPath.trim();
+  if(!path) return "";
+  if(/^https?:\/\//i.test(path)) return path;
+  const cleanPath=path.replace(/^\/+/, "").replace(/^book-covers\//, "");
+  try{
+    // book-covers is a public bucket; use its public CDN URL directly.
+    const {data}=db.storage.from("book-covers").getPublicUrl(cleanPath);
+    return data?.publicUrl || "";
+  }catch(error){
+    console.warn("Book cover URL unavailable:",error);
     return "";
   }
-
-  const path = coverPath.trim();
-
-  if(!path) return "";
-
-  // If the database already contains a complete URL,
-  // use it directly instead of treating it as a storage path.
-  if(/^https?:\/\//i.test(path)){
-    return path;
-  }
-
-  // Handle paths that may contain the bucket name.
-  const cleanPath = path
-    .replace(/^\/+/, "")
-    .replace(/^book-covers\//, "");
-
-  try{
-    const {data,error} = await db.storage
-      .from("book-covers")
-      .createSignedUrl(cleanPath,3600);
-
-    if(!error && data && data.signedUrl){
-      return data.signedUrl;
-    }
-  }catch(error){
-    console.warn("Signed cover URL failed:",error);
-  }
-
-  // Fallback to the public URL if the bucket allows public access.
-  try{
-    const {data} = db.storage
-      .from("book-covers")
-      .getPublicUrl(cleanPath);
-
-    if(data && data.publicUrl){
-      return data.publicUrl;
-    }
-  }catch(error){
-    console.warn("Public cover URL failed:",error);
-  }
-
-  return "";
 }
 
 /* DYNAMIC PUBLISHED BOOKS */

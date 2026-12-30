@@ -5347,6 +5347,14 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+function withPageTimeout(promise,label,milliseconds=12000){
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(new Error(label+" timed out. Please refresh and try again.")),milliseconds);
+  });
+  return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
+}
+
 /* HELPER: SAFE TEXT */
 
 function makeText(tag, className, value){
@@ -5423,8 +5431,8 @@ async function loadBooks(){
   try{
     let bookDisplay={show_synopsis:false,show_read_more:true,horizontal_scroll:false};
     try{
-      const settingsResult=await db.from("website_content")
-        .select("content").eq("page_key","home").maybeSingle();
+      const settingsResult=await withPageTimeout(db.from("website_content")
+        .select("content").eq("page_key","home").maybeSingle(),"Homepage display settings",4000);
       if(!settingsResult.error && settingsResult.data?.content?.book_display){
         const saved=settingsResult.data.content.book_display;
         bookDisplay={
@@ -5439,11 +5447,11 @@ async function loadBooks(){
     if(bookDisplay.horizontal_scroll) container.classList.add("horizontal-scroll");
     else container.classList.remove("horizontal-scroll");
 
-    const {data,error} = await db
+    const {data,error} = await withPageTimeout(db
       .from("books")
       .select("id,title,author_name,synopsis,cover_path,status,created_at")
       .eq("status","published")
-      .order("created_at",{ascending:false});
+      .order("created_at",{ascending:false}),"Published books");
 
     if(error) throw error;
 
@@ -5520,7 +5528,8 @@ async function loadBooks(){
         card.appendChild(link);
       }
       container.appendChild(card);
-      await window.MPParts.attach(db,book,card);
+      try{ await withPageTimeout(window.MPParts.attach(db,book,card),"Book parts",5000); }
+      catch(partsError){ console.warn("Optional book parts could not be loaded:",partsError); }
     }
 
   }catch(error){

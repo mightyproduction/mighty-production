@@ -331,6 +331,22 @@ body.night .chapter{border-color:#45514c}
 <script src="analytics.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+<script>
+// Safety net for a failed or blocked module import: never leave a reader
+// permanently showing its initial loading placeholders.
+window.setTimeout(()=>{
+  const title=document.getElementById("title");
+  const status=document.getElementById("status");
+  if(title && title.textContent==="Loading book..."){
+    title.textContent="Reader could not start";
+    if(status){
+      status.hidden=false;
+      status.textContent="The reader could not start. Please refresh this page. If the problem continues, contact Mighty Productions.";
+    }
+  }
+},35000);
+</script>
+
 <script type="module">
 
 import * as pdfjs from

@@ -146,7 +146,7 @@ function selectedCoverBook(){return books.find(b=>b.id===$("coverBookSelect").va
 function loadCoverBookFields(){
  const b=selectedCoverBook();if(!b)return;
  $("coverTitle").value=b.title||"";$("coverAuthor").value=b.author_name||"";
- $("coverStudioStatus").textContent="Selected: "+b.title+". Choose a finished cover image to upload.";
+ $("coverStudioStatus").textContent="Selected: "+b.title+". Use the logo designer below to load and edit this book’s existing cover, or upload a replacement cover image.";
 }
 $("coverBookSelect").addEventListener("change",loadCoverBookFields);
 $("saveCoverDetails").addEventListener("click",async()=>{

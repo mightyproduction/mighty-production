@@ -105,7 +105,7 @@
 <div class="cover-state" id="coverStudioStatus">Choose any book, including a published book, to edit its cover.</div>
 <div class="actions"><button type="button" class="gold" id="saveCoverDetails">Save Cover</button></div>
 </section>
-\n<h2>PDF Preview</h2>
+<h2>PDF Preview</h2>
 <p class="muted small">Preview the newly generated PDF before saving it to the book record.</p>
 <iframe id="pdfPreview" class="preview" title="PDF preview"></iframe>
 </section>
@@ -126,7 +126,8 @@ function setProgress(p,label){$("progress").classList.remove("hidden");$("progre
 function clearProgress(){$("progress").classList.add("hidden");$("progressBar").style.width="0%";}
 function resetEditor(){
  selectedBook=null;sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;
- ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote","bookCoverUrl","coverDesignUrl"].forEach(id=>$(id).value="");\n $("bookCoverPreview").style.display="none";$("coverStudioImagePreview").style.display="none";
+ ["bookTitle","bookAuthor","bookSynopsis","manuscriptText","changeNote","bookCoverUrl","coverDesignUrl"].forEach(id=>$(id).value="");
+ $("bookCoverPreview").style.display="none";$("coverStudioImagePreview").style.display="none";
  $("bookCover").value="";$("bookCoverUrl").value="";$("bookCoverPreview").style.display="none";$("sourceFile").value="";$("coverHint").textContent="Choose a cover image, or keep the existing one when editing.";
  $("editorHeading").textContent="Book Details and Manuscript";$("versionHistory").textContent="Select a book to view its saved PDF versions.";
  $("runOcr").classList.add("hidden");$("pdfPreview").removeAttribute("src");$("saveProgress").textContent="";
@@ -194,7 +195,8 @@ function bindImagePreview(inputId,previewId){
 }
 bindImagePreview("bookCoverUrl","bookCoverPreview");
 bindImagePreview("coverDesignUrl","coverStudioImagePreview");
-\nfunction renderBooks(){
+
+function renderBooks(){
  const q=$("bookSearch").value.trim().toLowerCase(),box=$("bookList");box.replaceChildren();
  const filtered=books.filter(b=>(b.title+" "+b.author_name).toLowerCase().includes(q));
  if(!filtered.length){box.textContent="No matching books.";return;}

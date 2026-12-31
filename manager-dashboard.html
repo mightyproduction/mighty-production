@@ -105,7 +105,7 @@ input:focus,textarea:focus{outline:3px solid #e4c17b55;border-color:#bd984f}
 
 <h1>Manager Dashboard</h1>
 <p id="welcome">Loading manager account...</p>
-<nav class="manager-shortcuts" aria-label="Manager quick navigation"><a href="#bookForm">Add or Edit Books</a><a href="#books">Book Management</a><a href="submission-inbox.html">Incoming Author Submissions</a><a href="book-studio.html">Book Studio &amp; PDF Versions</a><a href="collection-studio.html">Story Collection Studio</a><a href="review-moderation.html">Reader Reviews</a><a href="author-account-management.html">Create Author Account</a></nav>
+<nav class="manager-shortcuts" aria-label="Manager quick navigation"><a href="#bookFormSection">Add or Edit Books</a><a href="#books">Book Management</a><a href="submission-inbox.html">Incoming Author Submissions</a><a href="book-studio.html">Book Studio &amp; PDF Versions</a><a href="collection-studio.html">Story Collection Studio</a><a href="review-moderation.html">Reader Reviews</a><a href="author-account-management.html">Create Author Account</a></nav>
 <div id="message" role="status" aria-live="polite">Starting dashboard...</div>
 <div class="manager-shortcuts" style="position:static;margin-top:0"><span id="lastUpdated" style="font-size:12px;color:#68766f;align-self:center;flex:1">Dashboard data has not yet been refreshed.</span><button type="button" id="refreshDashboard" style="background:#172b27;color:#fff">Refresh dashboard</button></div>
 
@@ -267,9 +267,11 @@ async function start(){
 
     showMessage("Manager verified. Dashboard ready.","green");
 
-    await Promise.allSettled([loadBooks(),loadSubmissionCount()]);
+    const results = await Promise.all([loadBooks(),loadSubmissionCount()]);
     const stamp=document.getElementById("lastUpdated");
     if(stamp)stamp.textContent="Last refreshed: "+new Date().toLocaleString();
+    if(results.every(Boolean)) showMessage("Manager dashboard loaded successfully.","green");
+    else showMessage("Dashboard opened, but one or more sections could not load. See the affected section for details.");
 
   }catch(error){
     document.getElementById("welcome").textContent = "Manager dashboard unavailable";
@@ -284,7 +286,8 @@ async function loadSubmissionCount(){
   const {count,error}=await db.from("book_submissions").select("id",{count:"exact",head:true}).in("status",["pending","under_review"]);
   if(error)throw error;
   target.textContent=String(count||0);
- }catch(error){target.textContent="—";console.warn("Author submission count unavailable:",error);}
+  return true;
+ }catch(error){target.textContent="Could not load";console.warn("Author submission count unavailable:",error);return false;}
 }
 
 /* SIGN OUT */
@@ -555,7 +558,7 @@ async function loadBooks(){
     if(!safeBooks.length){
       container.textContent =
         "No books have been submitted yet.";
-      return;
+      return true;
     }
 
     for(const book of safeBooks){
@@ -693,12 +696,14 @@ async function loadBooks(){
       card.appendChild(chapterSection);
       container.appendChild(card);
     }
+    return true;
 
   }catch(error){
     container.textContent =
       "Could not load books: " + error.message;
 
     showMessage("BOOK LOADING ERROR: "+error.message);
+    return false;
   }
 }
 
@@ -941,9 +946,7 @@ async function editChapter(chapter,bookId,area,countElement){
 
 async function deleteChapter(chapter,bookId,area,countElement){
   const confirmed = confirm(
-    "Delete Chapter "+chapter.chapter_number+": "+chapter.title+"?
-
-This action cannot be undone."
+    "Delete Chapter "+chapter.chapter_number+": "+chapter.title+"?\\n\\nThis action cannot be undone."
   );
 
   if(!confirmed) return;
@@ -1060,12 +1063,8 @@ async function openManuscript(path){
 
 async function deleteBook(book){
   const confirmed = confirm(
-    "PERMANENTLY DELETE BOOK?
-
-" +
-    "Title: " + book.title + "
-
-" +
+    "PERMANENTLY DELETE BOOK?\\n\\n" +
+    "Title: " + book.title + "\\n\\n" +
     "This will delete the book record and its associated chapters. " +
     "The system will also attempt to remove its cover and manuscript."
   );

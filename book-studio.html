@@ -115,7 +115,7 @@
 <script>
 const SUPABASE_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"mp-management-auth-v1"}});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 let currentUser=null,currentRole="",books=[],selectedBook=null,sourceFile=null,sourcePdfBlob=null,sourcePdfMode=false,textDirty=false,previewUrl=null;
 const $=id=>document.getElementById(id);

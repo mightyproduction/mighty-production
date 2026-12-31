@@ -9,6 +9,7 @@ panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to boo
 <label>Logo image URL <input id="clUrl" type="url" placeholder="Paste a direct public https:// logo image URL"></label><div class="actions"><button type="button" class="light" id="clLoadUrl">Load logo from URL</button></div><label>Or choose logo image from this device <input id="clFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label>Or choose a finished cover image from this device <input id="clCoverFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><div class="actions"><button type="button" class="light" id="clLoadCoverFile">Load selected device cover into logo editor</button></div>
 <div class="actions"><button type="button" class="light" id="clSaved">Reload current cover</button><button type="button" class="light" id="clRemove">Remove logo background</button><button type="button" class="light" id="clReset">Reset logo</button></div>
 <label>Logo size <input id="clSize" type="range" min="5" max="95" value="25"></label>
+<label>Logo rotation (degrees) <input id="clRotation" type="range" min="-180" max="180" step="1" value="0"></label><p id="clRotationValue">Rotation: 0°</p><div class="actions"><button type="button" class="light" id="clRotateLeft">Rotate left 15°</button><button type="button" class="light" id="clRotateRight">Rotate right 15°</button><button type="button" class="light" id="clRotateReset">Reset rotation</button></div>
 <canvas id="clCanvas" aria-label="Book cover preview. Drag the logo to reposition it." style="display:block;width:100%;max-width:420px;max-height:700px;object-fit:contain;touch-action:none;background:#ddd;margin:12px auto;border:1px solid #bbb"></canvas>
 <p id="clStatus" role="status" aria-live="polite">Choose a book above to begin.</p>
 <div class="actions"><button type="button" class="gold" id="clApply">Prepare logo on cover</button><button type="button" class="gold" id="clSave">Save edited cover to this book</button></div>`;
@@ -29,7 +30,7 @@ async function refreshDesignerBooks(){try{status("Refreshing book list…");awai
 window.addEventListener("mighty-books-loaded",populateDesignerBooks);
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not read the selected image file."));im.src=u;});}finally{URL.revokeObjectURL(u);}}
-function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.drawImage(logo,x*canvas.width-w/2,y*canvas.height-h/2,w,h);}}
+function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.save();ctx.translate(x*canvas.width,y*canvas.height);ctx.rotate(Number($("clRotation").value)*Math.PI/180);ctx.drawImage(logo,-w/2,-h/2,w,h);ctx.restore();}}
 async function loadDeviceCover(f){try{if(!f)throw Error("Choose a cover image from your device first.");cover=await fileImage(f);logo=null;original=null;draw();const target=$("coverDesignUpload");if(target&&target.files[0]!==f){const transfer=new DataTransfer();transfer.items.add(f);target.files=transfer.files;}status("Device-uploaded cover loaded into the logo editor. Now add your logo.");}catch(e){status("Could not load device cover: "+e.message);}}
 $("coverDesignUpload").addEventListener("change",()=>loadDeviceCover($("coverDesignUpload").files[0]));
 $("clCoverFile").addEventListener("change",()=>loadDeviceCover($("clCoverFile").files[0]));
@@ -47,6 +48,11 @@ populateDesignerBooks();
 $("clLoadUrl").onclick=async()=>{try{const url=String($("clUrl").value||"").trim();const parsed=new URL(url);if(!["https:","http:"].includes(parsed.protocol))throw Error("Enter a direct http:// or https:// image URL.");status("Loading logo from URL…");original=await load(parsed.href);logo=original;draw();status("Logo loaded from URL. Drag it to position and adjust its size.");}catch(e){status("Could not load logo URL: "+e.message+" (The image host must allow cross-origin canvas use.)");}};
 $("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added from your device. Drag to position.");}catch(e){status(e.message);}};
 $("clSize").oninput=draw;
+function setRotation(value){const n=Math.max(-180,Math.min(180,Number(value)||0));$("clRotation").value=n;$("clRotationValue").textContent="Rotation: "+n+"°";draw();}
+$("clRotation").oninput=()=>setRotation($("clRotation").value);
+$("clRotateLeft").onclick=()=>setRotation(Number($("clRotation").value)-15);
+$("clRotateRight").onclick=()=>setRotation(Number($("clRotation").value)+15);
+$("clRotateReset").onclick=()=>setRotation(0);
 function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
 canvas.onpointerdown=e=>{if(!logo||!cover)return;const [a,b]=pos(e);dx=x-a;dy=y-b;drag=true;canvas.setPointerCapture(e.pointerId);};
 canvas.onpointermove=e=>{if(!drag)return;const [a,b]=pos(e);x=Math.max(0,Math.min(1,a+dx));y=Math.max(0,Math.min(1,b+dy));draw();};

@@ -6,7 +6,7 @@
 <header><strong>MIGHTY PRODUCTIONS · MANAGEMENT INBOX</strong><div><a id="back" href="director-dashboard.html" style="color:#fff;margin-right:14px">Dashboard</a><button id="signOut" class="light">Sign Out</button></div></header>
 <main><section class="panel"><h1 style="margin:0 0 7px">Incoming Author Submissions</h1><p class="muted">Books submitted through the public author form are delivered here for the Director and Manager. Download manuscripts and optional covers, then update the review status and leave internal notes.</p><div id="message" class="msg">Checking management access…</div><div class="filters"><input id="search" placeholder="Search title or author"><select id="filter"><option value="all">All submissions</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select><button id="refresh" class="gold">Refresh</button></div></section><section class="panel"><div id="list" class="muted">Loading submissions…</div></section></main>
 <script>
-const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q");
+const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q",{auth:{storageKey:"mp-management-auth-v1"}});
 const $=id=>document.getElementById(id);let rows=[];
 function msg(t,bad=false){$("message").textContent=t;$("message").style.borderLeftColor=bad?"#a83232":"#a47c35";}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}

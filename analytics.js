@@ -28,7 +28,7 @@ function visitorId(){
 }
 
 if(!window.supabase || !window.supabase.createClient) return;
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"mp-reader-auth-v1"}});
 const visitor=visitorId();
 
 async function track(eventType,details={}){

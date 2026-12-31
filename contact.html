@@ -162,7 +162,7 @@ Send us a message using the form below.
 const SUPABASE_URL = "https://alqysyohqwpdfdpgacmc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"mp-reader-auth-v1"}});
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"mp-reader-auth-v1",storage:window.sessionStorage}});
 
 /* LOAD CONTACT SETTINGS */
 

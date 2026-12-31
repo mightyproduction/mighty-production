@@ -127,7 +127,8 @@ const SUPABASE_KEY =
 
 const db = window.supabase.createClient(
 SUPABASE_URL,
-SUPABASE_KEY
+SUPABASE_KEY,
+{auth:{storageKey:"mp-management-auth-v1"}}
 );
 
 const form = document.getElementById("loginForm");

@@ -51,7 +51,7 @@
 <script>
 const SB_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
 const SB_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const client=window.supabase.createClient(SB_URL,SB_KEY);
+const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"mp-reader-auth-v1"}});
 const el=id=>document.getElementById(id);
 function message(t){el("status").textContent=t;}
 async function register(){
@@ -72,6 +72,14 @@ el("signOut").onclick=async()=>{await client.auth.signOut();el("accountPanel").c
 async function loadAccount(){
  const {data:{user}}=await client.auth.getUser();if(!user)return;
  const {data:profile,error}=await client.from("profiles").select("full_name,role").eq("id",user.id).single();if(error)throw error;
+ const role=String(profile.role||"").trim().toLowerCase();
+ if(!["reader","author"].includes(role)){
+  await client.auth.signOut();
+  el("accountPanel").classList.add("hidden");el("authorPanel").classList.add("hidden");
+  el("authPanel").classList.remove("hidden");
+  message("This is a management account and cannot be used in the public reader area. Please sign in with a Reader or Author account.");
+  return;
+ }
  el("authPanel").classList.add("hidden");el("accountPanel").classList.remove("hidden");
  el("welcome").textContent="Welcome, "+(profile.full_name||user.email);
  el("roleText").textContent="Account type: "+profile.role;

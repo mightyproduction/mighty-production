@@ -99,6 +99,8 @@ Discover original stories from our authors and explore our growing library.
 <div id="message" class="message">Loading published books...</div>
 <div class="collection" id="collection"></div>
 
+<section style="margin-top:55px"><div class="heading"><small>ANTHOLOGIES</small><h2>Story Collections</h2></div><p class="intro">Explore curated collections with one cover for the complete volume and a separate cover for every individual story.</p><div id="collectionsMessage" class="message">Loading story collections…</div><div class="collection" id="storyCollections"></div></section>
+
 <div class="note">
 <h2>Every Story Has a Voice.</h2>
 <p>Stay connected with Mighty Productions for upcoming publications.</p>
@@ -219,7 +221,31 @@ document.getElementById("favouritesOnly").addEventListener("change",renderBooks)
 document.getElementById("bookSearch").addEventListener("input",renderBooks);
 document.getElementById("authorFilter").addEventListener("change",renderBooks);
 document.getElementById("bookSort").addEventListener("change",renderBooks);
+
+async function loadStoryCollections(){
+ const box=document.getElementById("storyCollections"),notice=document.getElementById("collectionsMessage");
+ try{
+  const {data:rows,error}=await withPageTimeout(db.from("story_collections").select("id,title,author_name,publisher,synopsis,cover_path,created_at").eq("status","published").order("created_at",{ascending:false}),"Story collections");
+  if(error)throw error;box.replaceChildren();
+  if(!rows?.length){notice.textContent="No story collections have been published yet.";return;}
+  notice.style.display="none";
+  for(const c of rows){
+   const card=document.createElement("article");card.className="card";
+   const frame=document.createElement("div");frame.className="cover-frame";
+   if(c.cover_path){const img=document.createElement("img");img.className="cover";img.src=await getCoverUrl(c.cover_path);img.alt="Cover of "+c.title;img.loading="lazy";frame.append(img);}
+   else{frame.textContent="MIGHTY PRODUCTIONS";frame.style.color="#e4c17b";frame.style.background="#243c33";}
+   card.append(frame);
+   const title=document.createElement("h3");title.textContent=c.title;card.append(title);
+   const by=document.createElement("div");by.className="author";by.textContent="Collection by "+c.author_name;card.append(by);
+   const publisher=document.createElement("p");publisher.textContent="Publisher: "+c.publisher;card.append(publisher);
+   if(c.synopsis){const desc=document.createElement("p");desc.textContent=c.synopsis;card.append(desc);}
+   const link=document.createElement("a");link.className="read";link.href="collection.html?id="+encodeURIComponent(c.id);link.textContent="Explore Collection";card.append(link);
+   box.append(card);
+  }
+ }catch(e){console.error("Story collection loading error:",e);notice.textContent="Story collections could not be loaded at the moment.";}
+}
 loadBooks();
+loadStoryCollections();
 </script>
 
 <script src="reader-library.js"></script>

@@ -5610,36 +5610,17 @@ async function loadFeaturedAuthors(){
   content.style.display="none";
 
   try{
-    // The homepage feature setting is optional. If it cannot be fetched,
-    // continue loading the featured authors rather than blocking the section.
-    let features={};
-    try{
-      const homeSettings=await db.from("website_content")
-        .select("content").eq("page_key","home").maybeSingle();
-      if(homeSettings.error){
-        console.warn("Homepage feature settings unavailable; showing featured authors by default:",homeSettings.error);
-      }else{
-        features=homeSettings.data?.content?.homepage_features||{};
-      }
-    }catch(settingsError){
-      console.warn("Homepage feature settings request failed; showing featured authors by default:",settingsError);
-    }
-
-    if(features.featured_authors_enabled===false){
-      section.style.display="none";
-      return;
-    }
-
-    let featuredResult;
-    for(let attempt=0;attempt<2;attempt++){
-      featuredResult=await db
-        .from("featured_authors")
-        .select("author_id,full_photo_url,short_description,display_order")
-        .eq("is_active",true)
-        .order("display_order",{ascending:true});
-      if(!featuredResult.error) break;
-      if(attempt===0) await new Promise(resolve=>setTimeout(resolve,800));
-    }
+    // Fetch settings and featured entries concurrently, rather than waiting
+    // for the settings request before starting the featured-author query.
+    const settingsPromise=withPageTimeout(db.from("website_content")
+      .select("content").eq("page_key","home").maybeSingle(),"Homepage settings",4000)
+      .catch(error=>{console.warn("Homepage settings unavailable:",error);return null;});
+    const featuredPromise=withPageTimeout(db.from("featured_authors")
+      .select("author_id,full_photo_url,short_description,display_order")
+      .eq("is_active",true).order("display_order",{ascending:true}),"Featured authors",12000);
+    const [settingsResult,featuredResult]=await Promise.all([settingsPromise,featuredPromise]);
+    const features=settingsResult?.data?.content?.homepage_features||{};
+    if(features.featured_authors_enabled===false){section.style.display="none";return;}
 
     const {data,error}=featuredResult||{};
     if(error) throw error;
@@ -5657,9 +5638,9 @@ async function loadFeaturedAuthors(){
     // display if the separate authors lookup is unavailable.
     let authorsData=[];
     try{
-      const authorResult=await db.from("authors")
+      const authorResult=await withPageTimeout(db.from("authors")
         .select("id,name")
-        .in("id",authorIds);
+        .in("id",authorIds),"Featured author names",4000);
       if(!authorResult.error) authorsData=authorResult.data||[];
       else console.warn("Featured author names unavailable:",authorResult.error);
     }catch(authorLookupError){

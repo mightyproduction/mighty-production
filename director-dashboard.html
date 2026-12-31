@@ -149,7 +149,7 @@ header h1{font-size:21px}
 
 <section id="backup" class="card dashboard-section">
   <h2>Website Content Backup</h2>
-  <p class="small-note">Download a Director-only JSON backup of books, chapters, authors, featured authors, website content, contact settings and manuscript version records. Visitor messages and staff profiles are excluded for privacy. Files stored in Supabase Storage (PDFs, covers and photographs) are not included in this JSON export.</p>
+  <p class="small-note">Download a Director-only JSON backup of books, chapters, book parts, authors, featured authors, website content, contact settings and manuscript version records. Visitor messages and staff profiles are excluded for privacy. Files stored in Supabase Storage (PDFs, covers and photographs) are not included in this JSON export.</p>
   <div class="actions"><button type="button" id="downloadContentBackup">Download Content Backup</button><span id="backupStatus" class="small-note" aria-live="polite"></span></div>
 </section>
 
@@ -376,7 +376,7 @@ async function exportContentBackup(){
   const status=document.getElementById("backupStatus");
   button.disabled=true;
   status.textContent="Preparing your content backup…";
-  const tables=["books","book_chapters","authors","featured_authors","website_content","contact_settings","book_versions"];
+  const tables=["books","book_chapters","book_parts","authors","featured_authors","website_content","contact_settings","book_versions"];
   try{
     const entries=await Promise.all(tables.map(async table=>{
       const {data,error}=await db.from(table).select("*");

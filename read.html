@@ -360,7 +360,7 @@ pdfjs.GlobalWorkerOptions.workerSrc =
 const db = window.supabase.createClient(
 "https://alqysyohqwpdfdpgacmc.supabase.co",
 "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q",
-{auth:{storageKey:"mp-reader-auth-v1"}}
+{auth:{storageKey:"mp-reader-auth-v1",storage:window.sessionStorage}}
 );
 
 /* PAGE ELEMENTS */

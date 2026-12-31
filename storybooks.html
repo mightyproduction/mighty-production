@@ -122,7 +122,7 @@ const SUPABASE_KEY = "sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
-);
+,{auth:{storageKey:"mp-reader-auth-v1"}});
 
 function withPageTimeout(promise,label,milliseconds=12000){
   let timer;

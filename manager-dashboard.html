@@ -1116,10 +1116,10 @@ document.getElementById("refreshDashboard")?.addEventListener("click",async()=>{
  button.disabled=true;button.textContent="Refreshing…";
  showMessage("Refreshing books and submission totals…","#98701f");
  try{
-  await Promise.allSettled([loadBooks(),loadSubmissionCount()]);
+  const results=await Promise.all([loadBooks(),loadSubmissionCount()]);
   const stamp=document.getElementById("lastUpdated");
   if(stamp)stamp.textContent="Last refreshed: "+new Date().toLocaleString();
-  showMessage("Dashboard refresh finished. Check any section that reports an error.","green");
+  showMessage(results.every(Boolean)?"Dashboard refreshed successfully.":"Refresh completed with an error. Check the section showing the problem.",results.every(Boolean)?"green":"#9b3030");
  }finally{button.disabled=false;button.textContent="Refresh dashboard";}
 });
 if(!window.supabase){

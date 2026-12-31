@@ -51,7 +51,7 @@
 <script>
 const SB_URL="https://alqysyohqwpdfdpgacmc.supabase.co";
 const SB_KEY="sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q";
-const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"mp-reader-auth-v1"}});
+const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"mp-reader-auth-v1",storage:window.sessionStorage}});
 const el=id=>document.getElementById(id);
 function message(t){el("status").textContent=t;}
 async function register(){

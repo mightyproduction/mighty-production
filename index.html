@@ -5385,6 +5385,13 @@ function getBookCoverUrl(coverPath){
   }
 }
 
+/* Shared homepage settings: one request for all sections. */
+let homeSettingsPromise;
+function getHomeSettings(){
+  if(!homeSettingsPromise) homeSettingsPromise=withPageTimeout(db.from("website_content").select("content").eq("page_key","home").maybeSingle(),"Homepage settings",4000);
+  return homeSettingsPromise;
+}
+
 /* DYNAMIC PUBLISHED BOOKS */
 
 async function loadBooks(){
@@ -5399,8 +5406,7 @@ async function loadBooks(){
   try{
     let bookDisplay={show_synopsis:false,show_read_more:true,horizontal_scroll:false};
     try{
-      const settingsResult=await withPageTimeout(db.from("website_content")
-        .select("content").eq("page_key","home").maybeSingle(),"Homepage display settings",4000);
+      const settingsResult=await getHomeSettings();
       if(!settingsResult.error && settingsResult.data?.content?.book_display){
         const saved=settingsResult.data.content.book_display;
         bookDisplay={
@@ -5742,7 +5748,7 @@ async function loadAuthorOfMonth(){
   const content=document.getElementById("authorOfMonthContent");
   section.style.display="none";
   try{
-    const {data,error}=await db.from("website_content").select("content").eq("page_key","home").maybeSingle();
+    const {data,error}=await getHomeSettings();
     if(error)throw error;
     const feature=data?.content?.homepage_features||{};
     if(feature.author_of_month_enabled!==true||!feature.author_of_month_id)return;

@@ -84,7 +84,7 @@
 </section>
 <section class="panel" id="partsPanel">
 <h2>Book Parts (optional)</h2>
-<p class="muted small">For a standalone book, leave this empty. The existing manuscript is Part 1 when you add another part. Save a new book first, then select it in the library to add Part 2.</p>
+<p class="muted small">For a standalone book, leave this empty. You can also select an existing published book here: its current manuscript remains Part 1, and adding Part 2 converts it into one multipart publication. You can return later to add Part 3 and further parts.</p>
 <div id="partsStatus" class="notice" aria-live="polite">Select a book in the library.</div>
 <div class="field"><label for="partNumber">Part number</label><input id="partNumber" type="number" min="2" step="1" value="2"></div>
 <div class="field"><label for="partMode">Manuscript method</label><select id="partMode"><option value="upload">Upload PDF</option><option value="paste">Paste or type text</option></select></div>
@@ -519,7 +519,7 @@ async function refreshParts(){
  const {data,error}=await db.from("book_parts").select("id,part_number,status").eq("book_id",book.id).order("part_number");
  if(selectedBook!==book)return;
  if(error){status.textContent="Could not load parts: "+error.message;return;}
- const parts=data||[];status.textContent=parts.length?"Part 1 is the original manuscript.":"No extra parts. This book remains standalone.";
+ const parts=data||[];status.textContent=parts.length?"Part 1 is the original manuscript. This book has "+parts.length+" additional part(s).":"No extra parts yet. This book is still a standalone publication. Add Part 2 below to convert it; the current manuscript remains Part 1.";
  let next=2;while(parts.some(p=>p.part_number===next))next++;
  $("partNumber").value=next;
  for(const p of parts){

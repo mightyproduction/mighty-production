@@ -36,7 +36,7 @@
 </form></section></main>
 <footer class="foot">© 2026 Mighty Productions · Where stories find a voice.<br><a href="officials.html">Officials' Portal</a></footer>
 <script>
-const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q");
+const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q",{auth:{storageKey:"mp-reader-auth-v1"}});
 const $=id=>document.getElementById(id);
 function show(text,error=false){$("message").style.display="block";$("message").classList.toggle("error",error);$("message").textContent=text;}
 function cleanName(n){return String(n||"upload").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-110)||"upload";}

@@ -85,7 +85,7 @@ async function loadAccount(){
  const {data:{user}}=await client.auth.getUser();if(!user)return;
  const {data:profile,error}=await client.from("profiles").select("full_name,role").eq("id",user.id).single();if(error)throw error;
  const role=String(profile.role||"").trim().toLowerCase();
- if(!["reader","author"].includes(role)){
+ if(!["reader","author","director","manager","editor"].includes(role)){
   await client.auth.signOut();
   el("accountPanel").classList.add("hidden");el("authorPanel").classList.add("hidden");
   el("authPanel").classList.remove("hidden");
@@ -96,7 +96,7 @@ async function loadAccount(){
  el("welcome").textContent="Welcome, "+(profile.full_name||user.email);
  el("roleText").textContent="Account type: "+profile.role;
  message("Signed in successfully.");
- if(profile.role==="author"){el("authorPanel").classList.remove("hidden");await loadAuthorProfile(user,profile);}
+ if(["author","director","manager","editor"].includes(role)){el("authorPanel").classList.remove("hidden");await loadAuthorProfile(user,profile);}
  await Promise.all([loadSaved(user.id),loadProgress(user.id),loadReviews(user.id),loadSubmissions(user.id),loadNotifications(user.id)]);
 }
 async function loadAuthorProfile(user,profile){

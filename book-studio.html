@@ -144,10 +144,38 @@ function renderCoverBookOptions(){
  if(previous&&books.some(b=>b.id===previous))select.value=previous;
 }
 function selectedCoverBook(){return books.find(b=>b.id===$("coverBookSelect").value)||null;}
+function resolveStudioCoverUrl(value){
+ if(!value||typeof value!=="string")return "";
+ const raw=value.trim();if(!raw)return "";
+ if(raw.startsWith("https://")||raw.startsWith("http://"))return raw;
+ const marker="/storage/v1/object/public/book-covers/";
+ const at=raw.indexOf(marker);
+ if(at>=0)return SUPABASE_URL+raw.substring(at);
+ let path=raw;
+ while(path.startsWith("/"))path=path.slice(1);
+ if(path.startsWith("book-covers/"))path=path.substring("book-covers/".length);
+ else if(path.startsWith("storage/v1/object/public/book-covers/"))path=path.substring("storage/v1/object/public/book-covers/".length);
+ return db.storage.from("book-covers").getPublicUrl(path).data?.publicUrl||"";
+}
 function loadCoverBookFields(){
  const b=selectedCoverBook();if(!b)return;
  $("coverTitle").value=b.title||"";$("coverAuthor").value=b.author_name||"";
- $("coverStudioStatus").textContent="Selected: "+b.title+". Use the logo designer below to load and edit this book’s existing cover, or upload a replacement cover image.";
+ const preview=$("coverStudioImagePreview");
+ if(b.cover_path){
+  const url=resolveStudioCoverUrl(b.cover_path);
+  preview.onerror=()=>{preview.style.display="none";$("coverStudioStatus").textContent="The book is selected, but its saved cover could not be previewed. You can still use Reload current cover in the logo editor or upload a replacement.";};
+  preview.onload=()=>{preview.style.display="block";};
+  preview.src=url;preview.style.display="block";
+  $("coverStudioStatus").textContent="Selected: "+b.title+". Existing cover is loading. You do not need to upload it again to edit it. The saved cover will open in the logo/text editor below.";
+ }else{
+  preview.removeAttribute("src");preview.style.display="none";
+  $("coverStudioStatus").textContent="Selected: "+b.title+". This book has no saved cover yet. Choose a finished cover image from your device or enter an image URL.";
+ }
+ const designerSelect=$("clBookSelect");
+ if(designerSelect&&designerSelect.value!==String(b.id)){
+  designerSelect.value=String(b.id);
+  designerSelect.dispatchEvent(new Event("change"));
+ }
 }
 $("coverBookSelect").addEventListener("change",loadCoverBookFields);
 $("saveCoverDetails").addEventListener("click",async()=>{

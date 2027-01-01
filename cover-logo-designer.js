@@ -103,49 +103,40 @@ function populateDesignerBooks(){
 }
 async function refreshDesignerBooks(){
  const select=$("clBookSelect");
- const upper=$("coverBookSelect");
  try{
-  status("Connecting to the book library…");
-  if(select)select.replaceChildren(new Option("Loading books…",""));
-  if(upper)upper.replaceChildren(new Option("Loading books…",""));
-  // Query the authenticated Supabase client directly. Do not depend on the
-  // parent page's initial load event, which can be missed during iframe/script startup.
-  let timer;
-  let result;
-  try{
-   const request=db.from("books")
-    .select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at")
-    .order("created_at",{ascending:false});
-   result=await Promise.race([
-    request,
-    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The book-list request timed out after 20 seconds. Check the connection and signed-in account access.")),20000);})
-   ]);
-  }finally{clearTimeout(timer);}
-  const {data,error}=result;
-  if(error)throw error;
-  books=Array.isArray(data)?data:[];
-  if(typeof renderBooks==="function")renderBooks();
-  if(typeof renderCoverBookOptions==="function")renderCoverBookOptions();
-  window.dispatchEvent(new CustomEvent("mighty-books-loaded"));
+  status("Waiting for Book Studio to finish signing in and load its book list…");
+  // Use the parent Book Studio's authenticated session and canonical list.
+  // Do not start a second query while Supabase auth is still initializing.
+  if(window.mightyBookStudioReady)await window.mightyBookStudioReady;
+  if(typeof loadBooks!=="function")throw new Error("The Book Studio book loader is unavailable. Reload the page.");
+  await loadBooks();
   populateDesignerBooks();
   if(!books.length){
-   status("The library request succeeded, but no books are visible to this signed-in account. Check its Director/Manager access.");
+   if(select)select.replaceChildren(new Option("No books available to this account",""));
+   status("Book Studio loaded successfully, but no books are available to this account.");
    return;
   }
-  status("Loaded "+books.length+" books. Choose one from the dropdown above.");
+  status("Loaded "+books.length+" books. Choose a book in this logo editor dropdown.");
  }catch(error){
   const message=error?.message||String(error);
   if(select)select.replaceChildren(new Option("Could not load books — tap Refresh book list",""));
-  if(upper)upper.replaceChildren(new Option("Could not load books — see logo editor message",""));
   status("Book list error: "+message);
  }
 }
 window.addEventListener("mighty-books-loaded",populateDesignerBooks);
-// Populate immediately if the parent page already has data. If not, perform
-// an independent authenticated fetch so a missed startup event cannot leave the
-// dropdown permanently stuck on "Loading books…".
+// Wait for the parent Book Studio to restore the management session and
+// load its canonical book list. This avoids racing Supabase auth initialization.
 populateDesignerBooks();
-if(!Array.isArray(books)||books.length===0)refreshDesignerBooks();
+if(window.mightyBookStudioReady){
+ window.mightyBookStudioReady.then(()=>{
+  populateDesignerBooks();
+  if(!Array.isArray(books)||books.length===0){
+   const select=$("clBookSelect");
+   if(select)select.replaceChildren(new Option("No books available — use Refresh book list",""));
+   status("The Book Studio did not return any books. Use Refresh book list to retry.");
+  }
+ }).catch(error=>status("Book Studio startup failed: "+(error?.message||error)));
+}
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not read the selected image file."));im.src=u;});}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.save();ctx.translate(x*canvas.width,y*canvas.height);ctx.rotate(Number($("clRotation").value)*Math.PI/180);ctx.drawImage(logo,-w/2,-h/2,w,h);ctx.restore();}layers.forEach(textDraw);}

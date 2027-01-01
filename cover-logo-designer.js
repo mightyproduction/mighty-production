@@ -110,9 +110,18 @@ async function refreshDesignerBooks(){
   if(upper)upper.replaceChildren(new Option("Loading books…",""));
   // Query the authenticated Supabase client directly. Do not depend on the
   // parent page's initial load event, which can be missed during iframe/script startup.
-  const {data,error}=await db.from("books")
-   .select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at")
-   .order("created_at",{ascending:false});
+  let timer;
+  let result;
+  try{
+   const request=db.from("books")
+    .select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at")
+    .order("created_at",{ascending:false});
+   result=await Promise.race([
+    request,
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The book-list request timed out after 20 seconds. Check the connection and signed-in account access.")),20000);})
+   ]);
+  }finally{clearTimeout(timer);}
+  const {data,error}=result;
   if(error)throw error;
   books=Array.isArray(data)?data:[];
   if(typeof renderBooks==="function")renderBooks();

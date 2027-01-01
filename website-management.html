@@ -40,6 +40,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .preview-box img{max-width:100%;max-height:260px;object-fit:contain;margin:12px 0}
 .editor-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .editor-heading h2{margin:0}
+
+.home-manager{border:1px solid #dfe4da;background:#fff;border-radius:8px;padding:14px;margin:14px 0}
+.manager-list{display:grid;gap:8px;margin-top:12px}
+.manager-item{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #dfe4da;border-radius:7px;background:#fff;min-width:0}
+.manager-item[draggable="true"]{cursor:grab}
+.manager-item.dragging{opacity:.45;border-style:dashed}
+.manager-item .drag-grip{font-size:20px;color:#7a887e}
+.manager-item .item-name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.manager-item .item-actions{display:flex;gap:5px;flex-shrink:0}
+.manager-item button{padding:7px 10px}
+.manager-item input[type="checkbox"]{width:auto;flex-shrink:0}
+.manager-item .small-note{font-size:12px;color:#68746b;font-weight:400}
+.manager-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.manager-tools button{padding:8px 12px}
+@media(max-width:520px){.manager-item{gap:6px;padding:8px}.manager-item .item-actions button{padding:7px 8px;font-size:12px}.manager-item .drag-grip{font-size:17px}}
+
 @media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.grid{grid-template-columns:1fr}.card{padding:16px}header{align-items:flex-start}.editor-heading{align-items:flex-start}}
 </style>
@@ -214,6 +230,28 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <p class="note">The announcement text above will only appear on the homepage when this is enabled.</p>
     </div>
 
+    <div id="homepageLayoutManager" class="home-manager">
+      <h3>Homepage Layout Manager</h3>
+      <p class="note">Drag sections into your preferred order, or use the arrow buttons. Untick a section to hide it from visitors. These settings do not delete content.</p>
+      <div id="homepageSectionOrderList" class="manager-list" aria-label="Homepage section order"></div>
+      <div class="manager-tools"><button type="button" class="secondary" id="resetHomepageLayout">Restore default order and visibility</button></div>
+    </div>
+
+    <div id="homepageBookOrderManager" class="home-manager">
+      <h3>Book Display Manager</h3>
+      <p class="note">Choose which published books appear and arrange their order. If “Show only selected books” is off, every published book remains visible. New books are added at the end until you arrange them.</p>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+        <input id="homepageCuratedBooksOnly" type="checkbox" style="width:auto">
+        Show only selected books on the homepage
+      </label>
+      <div id="homepageBookOrderList" class="manager-list" aria-label="Homepage book order"><p class="note">Published books will appear here when the manager loads.</p></div>
+      <div class="manager-tools">
+        <button type="button" class="secondary" id="selectAllHomepageBooks">Select all books</button>
+        <button type="button" class="secondary" id="resetHomepageBookOrder">Restore newest-first order</button>
+      </div>
+      <p id="homepageBookManagerStatus" class="note" aria-live="polite"></p>
+    </div>
+
     <div id="homeBookSettings" class="section-editor">
       <h3>Homepage Book Display</h3>
       <p class="note">These controls affect the public homepage book cards. They do not delete or change any saved book synopsis.</p>
@@ -341,6 +379,118 @@ function backToPages(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+const HOME_SECTION_DEFS=[
+  {id:"home",label:"Welcome / Hero"},
+  {id:"featured-authors",label:"Featured Authors"},
+  {id:"author-of-month",label:"Author of the Month"},
+  {id:"books",label:"Published Storybooks"},
+  {id:"submit-book",label:"Author Submission Invitation"},
+  {id:"about",label:"About Mighty Productions"},
+  {id:"authors",label:"Meet Our Authors"},
+  {id:"contact",label:"Contact"}
+];
+let homepageSectionOrder=HOME_SECTION_DEFS.map(item=>item.id);
+let homepageHiddenSections=[];
+let homepageBookRecords=[];
+let homepageBookManagerLoaded=false;
+let homepageBookSavedConfig={};
+let homepageBookOrder=[];
+let homepageSelectedBookIds=[];
+let homepageCuratedMode=false;
+
+function moveArrayItem(list,from,to){
+  if(from<0||to<0||from>=list.length||to>=list.length||from===to)return list;
+  const copy=list.slice();const [item]=copy.splice(from,1);copy.splice(to,0,item);return copy;
+}
+function renderHomepageSectionOrder(){
+  const list=document.getElementById("homepageSectionOrderList");if(!list)return;
+  list.replaceChildren();
+  homepageSectionOrder.forEach((id,index)=>{
+    const def=HOME_SECTION_DEFS.find(item=>item.id===id);if(!def)return;
+    const row=document.createElement("div");row.className="manager-item";row.draggable=true;row.dataset.id=id;
+    const grip=document.createElement("span");grip.className="drag-grip";grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
+    const check=document.createElement("input");check.type="checkbox";check.checked=!homepageHiddenSections.includes(id);check.setAttribute("aria-label","Show "+def.label);
+    check.addEventListener("change",()=>{homepageHiddenSections=check.checked?homepageHiddenSections.filter(x=>x!==id):[...homepageHiddenSections,id];});
+    const name=document.createElement("span");name.className="item-name";name.textContent=def.label;
+    const actions=document.createElement("span");actions.className="item-actions";
+    [["↑",-1],["↓",1]].forEach(([symbol,delta])=>{
+      const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=symbol;
+      b.disabled=index+delta<0||index+delta>=homepageSectionOrder.length;
+      b.setAttribute("aria-label",(delta<0?"Move up ":"Move down ")+def.label);
+      b.addEventListener("click",()=>{homepageSectionOrder=moveArrayItem(homepageSectionOrder,index,index+delta);renderHomepageSectionOrder();});
+      actions.appendChild(b);
+    });
+    row.append(grip,check,name,actions);
+    row.addEventListener("dragstart",event=>{row.classList.add("dragging");event.dataTransfer.setData("text/plain",id);event.dataTransfer.effectAllowed="move";});
+    row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+    row.addEventListener("dragover",event=>{event.preventDefault();event.dataTransfer.dropEffect="move";});
+    row.addEventListener("drop",event=>{event.preventDefault();const moving=event.dataTransfer.getData("text/plain");const from=homepageSectionOrder.indexOf(moving),to=homepageSectionOrder.indexOf(id);homepageSectionOrder=moveArrayItem(homepageSectionOrder,from,to);renderHomepageSectionOrder();});
+    list.appendChild(row);
+  });
+}
+function renderHomepageBookOrder(){
+  const list=document.getElementById("homepageBookOrderList");if(!list)return;
+  list.replaceChildren();
+  if(!homepageBookRecords.length){
+    const p=document.createElement("p");p.className="note";p.textContent="No published books were found. You can still manage the homepage layout.";list.appendChild(p);return;
+  }
+  homepageBookOrder.forEach((id,index)=>{
+    const book=homepageBookRecords.find(item=>String(item.id)===String(id));if(!book)return;
+    const row=document.createElement("div");row.className="manager-item";row.draggable=true;row.dataset.id=String(id);
+    const grip=document.createElement("span");grip.className="drag-grip";grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
+    const check=document.createElement("input");check.type="checkbox";check.checked=homepageSelectedBookIds.includes(String(id));check.disabled=!homepageCuratedMode;
+    check.setAttribute("aria-label","Include "+(book.title||"Untitled book"));
+    check.addEventListener("change",()=>{homepageSelectedBookIds=check.checked?[...new Set([...homepageSelectedBookIds,String(id)])]:homepageSelectedBookIds.filter(x=>x!==String(id));});
+    const label=document.createElement("span");label.className="item-name";
+    const title=document.createElement("span");title.textContent=book.title||"Untitled book";
+    const meta=document.createElement("span");meta.className="small-note";meta.textContent=book.author_name||"";
+    label.append(title,document.createElement("br"),meta);
+    const actions=document.createElement("span");actions.className="item-actions";
+    [["↑",-1],["↓",1]].forEach(([symbol,delta])=>{
+      const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=symbol;
+      b.disabled=index+delta<0||index+delta>=homepageBookOrder.length;
+      b.setAttribute("aria-label",(delta<0?"Move up ":"Move down ")+(book.title||"book"));
+      b.addEventListener("click",()=>{homepageBookOrder=moveArrayItem(homepageBookOrder,index,index+delta);renderHomepageBookOrder();});
+      actions.appendChild(b);
+    });
+    row.append(grip,check,label,actions);
+    row.addEventListener("dragstart",event=>{row.classList.add("dragging");event.dataTransfer.setData("text/plain",String(id));event.dataTransfer.effectAllowed="move";});
+    row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+    row.addEventListener("dragover",event=>{event.preventDefault();event.dataTransfer.dropEffect="move";});
+    row.addEventListener("drop",event=>{event.preventDefault();const moving=event.dataTransfer.getData("text/plain");const from=homepageBookOrder.indexOf(moving),to=homepageBookOrder.indexOf(String(id));homepageBookOrder=moveArrayItem(homepageBookOrder,from,to);renderHomepageBookOrder();});
+    list.appendChild(row);
+  });
+}
+async function loadHomepageBookChoices(savedDisplay={}){
+  const status=document.getElementById("homepageBookManagerStatus");
+  status.textContent="Loading published books...";
+  homepageBookManagerLoaded=false;
+  homepageBookSavedConfig={...savedDisplay};
+  try{
+    const {data,error}=await db.from("books").select("id,title,author_name,created_at").eq("status","published").order("created_at",{ascending:false});
+    if(error)throw error;
+    homepageBookRecords=data||[];
+    homepageBookManagerLoaded=true;
+    const ids=homepageBookRecords.map(book=>String(book.id));
+    const savedOrder=Array.isArray(savedDisplay.book_order)?savedDisplay.book_order.map(String):[];
+    homepageBookOrder=[...savedOrder.filter(id=>ids.includes(id)),...ids.filter(id=>!savedOrder.includes(id))];
+    homepageCuratedMode=savedDisplay.curated_mode===true;
+    homepageSelectedBookIds=Array.isArray(savedDisplay.selected_book_ids)?savedDisplay.selected_book_ids.map(String).filter(id=>ids.includes(id)):ids.slice();
+    document.getElementById("homepageCuratedBooksOnly").checked=homepageCuratedMode;
+    renderHomepageBookOrder();
+    status.textContent=homepageBookRecords.length+" published book(s) available. Drag or use arrows to arrange them.";
+  }catch(error){
+    console.error("Homepage book choices could not be loaded:",error);
+    status.textContent="Could not load published books: "+error.message;
+    const list=document.getElementById("homepageBookOrderList");
+    if(list){list.replaceChildren();const p=document.createElement("p");p.className="note";p.textContent="Book choices could not be loaded. Existing saved book order will be preserved.";list.appendChild(p);}
+  }
+}
+document.getElementById("homepageCuratedBooksOnly").addEventListener("change",function(){homepageCuratedMode=this.checked;renderHomepageBookOrder();});
+document.getElementById("selectAllHomepageBooks").addEventListener("click",()=>{homepageSelectedBookIds=homepageBookRecords.map(book=>String(book.id));renderHomepageBookOrder();});
+document.getElementById("resetHomepageBookOrder").addEventListener("click",()=>{homepageBookOrder=homepageBookRecords.map(book=>String(book.id));renderHomepageBookOrder();});
+document.getElementById("resetHomepageLayout").addEventListener("click",()=>{homepageSectionOrder=HOME_SECTION_DEFS.map(item=>item.id);homepageHiddenSections=[];renderHomepageSectionOrder();});
+
 function collectContent(){
   const sections=[];
 
@@ -378,7 +528,14 @@ function collectContent(){
     book_display:{
       show_synopsis:document.getElementById("showSynopsis").checked,
       show_read_more:document.getElementById("showReadMore").checked,
-      horizontal_scroll:document.getElementById("horizontalBooks").checked
+      horizontal_scroll:document.getElementById("horizontalBooks").checked,
+      curated_mode:currentPage==="home"&&!homepageBookManagerLoaded?(homepageBookSavedConfig.curated_mode===true):homepageCuratedMode,
+      selected_book_ids:currentPage==="home"&&!homepageBookManagerLoaded?(homepageBookSavedConfig.selected_book_ids||[]):homepageSelectedBookIds.slice(),
+      book_order:currentPage==="home"&&!homepageBookManagerLoaded?(homepageBookSavedConfig.book_order||[]):homepageBookOrder.slice()
+    },
+    homepage_layout:{
+      section_order:homepageSectionOrder.slice(),
+      hidden_sections:homepageHiddenSections.slice()
     }
   };
 }
@@ -416,6 +573,13 @@ function displayContent(content){
   document.getElementById("showSynopsis").checked=bookDisplay.show_synopsis===true;
   document.getElementById("showReadMore").checked=bookDisplay.show_read_more!==false;
   document.getElementById("horizontalBooks").checked=bookDisplay.horizontal_scroll===true;
+
+  const layout=content.homepage_layout||{};
+  const validSectionIds=HOME_SECTION_DEFS.map(item=>item.id);
+  const savedSectionOrder=Array.isArray(layout.section_order)?layout.section_order.filter(id=>validSectionIds.includes(id)):[];
+  homepageSectionOrder=[...savedSectionOrder,...validSectionIds.filter(id=>!savedSectionOrder.includes(id))];
+  homepageHiddenSections=Array.isArray(layout.hidden_sections)?layout.hidden_sections.filter(id=>validSectionIds.includes(id)):[];
+  renderHomepageSectionOrder();
 
   for(let i=1;i<=4;i++){
     const section=(content.sections||[])[i-1]||{};
@@ -659,6 +823,7 @@ async function loadPage(){
     if(error)throw error;
 
     displayContent(data?.content||{});
+    if(currentPage==="home") await loadHomepageBookChoices(data?.content?.book_display||{});
 
     setStatus(
       "loadStatus",

@@ -37,6 +37,7 @@ textPanel.innerHTML=`<h3>Cover text designer</h3><p>Add words to the cover previ
 // Keep the artwork preview immediately above the controls, so changes are visible
 // without scrolling past the entire editor.
 const coverCanvas=$("clCanvas");
+panel.appendChild(textPanel);
 panel.insertBefore(coverCanvas,textPanel);
 coverCanvas.style.cssText+=";position:sticky;top:8px;z-index:5;width:100%;max-width:420px;max-height:52vh;height:auto;object-fit:contain;background:#f1f1ed;box-shadow:0 5px 18px #172b2720";
 textPanel.style.cssText+=";background:#fff;position:relative";

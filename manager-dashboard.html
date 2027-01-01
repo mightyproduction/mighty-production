@@ -16,7 +16,20 @@ button{border:0;padding:12px 15px;border-radius:5px;cursor:pointer;font-weight:b
 button:disabled{opacity:.6;cursor:not-allowed}
 .logout{background:#b38b35;color:white}
 main{padding:22px;max-width:1100px;margin:auto}
-h1{margin-bottom:8px}.manager-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0;padding:13px;background:#fff;border:1px solid #e2e5dc;border-radius:8px}.manager-shortcuts a{display:inline-block;padding:9px 12px;border-radius:5px;background:#e8ece6;color:#26372f;text-decoration:none;font-size:13px;font-weight:bold}.manager-shortcuts a:hover{background:#e4c17b}
+h1{margin-bottom:8px}
+.manager-home{background:#fff;border:1px solid #e2e5dc;border-radius:10px;padding:20px;margin:18px 0 22px;box-shadow:0 2px 8px #00000008}
+.manager-eyebrow{font-size:11px;font-weight:bold;letter-spacing:1.4px;color:#a27b28}
+.manager-home h2{margin:5px 0 4px;color:#172b27}
+.manager-home-note{color:#68766f;font-size:13px;margin:0 0 15px}
+.manager-nav-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+.manager-nav-tile{min-height:112px;border:1px solid #e2e5dc;border-radius:9px;background:#f7f8f4;color:#26372f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:13px}
+.manager-nav-tile:hover,.manager-nav-tile.active{background:#f7f0df;border-color:#c49a43}
+.manager-nav-icon{font-size:30px;line-height:1.1}
+.manager-panel{margin:18px 0;background:#fff;border:1px solid #e2e5dc;border-radius:9px;padding:18px;box-shadow:0 2px 8px #00000008}
+.manager-panel h2{margin-bottom:12px;color:#172b27}
+.manager-embedded-tool{width:100%;height:78vh;min-height:620px;border:1px solid #e2e5dc;border-radius:7px;background:#fff}
+.manager-panel[hidden]{display:none!important}
+@media(max-width:520px){.manager-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-nav-tile{min-height:100px}.manager-embedded-tool{height:75vh;min-height:560px}}
 #message{margin:15px 0;padding:12px;background:white;border-radius:6px;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:22px 0}
 .stat{background:white;padding:20px;border-radius:9px;box-shadow:0 2px 8px #00000010}
@@ -105,7 +118,17 @@ input:focus,textarea:focus{outline:3px solid #e4c17b55;border-color:#bd984f}
 
 <h1>Manager Dashboard</h1>
 <p id="welcome">Loading manager account...</p>
-<nav class="manager-shortcuts" aria-label="Manager quick navigation"><a href="#bookFormSection">Add or Edit Books</a><a href="#books">Book Management</a><a href="submission-inbox.html">Incoming Author Submissions</a><a href="book-studio.html">Book Studio &amp; PDF Versions</a><a href="collection-studio.html">Story Collection Studio</a><a href="review-moderation.html">Reader Reviews</a><a href="author-account-management.html">Create Author Account</a></nav>
+<section id="manager-dashboard-home" class="manager-home">
+  <div><span class="manager-eyebrow">MANAGER CONTROL CENTRE</span><h2>What would you like to manage?</h2><p class="manager-home-note">Choose an icon to open that workspace. Your other tools remain available here.</p></div>
+  <nav class="manager-nav-grid" aria-label="Manager tools">
+    <button type="button" class="manager-nav-tile" data-manager-panel="booksPanel"><span class="manager-nav-icon">📚</span><span>Books</span></button>
+    <button type="button" class="manager-nav-tile" data-manager-panel="bookStudioPanel"><span class="manager-nav-icon">📝</span><span>Book Studio</span></button>
+    <button type="button" class="manager-nav-tile" data-manager-panel="submissionsPanel"><span class="manager-nav-icon">📥</span><span>Author Submissions</span></button>
+    <button type="button" class="manager-nav-tile" data-manager-panel="collectionsPanel"><span class="manager-nav-icon">📖</span><span>Story Collections</span></button>
+    <button type="button" class="manager-nav-tile" data-manager-panel="reviewsPanel"><span class="manager-nav-icon">⭐</span><span>Reader Reviews</span></button>
+    <button type="button" class="manager-nav-tile" data-manager-panel="authorsPanel"><span class="manager-nav-icon">👥</span><span>Author Accounts</span></button>
+  </nav>
+</section>
 <div id="message" role="status" aria-live="polite">Starting dashboard...</div>
 <div class="manager-shortcuts" style="position:static;margin-top:0"><span id="lastUpdated" style="font-size:12px;color:#68766f;align-self:center;flex:1">Dashboard data has not yet been refreshed.</span><button type="button" id="refreshDashboard" style="background:#172b27;color:#fff">Refresh dashboard</button></div>
 
@@ -119,6 +142,8 @@ input:focus,textarea:focus{outline:3px solid #e4c17b55;border-color:#bd984f}
 <div class="stat">Pending Author Submissions<strong id="pendingAuthorSubmissions">0</strong></div>
 </div>
 
+<section id="booksPanel" class="manager-panel" hidden>
+<h2>📚 Book Management</h2>
 <section class="upload-box" id="bookFormSection">
 <h2 id="formHeading">Add a New Book</h2>
 
@@ -154,7 +179,15 @@ Cancel Editing
 
 <h2 id="booksHeading">Book Management</h2>
 <div id="books">Loading books...</div>
+</section>
 
+
+
+<section id="bookStudioPanel" class="manager-panel" hidden><h2>📝 Book Studio</h2><p class="form-note">Edit manuscripts, manage versions and work on book covers.</p><iframe class="manager-embedded-tool" data-manager-src="book-studio.html" title="Book Studio" loading="lazy"></iframe></section>
+<section id="submissionsPanel" class="manager-panel" hidden><h2>📥 Author Submissions</h2><iframe class="manager-embedded-tool" data-manager-src="submission-inbox.html" title="Author submissions" loading="lazy"></iframe></section>
+<section id="collectionsPanel" class="manager-panel" hidden><h2>📖 Story Collection Studio</h2><iframe class="manager-embedded-tool" data-manager-src="collection-studio.html" title="Story collection studio" loading="lazy"></iframe></section>
+<section id="reviewsPanel" class="manager-panel" hidden><h2>⭐ Reader Reviews</h2><iframe class="manager-embedded-tool" data-manager-src="review-moderation.html" title="Reader review moderation" loading="lazy"></iframe></section>
+<section id="authorsPanel" class="manager-panel" hidden><h2>👥 Author Accounts</h2><iframe class="manager-embedded-tool" data-manager-src="author-account-management.html" title="Author account management" loading="lazy"></iframe></section>
 </main>
 
 <script>
@@ -1160,6 +1193,30 @@ if(!window.supabase){
   start();
 }
 
+</script>
+<script>
+(function(){
+ let activeManagerPanel=null;
+ function showManagerPanel(id){
+  if(activeManagerPanel===id)id=null;
+  activeManagerPanel=id;
+  document.querySelectorAll(".manager-panel").forEach(panel=>{panel.hidden=panel.id!==id;});
+  document.querySelectorAll(".manager-nav-tile").forEach(tile=>{
+   const active=tile.dataset.managerPanel===id;
+   tile.classList.toggle("active",active);
+   tile.setAttribute("aria-pressed",String(active));
+  });
+  if(id){
+   const panel=document.getElementById(id);
+   const frame=panel&&panel.querySelector("iframe[data-manager-src]");
+   if(frame&&!frame.dataset.loaded){frame.src=frame.dataset.managerSrc;frame.dataset.loaded="true";}
+   const heading=panel&&panel.querySelector("h2");
+   if(heading){heading.setAttribute("tabindex","-1");heading.focus({preventScroll:true});}
+  }
+ }
+ document.querySelectorAll(".manager-nav-tile").forEach(tile=>tile.addEventListener("click",()=>showManagerPanel(tile.dataset.managerPanel)));
+ window.showManagerPanel=showManagerPanel;
+})();
 </script>
 </body>
 </html>

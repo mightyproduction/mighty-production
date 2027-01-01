@@ -96,9 +96,25 @@ function populateDesignerBooks(){
  const first=document.createElement("option");first.value="";first.textContent="Choose a book…";select.appendChild(first);
  (Array.isArray(books)?books:[]).forEach(b=>{const option=document.createElement("option");option.value=b.id;option.textContent=(b.title||"Untitled")+" — "+(b.author_name||"Unknown author")+" ("+(b.status||"pending")+")";select.appendChild(option);});
  if(previous&&books.some(b=>b.id===previous))select.value=previous;
- if(!books.length)status("No books are available. Check the Book Studio library message or refresh the list.");
+ if(!books.length){
+  first.textContent="No books loaded — tap Refresh book list";
+  status("No books are loaded yet. Use Refresh book list; if it fails, the exact error will appear here.");
+ }
 }
-async function refreshDesignerBooks(){try{status("Refreshing book list…");await loadBooks();populateDesignerBooks();status("Book list refreshed. Select a book above.");}catch(error){status("Could not refresh books: "+error.message);}}
+async function refreshDesignerBooks(){
+ const select=$("clBookSelect");
+ try{
+  status("Refreshing book list…");
+  if(select){select.replaceChildren(new Option("Loading books…",""));}
+  await loadBooks();
+  populateDesignerBooks();
+  if(select&&select.value)loadCurrentCover();
+  status("Book list refreshed. Select a book above.");
+ }catch(error){
+  if(select)select.replaceChildren(new Option("Books could not be loaded — tap Refresh book list",""));
+  status("Could not refresh books: "+(error.message||error));
+ }
+}
 window.addEventListener("mighty-books-loaded",populateDesignerBooks);
 // Populate immediately too, in case the parent Book Studio finished its query before this script loaded.
 populateDesignerBooks();
@@ -127,6 +143,9 @@ function selectDesignerBook(id){
  if(!value){status("Choose a book above to load its saved cover.");return;}
  const selected=designerBook();
  if(!selected){status("The selected book is not available in the loaded book list. Refresh the book list and try again.");return;}
+ // Keep the small Cover Upload Studio preview and title/author fields in sync
+ // even when the book is selected from this lower logo-editor dropdown.
+ if(typeof loadCoverBookFields==="function")loadCoverBookFields();
  loadCurrentCover();
 }
 $("coverBookSelect").addEventListener("change",()=>selectDesignerBook($("coverBookSelect").value));

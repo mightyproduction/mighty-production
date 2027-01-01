@@ -78,6 +78,22 @@ function render(){
   const actions=el("div","row"),download=el("button","gold","Download manuscript");
   download.addEventListener("click",async()=>{download.disabled=true;download.textContent="Preparing file…";try{await downloadSubmission(x.manuscript_path,x.manuscript_filename);msg("Manuscript download started for "+x.book_title+".");}catch(e){msg("Could not download manuscript: "+e.message,true);}finally{download.disabled=false;download.textContent="Download manuscript";}});
   actions.append(download);
+  if(x.status==="accepted"&&!x.published){
+   const publish=el("button","gold","Publish Book");
+   publish.addEventListener("click",async()=>{
+    if(!confirm("Publish “"+x.book_title+"” now? The submitted manuscript and cover will be transferred automatically into Book Management."))return;
+    publish.disabled=true;publish.textContent="Publishing…";
+    try{
+     await transferSubmissionToBooks(x);
+     x.published=true;
+     msg("“"+x.book_title+"” has been published and added to Book Management.");
+     render();
+    }catch(e){msg("Could not publish this submission: "+e.message,true);publish.disabled=false;publish.textContent="Publish Book";}
+   });
+   actions.append(publish);
+  }else if(x.published){
+   actions.append(el("span","status","Published to Books"));
+  }
   if(x.cover_path){const cover=el("button","light","Open cover image");cover.addEventListener("click",async()=>{try{window.open(await signed(x.cover_path),"_blank","noopener");}catch(e){msg("Could not open cover: "+e.message,true);}});actions.append(cover);}
   card.append(actions);
   const controls=el("div","row"),select=el("select","");["pending","under_review","accepted","declined"].forEach(v=>{const o=el("option","",v.replace("_"," "));o.value=v;o.selected=x.status===v;select.append(o);});

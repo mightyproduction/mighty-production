@@ -5412,7 +5412,10 @@ async function loadBooks(){
         bookDisplay={
           show_synopsis:saved.show_synopsis===true,
           show_read_more:saved.show_read_more!==false,
-          horizontal_scroll:saved.horizontal_scroll===true
+          horizontal_scroll:saved.horizontal_scroll===true,
+          curated_mode:saved.curated_mode===true,
+          selected_book_ids:Array.isArray(saved.selected_book_ids)?saved.selected_book_ids.map(String):[],
+          book_order:Array.isArray(saved.book_order)?saved.book_order.map(String):[]
         };
       }
     }catch(settingsError){
@@ -5429,14 +5432,27 @@ async function loadBooks(){
 
     if(error) throw error;
 
+    const savedOrder=Array.isArray(bookDisplay.book_order)?bookDisplay.book_order:[];
+    let homepageBooks=(data||[]).slice().sort((a,b)=>{
+      const ai=savedOrder.indexOf(String(a.id)),bi=savedOrder.indexOf(String(b.id));
+      if(ai===-1&&bi===-1)return new Date(b.created_at||0)-new Date(a.created_at||0);
+      if(ai===-1)return 1;
+      if(bi===-1)return -1;
+      return ai-bi;
+    });
+    if(bookDisplay.curated_mode){
+      const selected=new Set(bookDisplay.selected_book_ids||[]);
+      homepageBooks=homepageBooks.filter(book=>selected.has(String(book.id)));
+    }
+
     loading.style.display = "none";
 
-    if(!data || data.length === 0){
+    if(!homepageBooks.length){
       empty.style.display = "block";
       return;
     }
 
-    for(const book of data){
+    for(const book of homepageBooks){
       const card = document.createElement("article");
       card.className = "book";
 

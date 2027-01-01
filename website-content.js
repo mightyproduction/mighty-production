@@ -251,12 +251,48 @@ container.appendChild(article);
 });
 }
 
+function applyHomepageLayout(layout) {
+if(pageKey!=="home"||!layout||typeof layout!=="object")return;
+const main=document.querySelector("main");
+if(!main)return;
+const defaultOrder=["home","featured-authors","author-of-month","books","submit-book","about","authors","contact"];
+const valid=new Set(defaultOrder);
+const requested=Array.isArray(layout.section_order)?layout.section_order.filter(id=>valid.has(id)):[];
+const order=[...requested,...defaultOrder.filter(id=>!requested.includes(id))];
+const nodes=order.map(id=>document.getElementById(id)).filter(Boolean);
+if(nodes.length){
+const firstManaged=main.querySelector("#home,#featured-authors,#author-of-month,#books,#submit-book,#about,#authors,#contact");
+if(firstManaged){
+const marker=document.createComment("homepage-section-order");
+main.insertBefore(marker,firstManaged);
+const fragment=document.createDocumentFragment();
+nodes.forEach(node=>fragment.appendChild(node));
+main.insertBefore(fragment,marker);
+marker.remove();
+}
+}
+let style=document.getElementById("mp-home-layout-style");
+if(!style){
+style=document.createElement("style");
+style.id="mp-home-layout-style";
+style.textContent=".mp-home-layout-hidden{display:none!important}";
+document.head.appendChild(style);
+}
+const hidden=new Set(Array.isArray(layout.hidden_sections)?layout.hidden_sections:[]);
+defaultOrder.forEach(id=>{
+const section=document.getElementById(id);
+if(section)section.classList.toggle("mp-home-layout-hidden",hidden.has(id));
+});
+}
+
 function applyContent(content) {
 if (!content || typeof content !== "object") return;
 
 const config = selectors[pageKey];
 
 if (!config) return;
+
+if(pageKey==="home") applyHomepageLayout(content.homepage_layout);
 
 if (pageKey === "home") {
 const logo = document.getElementById("homepage-logo-image");

@@ -5678,38 +5678,35 @@ async function loadFeaturedAuthors(){
   }
 }
 
+let featuredPhotoRequest=0;
 function showFeaturedAuthor(){
-  if(!featuredAuthors.length) return;
-
-  const author = featuredAuthors[currentFeaturedIndex];
-
-  const photo = document.getElementById("featuredPhoto");
-  const photoBackground = document.getElementById("featuredPhotoBackground");
-  const name = document.getElementById("featuredName");
-  const description = document.getElementById("featuredDescription");
-  const counter = document.getElementById("featuredCounter");
-
-  photo.onerror=function(){
-    photo.removeAttribute("src");
-    photo.style.display="none";
-    photoBackground.style.display="none";
+  if(!featuredAuthors.length)return;
+  const author=featuredAuthors[currentFeaturedIndex];
+  const photo=document.getElementById("featuredPhoto");
+  const background=document.getElementById("featuredPhotoBackground");
+  const name=document.getElementById("featuredName");
+  const description=document.getElementById("featuredDescription");
+  const counter=document.getElementById("featuredCounter");
+  const request=++featuredPhotoRequest;
+  const url=author.full_photo_url||"";
+  photo.removeAttribute("src");background.removeAttribute("src");
+  photo.style.display="none";background.style.display="none";
+  photo.alt=author.displayName+" - Featured Author";
+  name.textContent=author.displayName;
+  description.textContent=author.short_description||"A featured creative voice of Mighty Productions.";
+  counter.textContent=(currentFeaturedIndex+1)+" / "+featuredAuthors.length;
+  if(!url){photo.alt="Author photo unavailable";return;}
+  const preload=new Image();
+  preload.onload=()=>{
+    if(request!==featuredPhotoRequest)return;
+    photo.src=url;background.src=url;
+    photo.style.display="block";background.style.display="block";
   };
-  photo.onload=function(){photo.style.display="block";};
-  photoBackground.onerror=function(){photoBackground.style.display="none";};
-  photoBackground.onload=function(){photoBackground.style.display="block";};
-  photo.src = author.full_photo_url || "";
-  photoBackground.src = author.full_photo_url || "";
-  photo.alt = author.displayName + " - Featured Author";
-  if(!author.full_photo_url){photo.style.display="none";photoBackground.style.display="none";}
-
-  name.textContent = author.displayName;
-
-  description.textContent =
-    author.short_description ||
-    "A featured creative voice of Mighty Productions.";
-
-  counter.textContent =
-    (currentFeaturedIndex + 1) + " / " + featuredAuthors.length;
+  preload.onerror=()=>{
+    if(request!==featuredPhotoRequest)return;
+    photo.alt="Author photo unavailable";
+  };
+  preload.src=url;
 }
 
 function nextFeaturedAuthor(){

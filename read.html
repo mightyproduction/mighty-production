@@ -888,8 +888,15 @@ throw new Error("Cannot access the manuscript.");
 }
 
 status.textContent = "Loading manuscript pages…";
+// Fetch the complete manuscript before parsing. Some storage/CDN responses
+// do not support PDF.js range requests reliably.
+const response = await withTimeout(fetch(data.signedUrl), "Manuscript download", 30000);
+if(!response.ok) throw new Error("The manuscript could not be downloaded (HTTP " + response.status + ").");
+const bytes = await withTimeout(response.arrayBuffer(), "Manuscript download", 30000);
+const header = new TextDecoder("latin1").decode(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 1024)));
+if(!header.includes("%PDF-")) throw new Error("The stored manuscript is not a valid PDF file. Please contact the publisher; the original manuscript has not been changed.");
 const loadingTask = pdfjs.getDocument({
-url:data.signedUrl,
+data:new Uint8Array(bytes),
 isEvalSupported:false
 });
 pdf = await withTimeout(loadingTask.promise, "PDF download", 30000);

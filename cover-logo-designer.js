@@ -15,6 +15,41 @@ panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to boo
 <div class="actions"><button type="button" class="gold" id="clApply">Prepare logo on cover</button><button type="button" class="gold" id="clSave">Save edited cover to this book</button></div>`;
 root.append(panel);
 const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
+let layers=[],active=-1,dragLayer=-1,undo=[],redo=[];
+const textPanel=document.createElement("div");
+textPanel.style.cssText="padding:14px;border:1px solid #d9c99d;border-radius:8px;margin:12px 0";
+textPanel.innerHTML=`<h3>Cover text designer</h3><p>Add words to the cover preview. Existing lettering in the image cannot be edited separately.</p>
+<label>Text <input id="ctText" maxlength="240" placeholder="e.g. A Romantic Mystery"></label>
+<label>Font style <select id="ctFont"><option value="Georgia,serif">Classic literary</option><option value="Arial,sans-serif">Modern bold</option><option value="'Times New Roman',serif">Traditional</option><option value="cursive">Handwritten</option><option value="monospace">Typewriter</option></select></label>
+<label>Colour palette <select id="ctPalette"><option value="#e4c17b">Gold</option><option value="#ffffff">White</option><option value="#202020">Black</option><option value="#b76e79">Rose gold</option><option value="#c0c0c0">Silver</option><option value="#7b1734">Burgundy</option><option value="#172b27">Dark green</option></select></label>
+<label>Custom colour <input id="ctColor" type="color" value="#e4c17b"></label>
+<label>Size (% of cover width) <input id="ctSize" type="range" min="2" max="25" value="8"></label>
+<label>Rotation <input id="ctRotate" type="range" min="-180" max="180" value="0"></label>
+<label>Opacity <input id="ctOpacity" type="range" min="10" max="100" value="100"></label>
+<label>Outline colour <input id="ctOutline" type="color" value="#172b27"></label>
+<label>Outline thickness <input id="ctStroke" type="range" min="0" max="10" value="0"></label>
+<label><input id="ctShadow" type="checkbox"> Text shadow</label>
+<div class="actions"><button type="button" class="light" id="ctAdd">Add text</button><button type="button" class="light" id="ctUpdate">Update selected text</button><button type="button" class="light" id="ctDelete">Remove selected text</button></div>
+<label>Text layers <select id="ctLayers"><option value="">Select a text layer</option></select></label>
+<div class="actions"><button type="button" class="light" id="ctUndo">Undo</button><button type="button" class="light" id="ctRedo">Redo</button></div>
+<p>Drag a text layer on the cover preview to position it. Save using the button below the preview.</p>`;
+panel.insertBefore(textPanel,$("clCanvas"));
+const val=id=>$(id).value;
+function snapshot(){return JSON.stringify(layers);}
+function checkpoint(){undo.push(snapshot());if(undo.length>40)undo.shift();redo=[];}
+function refreshLayers(){const sel=$("ctLayers");sel.replaceChildren(new Option("Select a text layer",""));layers.forEach((l,i)=>sel.add(new Option(l.text.slice(0,45),String(i))));sel.value=active<0?"":String(active);}
+function fields(){return {text:val("ctText").trim(),font:val("ctFont"),color:val("ctColor"),size:+val("ctSize"),rotation:+val("ctRotate"),opacity:+val("ctOpacity"),outline:val("ctOutline"),stroke:+val("ctStroke"),shadow:$("ctShadow").checked};}
+function selectLayer(i){active=i;refreshLayers();if(i<0||!layers[i])return;const l=layers[i];for(const [id,k] of Object.entries({ctText:"text",ctFont:"font",ctColor:"color",ctSize:"size",ctRotate:"rotation",ctOpacity:"opacity",ctOutline:"outline",ctStroke:"stroke"}))$(id).value=l[k];$("ctShadow").checked=l.shadow;}
+$("ctPalette").onchange=()=>{$("ctColor").value=val("ctPalette");};
+$("ctLayers").onchange=()=>selectLayer(val("ctLayers")===""?-1:+val("ctLayers"));
+$("ctAdd").onclick=()=>{if(!cover){status("Select a book and load its cover first.");return;}const f=fields();if(!f.text){status("Enter text first.");return;}checkpoint();layers.push({...f,x:.5,y:.25});selectLayer(layers.length-1);draw();};
+$("ctUpdate").onclick=()=>{if(active<0||!layers[active]){status("Select a text layer first.");return;}const f=fields();if(!f.text)return;checkpoint();Object.assign(layers[active],f);refreshLayers();draw();};
+$("ctDelete").onclick=()=>{if(active<0)return;checkpoint();layers.splice(active,1);selectLayer(-1);draw();};
+$("ctUndo").onclick=()=>{if(!undo.length)return;redo.push(snapshot());layers=JSON.parse(undo.pop());selectLayer(-1);draw();};
+$("ctRedo").onclick=()=>{if(!redo.length)return;undo.push(snapshot());layers=JSON.parse(redo.pop());selectLayer(-1);draw();};
+function textDraw(l){ctx.save();ctx.translate(l.x*canvas.width,l.y*canvas.height);ctx.rotate(l.rotation*Math.PI/180);ctx.globalAlpha=l.opacity/100;ctx.font=(l.size*canvas.width/100)+"px "+l.font;ctx.textAlign="center";ctx.textBaseline="middle";if(l.shadow){ctx.shadowColor="#000";ctx.shadowBlur=canvas.width*.012;ctx.shadowOffsetY=canvas.width*.004;}if(l.stroke){ctx.lineWidth=l.stroke*canvas.width/1000;ctx.strokeStyle=l.outline;ctx.strokeText(l.text,0,0,canvas.width*.95);}ctx.fillStyle=l.color;ctx.fillText(l.text,0,0,canvas.width*.95);ctx.restore();}
+function hitText(a,b){for(let i=layers.length-1;i>=0;i--){const l=layers[i],ang=-l.rotation*Math.PI/180,dx=(a-l.x)*canvas.width,dy=(b-l.y)*canvas.height;const xx=dx*Math.cos(ang)-dy*Math.sin(ang),yy=dx*Math.sin(ang)+dy*Math.cos(ang);ctx.save();ctx.font=(l.size*canvas.width/100)+"px "+l.font;const w=Math.min(canvas.width*.95,ctx.measureText(l.text).width);ctx.restore();if(Math.abs(xx)<w/2+8&&Math.abs(yy)<l.size*canvas.width/150+8)return i;}return -1;}
+
 const status=t=>$("clStatus").textContent=t;
 function designerBook(){const id=$("clBookSelect")?.value||$("coverBookSelect")?.value;return (Array.isArray(books)?books:[]).find(b=>b.id===id)||null;}
 function populateDesignerBooks(){
@@ -30,8 +65,8 @@ async function refreshDesignerBooks(){try{status("Refreshing book list…");awai
 window.addEventListener("mighty-books-loaded",populateDesignerBooks);
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not read the selected image file."));im.src=u;});}finally{URL.revokeObjectURL(u);}}
-function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.save();ctx.translate(x*canvas.width,y*canvas.height);ctx.rotate(Number($("clRotation").value)*Math.PI/180);ctx.drawImage(logo,-w/2,-h/2,w,h);ctx.restore();}}
-async function loadDeviceCover(f){try{if(!f)throw Error("Choose a cover image from your device first.");cover=await fileImage(f);logo=null;original=null;draw();const target=$("coverDesignUpload");if(target&&target.files[0]!==f){const transfer=new DataTransfer();transfer.items.add(f);target.files=transfer.files;}status("Device-uploaded cover loaded into the logo editor. Now add your logo.");}catch(e){status("Could not load device cover: "+e.message);}}
+function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.save();ctx.translate(x*canvas.width,y*canvas.height);ctx.rotate(Number($("clRotation").value)*Math.PI/180);ctx.drawImage(logo,-w/2,-h/2,w,h);ctx.restore();}layers.forEach(textDraw);}
+async function loadDeviceCover(f){try{if(!f)throw Error("Choose a cover image from your device first.");cover=await fileImage(f);logo=null;original=null;layers=[];active=-1;undo=[];redo=[];refreshLayers();draw();const target=$("coverDesignUpload");if(target&&target.files[0]!==f){const transfer=new DataTransfer();transfer.items.add(f);target.files=transfer.files;}status("Device-uploaded cover loaded into the logo editor. Now add your logo.");}catch(e){status("Could not load device cover: "+e.message);}}
 $("coverDesignUpload").addEventListener("change",()=>loadDeviceCover($("coverDesignUpload").files[0]));
 $("clCoverFile").addEventListener("change",()=>loadDeviceCover($("clCoverFile").files[0]));
 $("clLoadCoverFile").addEventListener("click",()=>loadDeviceCover($("clCoverFile").files[0]));
@@ -40,7 +75,7 @@ $("clSaved").onclick=loadCurrentCover;
 const coverUrlButton=$("loadCoverUrlIntoDesigner");
 if(coverUrlButton)coverUrlButton.onclick=async()=>{try{const url=String($("coverDesignUrl").value||"").trim();const parsed=new URL(url);if(!["https:","http:"].includes(parsed.protocol))throw Error("Enter a direct http:// or https:// image URL.");status("Loading cover from URL…");cover=await load(parsed.href);logo=null;original=null;draw();status("Cover loaded from URL. Now add a logo using its URL or a file from your device.");}catch(e){status("Could not load cover URL: "+e.message+" (The image host must allow cross-origin canvas use.)");}};
 window.reloadCoverLogoDesigner=loadCurrentCover;
-$("coverBookSelect").addEventListener("change",()=>{if($("clBookSelect"))$("clBookSelect").value=$("coverBookSelect").value;logo=null;original=null;x=.75;y=.85;loadCurrentCover();});
+$("coverBookSelect").addEventListener("change",()=>{if($("clBookSelect"))$("clBookSelect").value=$("coverBookSelect").value;logo=null;original=null;layers=[];active=-1;undo=[];redo=[];refreshLayers();x=.75;y=.85;loadCurrentCover();});
 $("clBookSelect").addEventListener("change",()=>{$("coverBookSelect").value=$("clBookSelect").value;$("coverBookSelect").dispatchEvent(new Event("change"));});
 $("clRefreshBooks").addEventListener("click",refreshDesignerBooks);
 populateDesignerBooks();
@@ -54,17 +89,17 @@ $("clRotateLeft").onclick=()=>setRotation(Number($("clRotation").value)-15);
 $("clRotateRight").onclick=()=>setRotation(Number($("clRotation").value)+15);
 $("clRotateReset").onclick=()=>setRotation(0);
 function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
-canvas.onpointerdown=e=>{if(!logo||!cover)return;const [a,b]=pos(e);dx=x-a;dy=y-b;drag=true;canvas.setPointerCapture(e.pointerId);};
-canvas.onpointermove=e=>{if(!drag)return;const [a,b]=pos(e);x=Math.max(0,Math.min(1,a+dx));y=Math.max(0,Math.min(1,b+dy));draw();};
+canvas.onpointerdown=e=>{if(!cover)return;const [a,b]=pos(e);dragLayer=hitText(a,b);if(dragLayer>=0){checkpoint();selectLayer(dragLayer);dx=layers[dragLayer].x-a;dy=layers[dragLayer].y-b;}else{if(!logo)return;dx=x-a;dy=y-b;}drag=true;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag)return;const [a,b]=pos(e);if(dragLayer>=0&&layers[dragLayer]){layers[dragLayer].x=Math.max(0,Math.min(1,a+dx));layers[dragLayer].y=Math.max(0,Math.min(1,b+dy));}else{x=Math.max(0,Math.min(1,a+dx));y=Math.max(0,Math.min(1,b+dy));}draw();};
 canvas.onpointerup=canvas.onpointercancel=()=>drag=false;
 $("clReset").onclick=()=>{logo=original;draw();status("Original logo restored.");};
 $("clRemove").onclick=()=>{try{if(!original)throw Error("Choose a logo first.");const c=document.createElement("canvas");c.width=original.width;c.height=original.height;const g=c.getContext("2d");g.drawImage(original,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;const bg=[d[0],d[1],d[2]],w=c.width,h=c.height,seen=new Uint8Array(w*h),q=[];function add(i){if(i<0||i>=w*h||seen[i])return;seen[i]=1;const k=i*4;if(d[k+3]<20||Math.max(Math.abs(d[k]-bg[0]),Math.abs(d[k+1]-bg[1]),Math.abs(d[k+2]-bg[2]))<48){d[k+3]=0;q.push(i);}}for(let a=0;a<w;a++){add(a);add((h-1)*w+a);}for(let a=0;a<h;a++){add(a*w);add(a*w+w-1);}for(let j=0;j<q.length;j++){const i=q[j];if(i%w)add(i-1);if(i%w<w-1)add(i+1);add(i-w);add(i+w);}g.putImageData(im,0,0);logo=c;draw();status("Background removed where connected to the edges. Check the preview; reset if needed.");}catch(e){status(e.message);}};
-$("clApply").onclick=async()=>{if(!cover||!logo){status("Load a cover and logo first.");return;}draw();canvas.toBlob(blob=>{if(!blob){status("Could not export cover.");return;}const f=new File([blob],"cover-with-logo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);$("coverDesignUpload").files=dt.files;status("Logo applied to preview. Tap “Save edited cover to this book” to save it.");},"image/png");};
+$("clApply").onclick=async()=>{if(!cover||(!logo&&!layers.length)){status("Load a cover and add text or a logo first.");return;}draw();canvas.toBlob(blob=>{if(!blob){status("Could not export cover.");return;}const f=new File([blob],"cover-with-logo.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(f);$("coverDesignUpload").files=dt.files;status("Logo applied to preview. Tap “Save edited cover to this book” to save it.");},"image/png");};
 $("clSave").onclick=async()=>{
  try{
   const b=designerBook();
   if(!b)throw Error("Select a book in the Book field above first.");
-  if(!cover||!logo)throw Error("Load the current cover and add the logo first.");
+  if(!cover||(!logo&&!layers.length))throw Error("Load the cover and add text or a logo first.");
   $("clSave").disabled=true;
   status("Saving the edited cover…");
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error("Could not export the edited cover.")),"image/png"));

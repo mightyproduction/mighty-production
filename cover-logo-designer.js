@@ -15,7 +15,7 @@ panel.innerHTML=`<h3 style="margin-top:0">Mighty Productions — Add logo to boo
 <div class="actions"><button type="button" class="gold" id="clApply">Prepare logo on cover</button><button type="button" class="gold" id="clSave">Save edited cover to this book</button></div>`;
 root.append(panel);
 const canvas=$("clCanvas"),ctx=canvas.getContext("2d");let cover=null,logo=null,original=null,x=.75,y=.85,drag=false,dx=0,dy=0,ready=false;
-let layers=[],active=-1,dragLayer=-1,undo=[],redo=[];
+let layers=[],active=-1,dragLayer=-1,undo=[],redo=[],liveEditCheckpoint=false;
 const textPanel=document.createElement("div");
 textPanel.style.cssText="padding:14px;border:1px solid #d9c99d;border-radius:8px;margin:12px 0";
 textPanel.innerHTML=`<h3>Cover text designer</h3><p>Add words to the cover preview. Existing lettering in the image cannot be edited separately.</p>
@@ -57,6 +57,7 @@ function selectLayer(i){
 }
 function applyLiveTextControls(){
  if(active<0||!layers[active])return;
+ if(!liveEditCheckpoint){checkpoint();liveEditCheckpoint=true;}
  const f=fields();
  Object.assign(layers[active],f);
  refreshLayers();
@@ -69,7 +70,7 @@ $("ctPalette").onchange=()=>{
 ["ctColor","ctFont","ctSize","ctRotate","ctOpacity","ctOutline","ctStroke","ctShadow","ctText"].forEach(id=>{
  const el=$(id);
  el.addEventListener("input",applyLiveTextControls);
- el.addEventListener("change",applyLiveTextControls);
+ el.addEventListener("change",()=>{applyLiveTextControls();liveEditCheckpoint=false;});
 });
 
 $("ctLayers").onchange=()=>selectLayer(val("ctLayers")===""?-1:+val("ctLayers"));

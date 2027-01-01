@@ -4,13 +4,59 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#26372f;font-family:Arial,sans-serif}header{background:#172b27;color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header strong{color:#e4c17b;letter-spacing:1px}a{color:#866426}button{border:0;border-radius:5px;padding:9px 12px;cursor:pointer;font-weight:bold;background:#172b27;color:white}button.gold{background:#a47c35}button.light{background:#e8ece6;color:#26372f}main{max-width:1050px;margin:28px auto;padding:0 15px}.panel{background:white;padding:20px;border-radius:9px;box-shadow:0 2px 10px #0000000b;margin-bottom:18px}.muted{color:#68736c;line-height:1.5}.item{border:1px solid #e0e5df;border-radius:8px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.top h3{margin:0 0 5px}.meta{font-size:13px;color:#68736c}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row select,.row textarea{padding:10px;border:1px solid #ccd4cc;border-radius:5px;font:inherit}.row textarea{width:100%;min-height:75px}.status{background:#f2ead8;color:#75591e;border-radius:20px;padding:4px 9px;font-size:12px;height:max-content}.filters{display:flex;gap:10px;flex-wrap:wrap}.filters input,.filters select{padding:10px;border:1px solid #ccd4cc;border-radius:5px}.msg{padding:12px;background:#f2eee5;border-left:4px solid #a47c35;margin:12px 0}.hidden{display:none}@media(max-width:600px){header{justify-content:center}main{margin:15px auto}}
 </style></head><body>
 <header><strong>MIGHTY PRODUCTIONS · MANAGEMENT INBOX</strong><div><a id="back" href="director-dashboard.html" style="color:#fff;margin-right:14px">Dashboard</a><button id="signOut" class="light">Sign Out</button></div></header>
-<main><section class="panel"><h1 style="margin:0 0 7px">Incoming Author Submissions</h1><p class="muted">Books submitted through the public author form are delivered here for the Director and Manager. Download manuscripts and optional covers, then update the review status and leave internal notes.</p><div id="message" class="msg">Checking management access…</div><div class="filters"><input id="search" placeholder="Search title or author"><select id="filter"><option value="all">All submissions</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select><button id="refresh" class="gold">Refresh</button></div></section><section class="panel"><div id="list" class="muted">Loading submissions…</div></section></main>
+<main><section class="panel"><h1 style="margin:0 0 7px">Incoming Author Submissions</h1><p class="muted">Books submitted through the public author form are delivered here for the Director and Manager. Review each submission, accept it, then publish it directly into Book Management without downloading and re-uploading files.</p><div id="message" class="msg">Checking management access…</div><div class="filters"><input id="search" placeholder="Search title or author"><select id="filter"><option value="all">All submissions</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select><button id="refresh" class="gold">Refresh</button></div></section><section class="panel"><div id="list" class="muted">Loading submissions…</div></section></main>
 <script>
 const db=window.supabase.createClient("https://alqysyohqwpdfdpgacmc.supabase.co","sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q",{auth:{storageKey:"mp-management-auth-v1"}});
 const $=id=>document.getElementById(id);let rows=[];
 function msg(t,bad=false){$("message").textContent=t;$("message").style.borderLeftColor=bad?"#a83232":"#a47c35";}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 async function signed(path){const {data,error}=await db.storage.from("book-submissions").createSignedUrl(path,3600);if(error)throw error;return data.signedUrl;}
+async function transferSubmissionToBooks(submission){
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError)throw userError;
+ if(!user)throw new Error("Your management session has expired. Please sign in again.");
+ const folder=user.id+"/"+crypto.randomUUID();
+ let manuscriptPath=null,coverPath=null;
+ try{
+  const {data:manuscript,error:manuscriptError}=await db.storage.from("book-submissions").download(submission.manuscript_path);
+  if(manuscriptError)throw manuscriptError;
+  const originalName=submission.manuscript_filename||"manuscript.pdf";
+  const safeName=originalName.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const manuscriptUpload=await db.storage.from("manuscripts").upload(folder+"/"+safeName,manuscript,{contentType:manuscript.type||"application/octet-stream",upsert:false});
+  if(manuscriptUpload.error)throw manuscriptUpload.error;
+  manuscriptPath=manuscriptUpload.data.path;
+  if(submission.cover_path){
+   const {data:cover,error:coverError}=await db.storage.from("book-submissions").download(submission.cover_path);
+   if(coverError)throw coverError;
+   const coverName=(submission.cover_path.split("/").pop()||"cover-image").replace(/[^a-zA-Z0-9._-]/g,"_");
+   const coverUpload=await db.storage.from("book-covers").upload(folder+"/"+coverName,cover,{contentType:cover.type||"image/jpeg",upsert:false});
+   if(coverUpload.error)throw coverUpload.error;
+   coverPath=db.storage.from("book-covers").getPublicUrl(coverUpload.data.path).data.publicUrl;
+  }
+  const {data:existing,error:existingError}=await db.from("books").select("id,title,author_name").ilike("title",submission.book_title).ilike("author_name",submission.author_name).limit(1);
+  if(existingError)throw existingError;
+  if(existing&&existing.length)throw new Error("A book with this title and author is already in Book Management. Check the Books list before publishing again.");
+  const {error:insertError}=await db.from("books").insert({
+   title:submission.book_title,
+   author_name:submission.author_name,
+   synopsis:"",
+   manuscript_path:manuscriptPath,
+   cover_path:coverPath,
+   status:"published",
+   submitted_by:user.id
+  });
+  if(insertError)throw insertError;
+  return true;
+ }catch(error){
+  if(manuscriptPath)await db.storage.from("manuscripts").remove([manuscriptPath]);
+  if(coverPath){
+   const marker="/storage/v1/object/public/book-covers/";
+   const pos=coverPath.indexOf(marker);
+   if(pos>=0)await db.storage.from("book-covers").remove([decodeURIComponent(coverPath.slice(pos+marker.length))]);
+  }
+  throw error;
+ }
+}
 async function downloadSubmission(path,filename){
  const {data,error}=await db.storage.from("book-submissions").download(path);
  if(error)throw error;
@@ -40,7 +86,17 @@ function render(){
   controls.append(select,save);card.append(controls,notes);list.append(card);
  });
 }
-async function load(){msg("Loading submissions…");const {data,error}=await db.from("book_submissions").select("*").order("submitted_at",{ascending:false});if(error)throw error;rows=data||[];render();msg(rows.length+" submission(s) in the management inbox.");}
+async function load(){
+ msg("Loading submissions…");
+ const {data,error}=await db.from("book_submissions").select("*").order("submitted_at",{ascending:false});
+ if(error)throw error;
+ rows=data||[];
+ const {data:books,error:booksError}=await db.from("books").select("title,author_name");
+ if(booksError)throw booksError;
+ const publishedKeys=new Set((books||[]).map(b=>(String(b.title||"").trim().toLowerCase()+"|"+String(b.author_name||"").trim().toLowerCase())));
+ rows.forEach(x=>x.published=publishedKeys.has(String(x.book_title||"").trim().toLowerCase()+"|"+String(x.author_name||"").trim().toLowerCase()));
+ render();msg(rows.length+" submission(s) in the management inbox.");
+}
 async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("officials.html");return;}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(pe)throw pe;const role=String(p?.role||"").toLowerCase();if(!["director","manager"].includes(role)){await db.auth.signOut();location.replace("officials.html");return;}$("back").href=role==="director"?"director-dashboard.html":"manager-dashboard.html";await load();}catch(e){$("list").textContent="Submissions could not be loaded.";msg("Could not open the management inbox: "+e.message,true);}}
 $("refresh").addEventListener("click",()=>load().catch(e=>msg(e.message,true)));$("search").addEventListener("input",render);$("filter").addEventListener("change",render);$("signOut").addEventListener("click",async()=>{await db.auth.signOut();location.replace("officials.html");});start();
 </script></body></html>

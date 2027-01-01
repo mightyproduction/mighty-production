@@ -20,7 +20,7 @@ const textPanel=document.createElement("div");
 textPanel.style.cssText="padding:14px;border:1px solid #d9c99d;border-radius:8px;margin:12px 0";
 textPanel.innerHTML=`<h3>Cover text designer</h3><p>Add words to the cover preview. Existing lettering in the image cannot be edited separately.</p>
 <label>Text <input id="ctText" maxlength="240" placeholder="e.g. A Romantic Mystery"></label>
-<label>Font style <select id="ctFont"><option value="Georgia,serif">Classic literary</option><option value="Arial,sans-serif">Modern bold</option><option value="'Times New Roman',serif">Traditional</option><option value="cursive">Handwritten</option><option value="monospace">Typewriter</option></select></label>
+<label>Font style <select id="ctFont"><option value="Georgia,serif">Elegant / romantic</option><option value="Impact,sans-serif">Bold / dramatic</option><option value="Arial,sans-serif">Modern / minimal</option><option value="'Times New Roman',serif">Classic / literary</option><option value="cursive">Handwritten / cursive</option><option value="monospace">Mystery / typewriter</option></select></label>
 <label>Colour palette <select id="ctPalette"><option value="#e4c17b">Gold</option><option value="#ffffff">White</option><option value="#202020">Black</option><option value="#b76e79">Rose gold</option><option value="#c0c0c0">Silver</option><option value="#7b1734">Burgundy</option><option value="#172b27">Dark green</option></select></label>
 <label>Custom colour <input id="ctColor" type="color" value="#e4c17b"></label>
 <label>Size (% of cover width) <input id="ctSize" type="range" min="2" max="25" value="8"></label>

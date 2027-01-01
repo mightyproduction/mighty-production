@@ -100,6 +100,8 @@ function populateDesignerBooks(){
 }
 async function refreshDesignerBooks(){try{status("Refreshing book list…");await loadBooks();populateDesignerBooks();status("Book list refreshed. Select a book above.");}catch(error){status("Could not refresh books: "+error.message);}}
 window.addEventListener("mighty-books-loaded",populateDesignerBooks);
+// Populate immediately too, in case the parent Book Studio finished its query before this script loaded.
+populateDesignerBooks();
 function load(src){return new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not load image."));im.src=src;});}
 async function fileImage(f){const u=URL.createObjectURL(f);try{return await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Could not read the selected image file."));im.src=u;});}finally{URL.revokeObjectURL(u);}}
 function draw(){if(!cover)return;canvas.width=cover.width;canvas.height=cover.height;ctx.drawImage(cover,0,0);if(logo){const w=canvas.width*Number($("clSize").value)/100,h=w*logo.height/logo.width;ctx.save();ctx.translate(x*canvas.width,y*canvas.height);ctx.rotate(Number($("clRotation").value)*Math.PI/180);ctx.drawImage(logo,-w/2,-h/2,w,h);ctx.restore();}layers.forEach(textDraw);}

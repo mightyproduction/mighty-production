@@ -617,7 +617,7 @@ async function start(){
   await loadBooks();
  }catch(e){$("bookList").textContent="Book library could not be loaded: "+e.message;const coverSelect=$("coverBookSelect");if(coverSelect){coverSelect.replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Books could not be loaded — use Refresh book list";coverSelect.appendChild(option);}const designerSelect=$("clBookSelect");if(designerSelect){designerSelect.replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Books could not be loaded — check the Book Studio message";designerSelect.appendChild(option);}if($("clStatus"))$("clStatus").textContent="Could not load books: "+e.message;say("Book Studio could not start: "+e.message,true);}
 }
-start();
+window.mightyBookStudioReady=start();
 </script>
 <script src="cover-logo-designer.js"></script>
 </body>

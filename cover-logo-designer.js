@@ -33,17 +33,53 @@ textPanel.innerHTML=`<h3>Cover text designer</h3><p>Add words to the cover previ
 <label>Text layers <select id="ctLayers"><option value="">Select a text layer</option></select></label>
 <div class="actions"><button type="button" class="light" id="ctUndo">Undo</button><button type="button" class="light" id="ctRedo">Redo</button></div>
 <p>Drag a text layer on the cover preview to position it. Save using the button below the preview.</p>`;
-panel.insertBefore(textPanel,$("clCanvas"));
+
+// Keep the artwork preview immediately above the controls, so changes are visible
+// without scrolling past the entire editor.
+const coverCanvas=$("clCanvas");
+panel.insertBefore(coverCanvas,textPanel);
+coverCanvas.style.cssText+=";position:sticky;top:8px;z-index:5;width:100%;max-width:420px;max-height:52vh;height:auto;object-fit:contain;background:#f1f1ed;box-shadow:0 5px 18px #172b2720";
+textPanel.style.cssText+=";background:#fff;position:relative";
+
 const val=id=>$(id).value;
 function snapshot(){return JSON.stringify(layers);}
 function checkpoint(){undo.push(snapshot());if(undo.length>40)undo.shift();redo=[];}
 function refreshLayers(){const sel=$("ctLayers");sel.replaceChildren(new Option("Select a text layer",""));layers.forEach((l,i)=>sel.add(new Option(l.text.slice(0,45),String(i))));sel.value=active<0?"":String(active);}
 function fields(){return {text:val("ctText").trim(),font:val("ctFont"),color:val("ctColor"),size:+val("ctSize"),rotation:+val("ctRotate"),opacity:+val("ctOpacity"),outline:val("ctOutline"),stroke:+val("ctStroke"),shadow:$("ctShadow").checked};}
-function selectLayer(i){active=i;refreshLayers();if(i<0||!layers[i])return;const l=layers[i];for(const [id,k] of Object.entries({ctText:"text",ctFont:"font",ctColor:"color",ctSize:"size",ctRotate:"rotation",ctOpacity:"opacity",ctOutline:"outline",ctStroke:"stroke"}))$(id).value=l[k];$("ctShadow").checked=l.shadow;}
-$("ctPalette").onchange=()=>{$("ctColor").value=val("ctPalette");};
+function selectLayer(i){
+ active=i;refreshLayers();
+ if(i<0||!layers[i])return;
+ const l=layers[i];
+ for(const [id,k] of Object.entries({ctText:"text",ctFont:"font",ctColor:"color",ctSize:"size",ctRotate:"rotation",ctOpacity:"opacity",ctOutline:"outline",ctStroke:"stroke"}))$(id).value=l[k];
+ $("ctShadow").checked=l.shadow;
+ const palette=$("ctPalette");
+ palette.value=[...palette.options].some(o=>o.value.toLowerCase()===String(l.color).toLowerCase())?l.color:"";
+}
+function applyLiveTextControls(){
+ if(active<0||!layers[active])return;
+ const f=fields();
+ Object.assign(layers[active],f);
+ refreshLayers();
+ draw();
+}
+$("ctPalette").onchange=()=>{
+ $("ctColor").value=val("ctPalette");
+ applyLiveTextControls();
+};
+["ctColor","ctFont","ctSize","ctRotate","ctOpacity","ctOutline","ctStroke","ctShadow","ctText"].forEach(id=>{
+ const el=$(id);
+ el.addEventListener("input",applyLiveTextControls);
+ el.addEventListener("change",applyLiveTextControls);
+});
+
 $("ctLayers").onchange=()=>selectLayer(val("ctLayers")===""?-1:+val("ctLayers"));
 $("ctAdd").onclick=()=>{if(!cover){status("Select a book and load its cover first.");return;}const f=fields();if(!f.text){status("Enter text first.");return;}checkpoint();layers.push({...f,x:.5,y:.25});selectLayer(layers.length-1);draw();};
-$("ctUpdate").onclick=()=>{if(active<0||!layers[active]){status("Select a text layer first.");return;}const f=fields();if(!f.text)return;checkpoint();Object.assign(layers[active],f);refreshLayers();draw();};
+$("ctUpdate").onclick=()=>{
+ if(active<0||!layers[active]){status("Select a text layer first.");return;}
+ const f=fields();if(!f.text){status("Enter the text before updating.");return;}
+ checkpoint();Object.assign(layers[active],f);refreshLayers();draw();
+ status("Text updated. The preview above shows the saved appearance.");
+};
 $("ctDelete").onclick=()=>{if(active<0)return;checkpoint();layers.splice(active,1);selectLayer(-1);draw();};
 $("ctUndo").onclick=()=>{if(!undo.length)return;redo.push(snapshot());layers=JSON.parse(undo.pop());selectLayer(-1);draw();};
 $("ctRedo").onclick=()=>{if(!redo.length)return;undo.push(snapshot());layers=JSON.parse(redo.pop());selectLayer(-1);draw();};

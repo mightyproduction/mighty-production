@@ -88,7 +88,7 @@ function textDraw(l){ctx.save();ctx.translate(l.x*canvas.width,l.y*canvas.height
 function hitText(a,b){for(let i=layers.length-1;i>=0;i--){const l=layers[i],ang=-l.rotation*Math.PI/180,dx=(a-l.x)*canvas.width,dy=(b-l.y)*canvas.height;const xx=dx*Math.cos(ang)-dy*Math.sin(ang),yy=dx*Math.sin(ang)+dy*Math.cos(ang);ctx.save();ctx.font=(l.size*canvas.width/100)+"px "+l.font;const w=Math.min(canvas.width*.95,ctx.measureText(l.text).width);ctx.restore();if(Math.abs(xx)<w/2+8&&Math.abs(yy)<l.size*canvas.width/150+8)return i;}return -1;}
 
 const status=t=>$("clStatus").textContent=t;
-function designerBook(){const id=$("clBookSelect")?.value||$("coverBookSelect")?.value;return (Array.isArray(books)?books:[]).find(b=>b.id===id)||null;}
+function designerBook(){const id=$("clBookSelect")?.value||$("coverBookSelect")?.value;return (Array.isArray(books)?books:[]).find(b=>String(b.id)===String(id))||null;}
 function populateDesignerBooks(){
  const select=$("clBookSelect");if(!select)return;
  const previous=select.value||$("coverBookSelect")?.value||"";
@@ -112,8 +112,23 @@ $("clSaved").onclick=loadCurrentCover;
 const coverUrlButton=$("loadCoverUrlIntoDesigner");
 if(coverUrlButton)coverUrlButton.onclick=async()=>{try{const url=String($("coverDesignUrl").value||"").trim();const parsed=new URL(url);if(!["https:","http:"].includes(parsed.protocol))throw Error("Enter a direct http:// or https:// image URL.");status("Loading cover from URL…");cover=await load(parsed.href);logo=null;original=null;draw();status("Cover loaded from URL. Now add a logo using its URL or a file from your device.");}catch(e){status("Could not load cover URL: "+e.message+" (The image host must allow cross-origin canvas use.)");}};
 window.reloadCoverLogoDesigner=loadCurrentCover;
-$("coverBookSelect").addEventListener("change",()=>{if($("clBookSelect"))$("clBookSelect").value=$("coverBookSelect").value;logo=null;original=null;layers=[];active=-1;undo=[];redo=[];refreshLayers();x=.75;y=.85;loadCurrentCover();});
-$("clBookSelect").addEventListener("change",()=>{$("coverBookSelect").value=$("clBookSelect").value;$("coverBookSelect").dispatchEvent(new Event("change"));});
+let syncingDesignerBook=false;
+function selectDesignerBook(id){
+ if(syncingDesignerBook)return;
+ syncingDesignerBook=true;
+ const value=String(id||"");
+ if($("clBookSelect").value!==value)$("clBookSelect").value=value;
+ if($("coverBookSelect").value!==value)$("coverBookSelect").value=value;
+ logo=null;original=null;cover=null;layers=[];active=-1;undo=[];redo=[];liveEditCheckpoint=false;
+ refreshLayers();x=.75;y=.85;ctx.clearRect(0,0,canvas.width,canvas.height);
+ syncingDesignerBook=false;
+ if(!value){status("Choose a book above to load its saved cover.");return;}
+ const selected=designerBook();
+ if(!selected){status("The selected book is not available in the loaded book list. Refresh the book list and try again.");return;}
+ loadCurrentCover();
+}
+$("coverBookSelect").addEventListener("change",()=>selectDesignerBook($("coverBookSelect").value));
+$("clBookSelect").addEventListener("change",()=>selectDesignerBook($("clBookSelect").value));
 $("clRefreshBooks").addEventListener("click",refreshDesignerBooks);
 populateDesignerBooks();
 

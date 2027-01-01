@@ -21,6 +21,7 @@
 <label for="password">Password</label><input id="password" type="password" minlength="8" required autocomplete="current-password">
 <label for="accountType">Account type for new registration</label><select id="accountType"><option value="reader">Reader</option><option value="author">Author</option></select>
 <div class="tabs"><button type="submit" id="signIn">Sign In</button><button type="button" class="gold" id="signUp">Create Account</button></div>
+<button type="button" id="resendConfirmation" class="gold">Resend confirmation email</button>
 <p class="muted">New registrations can only create Reader or Author accounts. Staff roles cannot be selected here. If email confirmation is enabled, confirm your address before signing in.</p>
 </form>
 </section>
@@ -57,16 +58,27 @@ function message(t){el("status").textContent=t;}
 async function register(){
  const email=el("email").value.trim(),password=el("password").value,full_name=el("fullName").value.trim();
  if(!full_name)throw new Error("Enter your full name.");
- const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name,account_type:el("accountType").value}}});
+ const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:new URL("account.html",location.href).href,data:{full_name,account_type:el("accountType").value}}});
  if(error)throw error;
  if(data.session){message("Account created. You are signed in.");await loadAccount();}
- else message("Registration received. Check your email to confirm the account, then sign in here.");
+ else message("Registration received. If confirmation is required, check your inbox and spam folder. You can request another email below. Delivery is not guaranteed.");
 }
 async function login(){
  const {error}=await client.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});
  if(error)throw error; await loadAccount();
 }
 el("authForm").addEventListener("submit",async e=>{e.preventDefault();try{await login();}catch(err){message(err.message);}});
+el("resendConfirmation").onclick=async()=>{
+ const email=el("email").value.trim(),button=el("resendConfirmation");
+ if(!el("email").reportValidity())return;
+ button.disabled=true;
+ try{
+  const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:new URL("account.html",location.href).href}});
+  if(error)throw error;
+  message("Confirmation email requested. Check your inbox and spam folder. If it does not arrive, please contact the website administrator.");
+ }catch(err){message("Could not request confirmation: "+err.message);}
+ finally{button.disabled=false;}
+};
 el("signUp").onclick=async()=>{try{await register();}catch(err){message(err.message);}};
 el("signOut").onclick=async()=>{await client.auth.signOut();el("accountPanel").classList.add("hidden");el("authPanel").classList.remove("hidden");message("You have signed out.");};
 async function loadAccount(){

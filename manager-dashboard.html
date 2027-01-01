@@ -91,7 +91,7 @@ input:focus,textarea:focus{outline:3px solid #e4c17b55;border-color:#bd984f}
 .chapter-toggle{width:100%;margin-top:8px;border-radius:8px;min-height:42px}
 @media(max-width:650px){header{position:relative}.manager-shortcuts{position:relative;top:auto}.manager-shortcuts a{flex:1 1 44%;text-align:center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{flex:1 1 42%}#books{grid-template-columns:1fr}}
 
-</style>
+.manager-cover-wrap{margin:10px 0 14px;display:flex;justify-content:flex-start}.manager-cover-wrap img,.manager-cover-placeholder{width:110px;height:150px;object-fit:cover;border-radius:6px;border:1px solid var(--mp-line);display:flex;align-items:center;justify-content:center;text-align:center;background:#f1eee6;color:#68746b;padding:8px}.manager-cover-placeholder{font-size:12px}</style>
 </head>
 
 <body>
@@ -572,23 +572,32 @@ async function loadBooks(){
       author.textContent =
         "Author: " + (book.author_name || "Unknown");
 
-      const synopsis = document.createElement("p");
-      synopsis.textContent =
-        book.synopsis || "No synopsis provided.";
-
-      const status = document.createElement("p");
-      status.className = "status";
-      status.textContent =
-        "Current Status: " + statusLabel(book.status);
-
-      card.append(title,author,synopsis,status);
-
+      const coverWrap = document.createElement("div");
+      coverWrap.className = "manager-cover-wrap";
       if(book.cover_path){
         const img = document.createElement("img");
         img.src = book.cover_path;
-        img.alt = "Book cover";
-        card.appendChild(img);
+        img.alt = (book.title || "Book") + " cover";
+        img.loading = "lazy";
+        img.onerror = () => {
+          const placeholder = document.createElement("div");
+          placeholder.className = "manager-cover-placeholder";
+          placeholder.textContent = "Book cover unavailable";
+          coverWrap.replaceChildren(placeholder);
+        };
+        coverWrap.appendChild(img);
+      }else{
+        const placeholder = document.createElement("div");
+        placeholder.className = "manager-cover-placeholder";
+        placeholder.textContent = "No book cover uploaded";
+        coverWrap.appendChild(placeholder);
       }
+
+      const status = document.createElement("p");
+      status.className = "status";
+      status.textContent = "Current Status: " + statusLabel(book.status);
+
+      card.append(title, coverWrap, author, status);
 
       const actions = document.createElement("div");
       actions.className = "actions";

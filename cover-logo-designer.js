@@ -79,6 +79,10 @@ $("coverBookSelect").addEventListener("change",()=>{if($("clBookSelect"))$("clBo
 $("clBookSelect").addEventListener("change",()=>{$("coverBookSelect").value=$("clBookSelect").value;$("coverBookSelect").dispatchEvent(new Event("change"));});
 $("clRefreshBooks").addEventListener("click",refreshDesignerBooks);
 populateDesignerBooks();
+// Keep the two book selectors aligned when the library is first loaded or refreshed.
+const syncCoverBookSelectors=()=>{const id=$("coverBookSelect")?.value||"";if($("clBookSelect")&&$("clBookSelect").value!==id)$("clBookSelect").value=id;};
+window.addEventListener("mighty-books-loaded",syncCoverBookSelectors);
+$("coverBookSelect").addEventListener("change",syncCoverBookSelectors);
 
 $("clLoadUrl").onclick=async()=>{try{const url=String($("clUrl").value||"").trim();const parsed=new URL(url);if(!["https:","http:"].includes(parsed.protocol))throw Error("Enter a direct http:// or https:// image URL.");status("Loading logo from URL…");original=await load(parsed.href);logo=original;draw();status("Logo loaded from URL. Drag it to position and adjust its size.");}catch(e){status("Could not load logo URL: "+e.message+" (The image host must allow cross-origin canvas use.)");}};
 $("clFile").onchange=async()=>{try{const f=$("clFile").files[0];if(!f)return;original=await fileImage(f);logo=original;draw();status("Logo added from your device. Drag to position.");}catch(e){status(e.message);}};

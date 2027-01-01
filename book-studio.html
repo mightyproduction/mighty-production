@@ -236,8 +236,21 @@ function renderBooks(){
  });
 }
 async function loadBooks(){
- const {data,error}=await db.from("books").select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at").order("created_at",{ascending:false});
- if(error)throw error;books=data||[];renderBooks();renderCoverBookOptions();window.dispatchEvent(new CustomEvent("mighty-books-loaded"));
+ let timer;
+ let result;
+ try{
+  const request=db.from("books").select("id,title,author_name,synopsis,cover_path,manuscript_path,status,created_at").order("created_at",{ascending:false});
+  result=await Promise.race([
+   request,
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Loading books timed out after 20 seconds. Check your connection and Supabase book-list access, then tap Refresh book list.")),20000);})
+  ]);
+ }finally{clearTimeout(timer);}
+ const {data,error}=result;
+ if(error)throw error;
+ books=data||[];
+ renderBooks();
+ renderCoverBookOptions();
+ window.dispatchEvent(new CustomEvent("mighty-books-loaded"));
 }
 async function selectBook(book){
  selectedBook=book;refreshParts();sourceFile=null;sourcePdfBlob=null;sourcePdfMode=false;textDirty=false;

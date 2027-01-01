@@ -523,6 +523,29 @@ function statusLabel(status){
 
 /* LOAD BOOKS AND STATISTICS */
 
+function resolveManagerCoverUrl(value){
+  if(!value || typeof value!=="string") return "";
+  const raw=value.trim();
+  if(!raw) return "";
+  if(/^https?:\/\//i.test(raw) || /^data:image\//i.test(raw)) return raw;
+  const publicMarker="/storage/v1/object/public/book-covers/";
+  const markerIndex=raw.indexOf(publicMarker);
+  if(markerIndex>=0) return SUPABASE_URL+raw.substring(markerIndex);
+  let path=raw.replace(/^\/+/, "");
+  if(path.startsWith("storage/v1/object/public/book-covers/")){
+    path=path.substring("storage/v1/object/public/book-covers/".length);
+  }else if(path.startsWith("book-covers/")){
+    path=path.substring("book-covers/".length);
+  }
+  try{
+    const {data}=db.storage.from("book-covers").getPublicUrl(path);
+    return data?.publicUrl || "";
+  }catch(error){
+    console.warn("Could not resolve book cover path:",error);
+    return "";
+  }
+}
+
 async function loadBooks(){
   const container = document.getElementById("books");
 
@@ -576,7 +599,7 @@ async function loadBooks(){
       coverWrap.className = "manager-cover-wrap";
       if(book.cover_path){
         const img = document.createElement("img");
-        img.src = book.cover_path;
+        img.src = resolveManagerCoverUrl(book.cover_path);
         img.alt = (book.title || "Book") + " cover";
         img.loading = "lazy";
         img.onerror = () => {

@@ -471,7 +471,10 @@ async function saveBook(){
     if(!confirm("Your manuscript edits (including bold formatting) will create a newly laid-out PDF. The current PDF will remain available in Version History. Continue?"))return;
     finalBlob=buildPdf();sourceType="edited_pdf";
    }else{
-    finalBlob=null;
+    // A newly selected PDF must replace the current manuscript even when
+    // the user wants to keep its original page layout and has not edited text.
+    finalBlob=sourceFile;
+    sourceType="uploaded_pdf";
    }
   }
   else if(textDirty||text){

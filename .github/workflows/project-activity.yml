@@ -1,0 +1,20 @@
+name: Check Mighty Productions database availability
+on:
+  schedule:
+    - cron: '37 0,8,16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public books endpoint
+        env:
+          API_URL: https://alqysyohqwpdfdpgacmc.supabase.co
+          PUBLIC_KEY: sb_publishable_om9NCvaeT8ZBXp-YuncUSA_4x1mDr8Q
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            -H "apikey: $PUBLIC_KEY" \
+            "$API_URL/rest/v1/books?select=id&limit=1" \
+            -o /dev/null

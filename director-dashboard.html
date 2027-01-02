@@ -132,6 +132,7 @@ header h1{font-size:21px}
   <nav class="dashboard-nav-grid" aria-label="Director tools">
     <button class="dashboard-nav-tile" type="button" data-panel-target="submissions"><span class="dashboard-nav-icon">📥</span><span class="dashboard-nav-label">Submissions</span><span id="submissionsNavBadge" class="dashboard-nav-badge" hidden>0</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="analytics"><span class="dashboard-nav-icon">📊</span><span class="dashboard-nav-label">Analytics</span></button>
+    <button class="dashboard-nav-tile" type="button" data-panel-target="monetization"><span class="dashboard-nav-icon">💳</span><span class="dashboard-nav-label">Monetization</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="books"><span class="dashboard-nav-icon">📚</span><span class="dashboard-nav-label">Books</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="studio"><span class="dashboard-nav-icon">📝</span><span class="dashboard-nav-label">Book Studio</span></button>
     <button class="dashboard-nav-tile" type="button" data-panel-target="authors"><span class="dashboard-nav-icon">✍️</span><span class="dashboard-nav-label">Authors</span></button>
@@ -188,6 +189,17 @@ header h1{font-size:21px}
   <p class="small-note">A combined timeline of manuscript revisions, website content updates, incoming submissions and visitor messages.</p>
   <div class="actions"><button type="button" class="secondary-button" id="refreshActivity">Refresh Activity</button></div>
   <div id="activityList" aria-live="polite">Loading recent activity...</div>
+</section>
+
+<section id="monetization" class="card dashboard-section">
+  <h2>Monetization &amp; Payments</h2>
+  <p class="small-note">Preparation only. Paid reading is not active. Existing books remain available as before.</p>
+  <h3>Book pricing drafts</h3>
+  <p>Set a separate planned price for each book in Kenyan shillings. These settings do not charge readers or restrict access.</p>
+  <div id="pricingDraftList" aria-live="polite">Open this panel to load book prices.</div>
+  <h3>M-PESA connection</h3>
+  <p>Not connected. A business Till and approved Daraja application are required before live payments can be enabled. Do not enter payment secrets here.</p>
+  <p class="small-note">Live payment processing and automatic unlocking are not yet enabled.</p>
 </section>
 
 <section id="books" class="card dashboard-section">
@@ -342,6 +354,7 @@ function showDashboardPanel(panelId){
     button.setAttribute("aria-pressed",String(active));
   });
   const panel=document.getElementById(panelId);
+  if(panelId==="monetization")loadPricingDrafts();
   const frame=panel?.querySelector("iframe[data-src]");
   if(frame&&!frame.dataset.loaded){frame.src=frame.dataset.src;frame.dataset.loaded="true";}
   if(panelId!=="home"){
@@ -1368,6 +1381,45 @@ async function removeFeaturedAuthor(authorId){
   }catch(error){
     alert("Could not remove featured author: "+error.message);
   }
+}
+
+
+async function loadPricingDrafts(){
+  const container=document.getElementById("pricingDraftList");
+  container.textContent="Loading pricing drafts...";
+  try{
+    const {data:books,error:bookError}=await db.from("books").select("id,title").order("title");
+    if(bookError)throw bookError;
+    const {data:drafts,error}=await db.from("book_pricing_drafts").select("*");
+    if(error)throw error;
+    const byId=new Map((drafts||[]).map(d=>[d.book_id,d]));
+    container.replaceChildren();
+    if(!books?.length){container.textContent="No books found.";return;}
+    for(const book of books){
+      const draft=byId.get(book.id);
+      const item=createItem();
+      const heading=document.createElement("h3");heading.textContent=book.title;
+      const label=document.createElement("label");label.textContent="Planned price (KSh)";
+      const price=document.createElement("input");price.type="number";price.min="0.01";price.step="0.01";price.value=draft?.price_kes??"";price.placeholder="Enter price";
+      label.appendChild(price);
+      const modeLabel=document.createElement("label");modeLabel.textContent="Planned access";
+      const mode=document.createElement("select");
+      for(const [value,label] of [["free","Free"],["paid","Paid (planned)"]]){const option=document.createElement("option");option.value=value;option.textContent=label;mode.appendChild(option);}
+      mode.value=draft?.paid_planned?"paid":"free";modeLabel.appendChild(mode);
+      const status=document.createElement("p");status.setAttribute("aria-live","polite");
+      const save=makeButton("Save pricing draft","",async()=>{
+        if(!price.checkValidity()||(mode.value==="paid"&&!price.value)){status.textContent="Enter a valid price for a paid book.";return;}
+        save.disabled=true;status.textContent="Saving...";
+        try{
+          const {error}=await db.from("book_pricing_drafts").upsert({book_id:book.id,price_kes:price.value?Number(price.value):null,paid_planned:mode.value==="paid",updated_at:new Date().toISOString()});
+          if(error)throw error;
+          status.textContent="Pricing draft saved. Reader access is unchanged.";
+        }catch(e){status.textContent="Could not save: "+e.message;}
+        finally{save.disabled=false;}
+      });
+      item.append(heading,label,modeLabel,save,status);container.appendChild(item);
+    }
+  }catch(e){container.textContent="Could not load pricing drafts: "+e.message;}
 }
 
 /* START THE DASHBOARD */
